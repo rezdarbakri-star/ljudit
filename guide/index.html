@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Ljudit – så använder du korten</title>
+<meta name="claude:search" content="En swipebar guide för föräldrar till kortleken Ljudit, med appens turkosa snigelmaskot och bokstavskortet S. Visar steg för steg hur man frågar barnet vad kon säger, visar att kortet säger sss och leker två lekar. Liknar en lekfull app-onboarding.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2D3436;--top:56px;
+    --c1:#4ECDC4;--c2:#F39C12;--c3:#45B7D1;--c4:#E17055;--c5:#00B894;--c6:#A29BFE;--c7:#FD79A8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overscroll-behavior:none}
+  body{color:var(--ink);background:#FFF9F2;font-family:Nunito,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+
+  .f{white-space:nowrap}
+
+  .bar{position:fixed;top:0;left:0;right:0;z-index:30;padding-top:env(safe-area-inset-top,0)}
+  .bar .inner{height:var(--top);display:flex;align-items:center;gap:12px;padding:0 18px}
+  .label{font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#fff;
+    background:#4ECDC4;padding:5px 12px;border-radius:999px;white-space:nowrap;transition:background .4s}
+  .track{flex:1;height:7px;border-radius:999px;background:rgba(255,255,255,.6);overflow:hidden;
+    box-shadow:inset 0 1px 2px rgba(45,52,54,.08)}
+  .fill{height:100%;width:0;border-radius:999px;background:#4ECDC4;transition:width .4s cubic-bezier(.3,1.2,.4,1),background .4s}
+
+  .deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:100%;scrollbar-width:none}
+  .deck::-webkit-scrollbar{display:none}
+  .card{
+    flex:0 0 100%;min-width:0;scroll-snap-align:center;height:100%;
+    display:flex;flex-direction:column;justify-content:center;
+    padding-top:calc(var(--top) + env(safe-area-inset-top,0px) + 20px);
+    padding-bottom:calc(104px + env(safe-area-inset-bottom,0px));
+    padding-left:max(24px, calc((100% - 560px) / 2));
+    padding-right:max(24px, calc((100% - 560px) / 2));
+    position:relative;overflow:hidden;
+  }
+  .card::before,.card::after{content:"";position:absolute;border-radius:50%;pointer-events:none;background:var(--tint,#4ECDC4)}
+  .card::before{width:72vw;height:72vw;max-width:460px;max-height:460px;top:-18vw;right:-24vw;opacity:.2}
+  .card::after{width:54vw;height:54vw;max-width:340px;max-height:340px;bottom:-20vw;left:-22vw;opacity:.13}
+  .card>*{position:relative;z-index:1}
+
+  .eyebrow{display:inline-block;align-self:flex-start;font-weight:800;font-size:12px;letter-spacing:.12em;
+    text-transform:uppercase;color:#fff;background:var(--tint,#4ECDC4);padding:6px 13px;border-radius:999px;
+    margin:0 0 16px;box-shadow:0 4px 12px rgba(45,52,54,.13)}
+  h1{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:clamp(34px,9.4vw,52px);line-height:1.04;letter-spacing:-.025em;margin:0 0 14px}
+  h2{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:clamp(28px,7.2vw,38px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px}
+  p{font-size:clamp(17px,4.4vw,19px);line-height:1.5;color:#4a5e63;margin:0 0 12px}
+  p:last-child{margin-bottom:0}
+  strong{color:var(--ink);font-weight:800}
+  .big{font-size:clamp(19px,5vw,22px);color:var(--ink);font-weight:600;line-height:1.38}
+
+  button.tile{border:none;padding:0;font-family:inherit;cursor:pointer;position:relative;-webkit-appearance:none}
+  button.tile:active{transform:scale(.95)}
+  .spk{position:absolute;top:6px;right:7px;font-size:11px;line-height:1;color:var(--tint,#4ECDC4);opacity:.8}
+  .tile.ring{animation:ring .6s ease}
+  @keyframes ring{0%{box-shadow:0 10px 24px rgba(45,52,54,.13),0 0 0 0 var(--tint,#4ECDC4)}
+    60%{box-shadow:0 10px 24px rgba(45,52,54,.13),0 0 0 12px rgba(78,205,196,0)}
+    100%{box-shadow:0 10px 24px rgba(45,52,54,.13),0 0 0 0 rgba(78,205,196,0)}}
+  button.word{border:none;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:7px;position:relative}
+  button.word .spk{position:static;font-size:12px}
+  button.word:active{transform:scale(.96)}
+  .tap{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;font-weight:700;color:var(--ink);
+    background:#fff;border-radius:999px;padding:7px 14px;box-shadow:0 5px 14px rgba(45,52,54,.09);margin-bottom:16px;align-self:flex-start}
+  .tap span{color:var(--tint,#4ECDC4)}
+  .tiles{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:2px 0 20px}
+  .tile{width:clamp(62px,17.5vw,80px);aspect-ratio:3/4;border-radius:17px;background:#fff;
+    box-shadow:0 10px 24px rgba(45,52,54,.13);display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:3px;animation:pop .5s cubic-bezier(.3,1.5,.5,1) backwards}
+  .tile:nth-child(2){animation-delay:.07s}.tile:nth-child(3){animation-delay:.14s}
+  .tile:nth-child(4){animation-delay:.21s}.tile:nth-child(5){animation-delay:.28s}
+  .tile b{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:clamp(29px,7.8vw,37px);line-height:1}
+  .tile i{font-style:normal;font-size:12px;font-weight:800;color:var(--tint,#4ECDC4)}
+  .tile.v{background:linear-gradient(170deg,#fff,#FFF3E0)}
+  .tile.v b{color:#E08A1E}
+  .tile.dim{opacity:.4}
+  .tile b+ *{}
+  .tiles .tile:not(:has(b)){align-items:center;justify-content:center}
+  .tile.sm{width:clamp(50px,14vw,62px);border-radius:13px}
+  .tile.sm b{font-size:clamp(22px,6vw,28px)}
+  @keyframes pop{from{opacity:0;transform:translateY(13px) scale(.86) rotate(-4deg)}}
+
+  .sound{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:999px;
+    padding:6px 15px 6px 14px;font-weight:800;box-shadow:0 6px 16px rgba(45,52,54,.12);white-space:nowrap}
+  .sound.no{color:#C0392B;background:#FFECE8;box-shadow:none;text-decoration:line-through;opacity:.85}
+  .waves{display:flex;align-items:center;gap:3px;height:16px}
+  .waves span{width:3px;border-radius:999px;background:var(--tint,#4ECDC4);height:5px;animation:wv 1.05s ease-in-out infinite}
+  .waves span:nth-child(2){animation-delay:.14s}.waves span:nth-child(3){animation-delay:.28s}
+  .waves span:nth-child(4){animation-delay:.42s}
+  @keyframes wv{0%,100%{height:5px}50%{height:16px}}
+
+  .blend{display:flex;align-items:center;margin:2px 0 6px;height:112px}
+  .blend .tile{animation:none}
+  .blend .a{animation:slideA 2.6s ease-in-out infinite}
+  .blend .b{animation:slideB 2.6s ease-in-out infinite}
+  @keyframes slideA{0%,12%{transform:translateX(-13px)}48%,74%{transform:translateX(5px)}100%{transform:translateX(-13px)}}
+  @keyframes slideB{0%,12%{transform:translateX(25px)}48%,74%{transform:translateX(7px)}100%{transform:translateX(25px)}}
+  .trace{height:6px;border-radius:999px;background:var(--tint,#4ECDC4);opacity:.3;width:0;
+    animation:trace 2.6s ease-in-out infinite;margin:0 0 20px}
+  @keyframes trace{0%,12%{width:0}48%,74%{width:160px}100%{width:0}}
+
+  .note{margin-top:18px;padding:15px 17px;border-radius:17px;background:#fff;
+    box-shadow:0 8px 22px rgba(45,52,54,.08);font-size:15.5px;line-height:1.48;color:#4a5e63}
+  .note b{color:var(--ink);font-weight:800}
+  .done{margin-top:16px;display:flex;gap:12px;align-items:flex-start;font-size:16.5px;line-height:1.42;color:#4a5e63}
+  .check{flex:0 0 28px;height:28px;border-radius:50%;background:var(--tint,#4ECDC4);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;
+    box-shadow:0 5px 13px rgba(45,52,54,.15)}
+
+  .mas{width:clamp(88px,24vw,124px);height:auto;display:block;margin:0 0 12px;
+    filter:drop-shadow(0 10px 18px rgba(45,52,54,.14));animation:bob 3.4s ease-in-out infinite}
+  .mas.tilt{animation:bob2 3s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+  @keyframes bob2{0%,100%{transform:translateY(-4px) rotate(3deg)}50%{transform:translateY(4px) rotate(-3deg)}}
+
+  .words{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+  .word{background:#fff;border-radius:12px;padding:8px 13px;font-weight:800;font-size:16.5px;
+    letter-spacing:.05em;box-shadow:0 5px 13px rgba(45,52,54,.09)}
+
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;
+    padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:11px}
+  button{font-family:Nunito,sans-serif;font-weight:800;font-size:17px;border-radius:999px;border:none;
+    background:#fff;color:var(--ink);padding:15px 22px;cursor:pointer;box-shadow:0 8px 20px rgba(45,52,54,.15)}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.35;cursor:default}
+  .next{flex:1;background:var(--ink);color:#fff}
+
+
+  .steps{list-style:none;counter-reset:st;margin:4px 0 0;padding:0;display:grid;gap:10px}
+  .steps li{counter-increment:st;display:flex;gap:12px;align-items:flex-start;font-size:clamp(17px,4.4vw,19px);line-height:1.42;color:var(--ink)}
+  .steps li::before{content:counter(st);flex:0 0 30px;height:30px;border-radius:50%;background:var(--tint,#4ECDC4);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;box-shadow:0 5px 13px rgba(45,52,54,.15)}
+  .steps li .st{flex:1;min-width:0}
+  .steps li:last-child{font-weight:700}
+    @media (max-height:680px){.steps{gap:6px}.steps li{line-height:1.34}}
+    .alt{margin:14px 0 0;font-size:clamp(16px,4.2vw,18px);line-height:1.42;color:#4a5e63}
+    .ord{display:grid;gap:6px;margin:4px 0 14px;padding:0;list-style:none}
+    .ord li{font-size:clamp(16px,4.2vw,18px);line-height:1.35;color:var(--ink)}
+    .ord b{display:inline-block;min-width:62px;font-weight:800;color:var(--tint,#4ECDC4)}
+    .fran p{margin-bottom:10px}
+    @media (max-height:680px){.fran h2{margin-bottom:8px}.fran p{font-size:16px;line-height:1.4;margin-bottom:8px}.ord{gap:3px;margin-bottom:10px}.ord li{font-size:16px}}
+    .tipbox{background:#fff;border-radius:22px;padding:20px 20px 18px;box-shadow:0 10px 28px rgba(45,52,54,.10)}
+    .tipbox h2{margin:0 0 12px}
+    .tips{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+    .tips li{position:relative;padding-left:20px;font-size:clamp(16px,4.2vw,18px);line-height:1.42;color:var(--ink)}
+    .tips li::before{content:"";position:absolute;left:2px;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--tint,#4ECDC4)}
+    @media (max-height:680px){.tipbox{padding:16px 16px 14px}.tips{gap:7px}.tips li{line-height:1.34}}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}.trace{width:160px}}
+</style>
+</head>
+<body>
+
+<div class="bar"><div class="inner">
+  <span class="label" id="lbl">Start</span>
+  <span class="track"><span class="fill" id="fill"></span></span>
+</div></div>
+
+<div class="deck" id="deck">
+
+<section class="card" data-label="Start" style="--tint:#4ECDC4">
+  <img class="mas" src="wave.png" alt="">
+  <h1><span class="f">Så använder</span> <span class="f">du korten</span></h1>
+  <p class="big"><span class="f">Ta ett kort i taget</span> <span class="f">och börja med <strong>S</strong>.</span></p>
+</section>
+
+<section class="card" data-label="Lyssna" style="--tint:#4ECDC4">
+  <span class="eyebrow">Lyssna</span>
+  <h2><span class="f">Hör hur</span> <span class="f">S låter</span></h2>
+  <div class="tiles">
+    <button class="tile" data-s="S" type="button" aria-label="Lyssna på ljudet S"><span class="spk" aria-hidden="true">♪</span><b>S</b><i>sss</i></button>
+  </div>
+  <p class="big"><span class="f">Tryck på kortet</span> <span class="f">så hör du ljudet.</span></p>
+</section>
+
+<section class="card" data-label="Fråga ditt barn" style="--tint:#4ECDC4">
+  <span class="eyebrow">Kon och kortet</span>
+  <h2><span class="f">Fråga ditt barn</span></h2>
+  <div class="tiles">
+    <div class="tile" style="font-size:34px" aria-label="Ko">🐄<i>mu</i></div>
+    <button class="tile" data-s="S" type="button" aria-label="Lyssna på ljudet S"><span class="spk" aria-hidden="true">♪</span><b>S</b><i>sss</i></button>
+  </div>
+  <ol class="steps"><li><span class="st"><span class="f">Visa kon och fråga:</span> <span class="f"><strong>”Vad säger den här?”</strong></span></span></li><li><span class="st"><span class="f">Ditt barn svarar,</span> <span class="f">eller så säger du:</span> <span class="f"><strong>”Ja, den säger mu.”</strong></span></span></li><li><span class="st"><span class="f">Visa kortet och säg:</span> <span class="f">”Och vet du vad den här säger?</span> <span class="f">Den här säger <strong>sss</strong>.”</span></span></li><li><span class="st"><span class="f">Flytta runt kon och kortet</span> <span class="f">så att de <strong>byter plats</strong>.</span></span></li><li><span class="st"><span class="f">Fråga ditt barn:</span> <span class="f">”Peka på den som säger sss.”</span></span></li></ol>
+</section>
+
+<section class="card" data-label="Lekar att prova" style="--tint:#F39C12">
+  <h2><span class="f">Lekar att prova</span></h2>
+  <p class="big"><span class="f">Testa olika lekar</span> <span class="f">och se <strong>vilken som funkar</strong></span> <span class="f">för ditt barn.</span></p>
+</section>
+
+<section class="card" data-label="Göm kortet" style="--tint:#F39C12">
+  <span class="eyebrow">Lekar att prova</span>
+  <h2><span class="f">Göm kortet</span></h2>
+  <div class="tiles">
+    <button class="tile" data-s="S" type="button" aria-label="Lyssna på ljudet S"><span class="spk" aria-hidden="true">♪</span><b>S</b><i>sss</i></button>
+  </div>
+  <ol class="steps"><li><span class="st"><span class="f">Göm kortet någonstans</span> <span class="f">där det är lätt</span> <span class="f">för barnet <strong>att hitta</strong>.</span></span></li><li><span class="st"><span class="f">Fråga ditt barn:</span> <span class="f"><strong>”Var gömmer sig sss?”</strong></span></span></li><li><span class="st"><span class="f">Det räcker att ditt barn</span> <span class="f">pekar dit kortet är gömt.</span></span></li></ol>
+  <p class="alt"><span class="f">Om ditt barn kan prata</span> <span class="f">kan du också fråga:</span> <span class="f"><strong>”Vad gör den här för ljud?”</strong></span></p>
+</section>
+
+<section class="card" data-label="Hoppa på kortet" style="--tint:#45B7D1">
+  <img class="mas" src="excited.png" alt="">
+  <span class="eyebrow">Lekar att prova</span>
+  <h2><span class="f">Hoppa på</span> <span class="f">kortet</span></h2>
+  <ol class="steps"><li><span class="st"><span class="f">Lägg kortet</span> <span class="f">på golvet.</span></span></li><li><span class="st"><span class="f">Säg <strong>sss</strong>.</span></span></li><li><span class="st"><span class="f">Ditt barn hoppar</span> <span class="f">på kortet.</span></span></li></ol>
+</section>
+
+<section class="card" data-label="Tips" style="--tint:#4ECDC4">
+  <div class="tipbox">
+    <h2><span class="f">Tips</span></h2>
+    <ul class="tips"><li><span class="f">Gör det bara <strong>någon minut</strong>.</span> <span class="f">Släpp det så fort barnet tröttnar</span> <span class="f">eller tappar intresset.</span></li><li><span class="f">Gör det <strong>några gånger om dagen</strong>,</span> <span class="f">en liten stund här och där.</span></li><li><span class="f">Ha kortet <strong>i fickan</strong>.</span> <span class="f">Ta fram det innan läggdags</span> <span class="f">eller vid matbordet</span> <span class="f">när alla sitter och äter.</span></li><li><span class="f">När barnet känner igen</span> <span class="f">att figuren säger sitt ljud</span> <span class="f">kan du gå vidare</span> <span class="f">till <strong>nästa bokstav</strong>.</span></li></ul>
+  </div>
+</section>
+
+<section class="card" data-label="Lägg till O" style="--tint:#45B7D1">
+  <span class="eyebrow">Bygg vidare</span>
+  <h2><span class="f">Lägg till O</span></h2>
+  <div class="tiles">
+    <div class="tile" style="font-size:34px" aria-label="Ko">🐄<i>mu</i></div>
+    <button class="tile" data-s="O" type="button" aria-label="Lyssna på ljudet O"><span class="spk" aria-hidden="true">♪</span><b>O</b><i>ooo</i></button>
+  </div>
+  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen S,</span> <span class="f">byt till <strong>O-kortet</strong>.</span></span></li><li><span class="st"><span class="f">Visa kon och O-kortet</span> <span class="f">och fråga på samma sätt</span> <span class="f">som med S.</span></span></li><li><span class="st"><span class="f">Gör samma lekar</span> <span class="f">och följ samma tips.</span></span></li></ol>
+</section>
+
+<section class="card" data-label="Lägg till L" style="--tint:#2ECC71">
+  <span class="eyebrow">Bygg vidare</span>
+  <h2><span class="f">Lägg till L</span></h2>
+  <div class="tiles">
+    <div class="tile" style="font-size:34px" aria-label="Ko">🐄<i>mu</i></div>
+    <button class="tile" data-s="L" type="button" aria-label="Lyssna på ljudet L"><span class="spk" aria-hidden="true">♪</span><b>L</b><i>lll</i></button>
+  </div>
+  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen</span> <span class="f">S och O,</span> <span class="f">byt till <strong>L-kortet</strong>.</span></span></li><li><span class="st"><span class="f">Visa kon och L-kortet</span> <span class="f">och fråga på samma sätt</span> <span class="f">som med S.</span></span></li><li><span class="st"><span class="f">Gör samma lekar</span> <span class="f">och följ samma tips.</span></span></li></ol>
+</section>
+
+<section class="card" data-label="S, O och L tillsammans" style="--tint:#E67E22">
+  <span class="eyebrow">Bygg vidare</span>
+  <h2><span class="f">Blanda S, O och L</span></h2>
+  <div class="tiles">
+    <button class="tile" data-s="S" type="button" aria-label="Lyssna på ljudet S"><span class="spk" aria-hidden="true">♪</span><b>S</b><i>sss</i></button>
+    <button class="tile" data-s="O" type="button" aria-label="Lyssna på ljudet O"><span class="spk" aria-hidden="true">♪</span><b>O</b><i>ooo</i></button>
+    <button class="tile" data-s="L" type="button" aria-label="Lyssna på ljudet L"><span class="spk" aria-hidden="true">♪</span><b>L</b><i>lll</i></button>
+  </div>
+  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen L,</span> <span class="f">blanda <strong>alla tre korten</strong>.</span></span></li><li><span class="st"><span class="f">Fråga ditt barn:</span> <span class="f"><strong>”Peka på den som säger lll.”</strong></span></span></li><li><span class="st"><span class="f">Blanda igen och fråga</span> <span class="f">efter sss eller ooo.</span></span></li></ol>
+</section>
+
+<section class="card fran" data-label="Från ljud till ord" style="--tint:#9B59B6">
+  <span class="eyebrow">Från ljud till ord</span>
+  <h2><span class="f">S – O – L</span> <span class="f">blir sol.</span></h2>
+  <p><span class="f">Att lära sig ljuden</span> <span class="f">kan <strong>gå fort</strong>.</span> <span class="f">Att höra hur ljuden</span> <span class="f">blir ett ord <strong>tar tid</strong>.</span> <span class="f"><strong>Ha tålamod</strong>,</span> <span class="f">det klickar av sig självt.</span></p>
+  <p><span class="f">Läs ord för ditt barn</span> <span class="f">med korten ni har.</span> <span class="f">Lägg till en ny bokstav,</span> <span class="f">så blir det ett <strong>nytt ord</strong>.</span> <span class="f">Wow!</span></p>
+  <ul class="ord"><li><b>S O L</b> <span class="f">sol</span></li><li><b>+ I</b> <span class="f">is</span></li><li><b>+ R</b> <span class="f">ris, ros</span></li><li><b>+ M</b> <span class="f">mos</span></li></ul>
+  <p><span class="f">Nästa kapitel handlar</span> <span class="f">om just det här.</span></p>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev" aria-label="Föregående">←</button>
+  <button class="next" id="next">Nästa</button>
+</div>
+
+<script>
+(function(){
+  var deck=document.getElementById('deck');
+  var cards=[].slice.call(deck.querySelectorAll('.card'));
+  var fill=document.getElementById('fill'),lbl=document.getElementById('lbl');
+  var prev=document.getElementById('prev'),next=document.getElementById('next');
+  var n=cards.length,target=0,shown=-1,driving=0,settle;
+  function tint(i){return cards[i].style.getPropertyValue('--tint').trim()||'#4ECDC4'}
+  function idx(){var w=deck.clientWidth||1;return Math.max(0,Math.min(n-1,Math.round(deck.scrollLeft/w)))}
+  function paint(i){
+    if(i===shown)return;shown=i;
+    var t=tint(i);
+    lbl.textContent=cards[i].getAttribute('data-label');
+    lbl.style.background=t;fill.style.background=t;
+    fill.style.width=((i+1)/n*100)+'%';
+    prev.disabled=(i===0);
+    next.textContent=(i===n-1)?'Börja om':'Nästa';
+  }
+  function go(i){
+    target=Math.max(0,Math.min(n-1,i));
+    var left=target*deck.clientWidth;
+    try{deck.scrollTo({left:left,behavior:driving?'auto':'smooth'})}catch(e){deck.scrollLeft=left}
+    paint(target);driving++;clearTimeout(settle);
+    settle=setTimeout(function(){driving=0;deck.scrollLeft=target*deck.clientWidth},420);
+  }
+  deck.addEventListener('scroll',function(){
+    if(driving)return;clearTimeout(settle);
+    settle=setTimeout(function(){target=idx();paint(target)},110);
+  },{passive:true});
+  prev.addEventListener('click',function(){go(target-1)});
+  next.addEventListener('click',function(){go(target===n-1?0:target+1)});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'){go(target+1)}
+    if(e.key==='ArrowLeft'){go(target-1)}
+  });
+  window.addEventListener('resize',function(){deck.scrollLeft=target*deck.clientWidth});
+  var cache={},now=null;
+  document.addEventListener('click',function(e){
+    var el=e.target.closest('[data-s]');
+    if(!el) return;
+    var k=el.getAttribute('data-s');
+    try{
+      if(now){ now.pause(); }
+      var a=cache[k]||(cache[k]=new Audio('ljud/'+k+'.mp3'));
+      a.currentTime=0;
+      var pr=a.play();
+      if(pr&&pr.catch){pr.catch(function(){});}
+      now=a;
+    }catch(err){}
+    el.classList.remove('ring');
+    void el.offsetWidth;
+    el.classList.add('ring');
+  });
+
+  paint(0);
+})();
+</script>
+</body>
+</html>
