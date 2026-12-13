@@ -3604,12 +3604,15 @@ function WhyTip({ show, sty, children }) {
     <div style={{ width:"100%", minHeight:40, marginTop:10, display:"flex", flexDirection:"column", alignItems:"center",
       visibility: show ? "visible" : "hidden", ...(show ? obIn(0, "obUp", 0.5) : { opacity:0 }) }}>
       {!open ? (
-        <button onClick={() => setOpen(true)} style={{ border:"1.5px solid #FDCB6E", background:"#FFF9E6", color:"#E17055",
-          borderRadius:999, padding:"8px 14px", fontSize:13, fontWeight:800, cursor:"pointer", fontFamily:"inherit" }}>
-          Varför vi gör detta</button>
+        <button onClick={() => setOpen(true)} style={{ display:"inline-flex", alignItems:"center", gap:8, border:"none", background:"#FFF3D6", color:"#C0562F",
+          borderRadius:999, padding:"9px 10px 9px 16px", fontSize:14, fontWeight:800, cursor:"pointer", fontFamily:"inherit",
+          boxShadow:"0 4px 12px rgba(225,112,85,0.18)", animation: show ? "obNudge 1.8s ease-in-out 1.2s 2" : "none" }}>
+          Varför gör vi detta?
+          <span style={{ width:24, height:24, borderRadius:999, background:"#E17055", color:"white", display:"inline-flex",
+            alignItems:"center", justifyContent:"center", fontSize:15, lineHeight:1 }}>›</span></button>
       ) : (
         <div onClick={() => setOpen(false)} style={{ ...sty.whyInner, width:"100%", boxSizing:"border-box", cursor:"pointer" }}>
-          <div style={sty.whyTitle}>💡 Varför vi gör detta</div>
+          <div style={{ ...sty.whyTitle, justifyContent:"space-between" }}><span>💡 Varför gör vi detta?</span><span style={{ color:"#B2BEC3", fontSize:18, lineHeight:1 }}>×</span></div>
           {children}
         </div>
       )}
