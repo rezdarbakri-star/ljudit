@@ -3157,11 +3157,19 @@ function SpecialSoundGame({ level, onComplete }) {
 function RecButton() {
   const [st, setSt] = useState({ rec:false, sec:0 });
   const [msg, setMsg] = useState("");
+  const [ask, setAsk] = useState(false);
   useEffect(() => window.LjRec ? window.LjRec.sub(setSt) : undefined, []);
+  const flash = (t) => { setMsg(t); setTimeout(() => setMsg(""), 3500); };
+  const go = () => {
+    setAsk(false);
+    try { localStorage.setItem("ljudit_rec_intro", "1"); } catch(e) {}
+    window.LjRec.start().catch(() => flash("Kameran gick inte att starta."));
+  };
   const toggle = () => {
     if (!window.LjRec) return;
-    if (st.rec) { window.LjRec.stop(); setMsg("Videon är sparad i telefonen."); setTimeout(() => setMsg(""), 3500); return; }
-    window.LjRec.start().catch(() => { setMsg("Kameran gick inte att starta."); setTimeout(() => setMsg(""), 3500); });
+    if (st.rec) { window.LjRec.stop(); flash("Videon är sparad i telefonen."); return; }
+    let seen = false; try { seen = !!localStorage.getItem("ljudit_rec_intro"); } catch(e) {}
+    if (seen) go(); else setAsk(true);
   };
   const mm = Math.floor(st.sec / 60) + ":" + String(st.sec % 60).padStart(2, "0");
   return (
@@ -3171,12 +3179,27 @@ function RecButton() {
         background: st.rec ? "#E17055" : "white", color:"white", display:"flex", alignItems:"center", justifyContent:"center", gap:8,
         fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:14, boxShadow: st.rec ? "0 6px 16px rgba(225,112,85,0.35)" : "0 6px 16px rgba(45,52,54,0.12)",
         transition:"background .25s, padding .25s" }}>
-        <span style={{ width: st.rec ? 12 : 16, height: st.rec ? 12 : 16, borderRadius: st.rec ? 3 : 999, background: st.rec ? "white" : "#E17055",
-          transition:"all .25s", animation: st.rec ? "none" : undefined }} />
+        <span style={{ width: st.rec ? 12 : 16, height: st.rec ? 12 : 16, borderRadius: st.rec ? 3 : 999, background: st.rec ? "white" : "#E17055", transition:"all .25s" }} />
         {st.rec && <span>{mm}</span>}
       </button>
       {msg && <div style={{ position:"absolute", right:0, top:52, background:"#2D3436", color:"white", borderRadius:14, padding:"8px 12px",
         fontSize:13, fontWeight:700, whiteSpace:"nowrap", boxShadow:"0 8px 20px rgba(0,0,0,0.2)", animation:"obUp .3s ease both" }}>{msg}</div>}
+      {ask && (
+        <div onClick={() => setAsk(false)} style={{ position:"fixed", inset:0, background:"rgba(45,52,54,0.55)", zIndex:1000,
+          display:"flex", alignItems:"center", justifyContent:"center", padding:20, fontFamily:"'Nunito',sans-serif" }}>
+          <div onClick={e => e.stopPropagation()} style={{ background:"white", borderRadius:28, padding:"26px 22px 18px", maxWidth:360, width:"100%",
+            textAlign:"center", boxShadow:"0 20px 60px rgba(0,0,0,0.25)", animation:"obUp .4s cubic-bezier(.2,.8,.2,1) both" }}>
+            <MascotImg mood="excited" size={70} />
+            <div style={{ fontSize:22, fontWeight:900, color:"#2D3436", margin:"8px 0 8px" }}>Filma när ni spelar</div>
+            <p style={{ fontSize:15, fontWeight:700, color:"#636E72", lineHeight:1.45, margin:"0 0 20px", textWrap:"pretty" }}>
+              Framkameran filmar ditt barn medan ni spelar. Du ser bilden hela tiden, och videon sparas bara i din telefon.</p>
+            <button onClick={go} style={{ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+              background:"#2D3436", color:"white", padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>Starta kameran</button>
+            <button onClick={() => setAsk(false)} style={{ marginTop:10, background:"none", border:"none", color:"#95A5A6", fontWeight:800,
+              fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:8 }}>Inte nu</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -5387,7 +5410,7 @@ function App() {
   }
 
   return (
-    <div style={{
+    <div data-lj-appbg="1" style={{
       minHeight:"100dvh",
       fontFamily:"'Nunito', 'Segoe UI', system-ui, sans-serif",
       background: (screen === "playing" || screen === "complete") ? "#F0F3F8" : "linear-gradient(180deg, #F8F9FA 0%, #E8F4F8 50%, #F0E6FF 100%)",
@@ -5457,7 +5480,7 @@ function App() {
             <button onClick={() => setShowTips(true)} aria-label="Tips till föräldrar" style={{
               width:44, height:44, borderRadius:999, border:"none", background:"white", fontSize:17, cursor:"pointer", flex:"none",
               boxShadow:"0 6px 16px rgba(45,52,54,0.12)" }}>💡</button>
-            <RecButton />
+            {completedLevels.size >= 1 && <RecButton />}
           </div>
         </div>
       )}
@@ -5689,7 +5712,7 @@ function App() {
   window.LjRec = (function () {
     var subs = [], state = { rec: false, sec: 0 };
     function emit() { subs.forEach(function (f) { try { f(state); } catch (e) {} }); }
-    var W = 1080, H = 1920, bubble = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0;
+    var W = 1080, H = 1920, bubble = null, preview = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0;
     var logo = new Image();
     function hexOrRgb(str) { var m = /(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i.exec(str || ""); return m ? m[1] : null; }
     function visible(c) { return c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c); }
@@ -5792,6 +5815,12 @@ function App() {
       taps.push({ x: e.clientX, y: e.clientY, t: performance.now(), el: hit });
     }
     document.addEventListener("pointerdown", onTap, true);
+    var css = document.createElement("style");
+    css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#000}" +
+      "html.lj-rec #root{position:relative;z-index:1}" +
+      "html.lj-rec [data-lj-appbg],html.lj-rec [data-lj-topbar]{background:transparent!important}" +
+      "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}";
+    document.head.appendChild(css);
 
     function save(blob) {
       var d = new Date(), pad = function (n) { return ("0" + n).slice(-2); };
@@ -5810,6 +5839,10 @@ function App() {
       return navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: true }).then(function (stream) {
         cam = stream;
         var v = document.createElement("video"); v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.srcObject = stream; v.play();
+        // Live-bild som i Snapchat: kameran syns bakom spelet medan man filmar.
+        preview = document.createElement("video"); preview.id = "lj-preview"; preview.muted = true; preview.playsInline = true; preview.setAttribute("playsinline", "");
+        preview.srcObject = stream; document.body.insertBefore(preview, document.body.firstChild); preview.play().catch(function () {});
+        document.documentElement.classList.add("lj-rec");
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
         var out = cv.captureStream(30);
@@ -5835,6 +5868,7 @@ function App() {
       if (!state.rec) return;
       clearInterval(clock); if (mr && mr.state !== "inactive") mr.stop();
       setTimeout(function () { window.__ljRecDest = null; }, 300);
+      document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; }
       setTimeout(function () { clearInterval(timer); if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }, 300);
       state = { rec: false, sec: 0 }; emit();
     }
