@@ -1762,20 +1762,19 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
                   transform: showCorrect ? "scale(1.15)"
                     : showWrong ? "scale(0.9)"
                     : "scale(1)",
-                  background: isTarget
-                    ? (foundTarget ? `${level.color}` : `linear-gradient(135deg, ${item.color}22, ${item.color}44)`)
-                    : `linear-gradient(135deg, ${item.color}22, ${item.color}44)`,
+                  // Alla kort ser likadana ut tills barnet hittat rätt: formen är det enda som skiljer.
+                  background: foundTarget ? `${level.color}` : "white",
                   boxShadow: showCorrect
                     ? `0 4px 20px ${level.color}66`
                     : "0 2px 8px rgba(0,0,0,0.06)",
                   fontSize: item.type === "emoji" ? 36 : 32,
                   fontWeight: item.type !== "emoji" ? 800 : 400,
-                  color: item.type !== "emoji" ? item.color : undefined,
+                  color: item.type !== "emoji" ? "#2D3436" : undefined,
                 }}
               >
                 {foundTarget ? (
                   <LetterPair letter={focus} size={36} subSize={22} color="white" subColor="rgba(255,255,255,0.6)" />
-                ) : item.type === "letter" ? (
+                ) : item.type !== "emoji" ? (
                   <LetterPair letter={item.value} size={32} subSize={20} color="#2D3436" subColor="#B2BEC3" />
                 ) : (
                   item.value
@@ -3263,23 +3262,8 @@ function HomeScreen({ onContinue, onBrowse, onStudio, onOnboarding, onChangeLeve
         {ctaLabel}{ctaIcon}
       </button>
 
-      {/* Subtle secondary action – browse all levels */}
-      {!allDone && (
-        <button onClick={onBrowse} style={{
-          marginTop:10, padding:"8px 18px", border:"none", background:"none",
-          color:"#95A5A6", fontSize:13, fontWeight:600, cursor:"pointer",
-          fontFamily:"inherit", textDecoration:"underline", textUnderlineOffset:3,
-        }}>
-          Bläddra alla nivåer
-        </button>
-      )}
 
 
-      <a href="https://ljudit.nu/guide/" target="_blank" rel="noopener" style={{
-          marginTop:14, padding:"10px 18px", borderRadius:14, border:"2px solid #A29BFE55",
-          background:"white", color:"#636E72", fontSize:14, fontWeight:700, textDecoration:"none",
-          maxWidth:300, width:"100%", boxSizing:"border-box",
-        }}>📖 Så använder du kortleken</a>
 
     </div>
   );
@@ -4043,7 +4027,6 @@ function SaveAccountScreen({ onBack, onSaved }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLogin, setIsLogin] = useState(false);
-  const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -4073,9 +4056,9 @@ function SaveAccountScreen({ onBack, onSaved }) {
       } else {
         user = (await auth.createUserWithEmailAndPassword(em, password)).user;
       }
-      if (!isLogin && consent) {
+      if (!isLogin) {
         firebase.database().ref("users/" + user.uid + "/marketingConsent")
-          .set({ value: true, at: firebase.database.ServerValue.TIMESTAMP })
+          .set({ value: true, via: "villkor", at: firebase.database.ServerValue.TIMESTAMP })
           .catch(err => console.warn("marketingConsent", err));
       }
       setLoading(false);
@@ -4111,12 +4094,6 @@ function SaveAccountScreen({ onBack, onSaved }) {
           onChange={e => setEmail(e.target.value)} style={field} />
         <input type="password" autoComplete={isLogin ? "current-password" : "new-password"} placeholder="Lösenord (minst 6 tecken)"
           value={password} onChange={e => setPassword(e.target.value)} style={field} />
-        {!isLogin && (
-          <label style={{ display:"flex", gap:10, alignItems:"flex-start", textAlign:"left", fontSize:13, color:"#636E72", lineHeight:1.4, margin:"4px 2px" }}>
-            <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} style={{ width:20, height:20, marginTop:0, flex:"none" }} />
-            <span>Ja, jag vill få tips och nyheter om&nbsp;Ljudit via&nbsp;mejl.</span>
-          </label>
-        )}
         {error && <div style={{ color:"#D63031", fontSize:14, fontWeight:700 }}>{error}</div>}
         <button type="submit" disabled={loading} style={{
           width:"100%", padding:"16px", borderRadius:18, border:"none", marginTop:4,
@@ -4129,7 +4106,8 @@ function SaveAccountScreen({ onBack, onSaved }) {
         <p style={{ fontSize:12, color:"#95A5A6", margin:"12px 0 0", lineHeight:1.45 }}>
           Genom att skapa konto godkänner du{" "}
           <a href="https://ljudit.nu/villkor.html" target="_blank" rel="noopener" style={{ color:"#636E72" }}>villkoren</a>{" "}och{" "}
-          <a href="https://ljudit.nu/integritet.html" target="_blank" rel="noopener" style={{ color:"#636E72" }}>integritetspolicyn</a>.
+          <a href="https://ljudit.nu/integritet.html" target="_blank" rel="noopener" style={{ color:"#636E72" }}>integritetspolicyn</a>,
+          och att vi mejlar dig nyheter om&nbsp;Ljudit.
         </p>
       )}
       <button onClick={() => { setIsLogin(!isLogin); setError(""); }} style={{
@@ -4693,7 +4671,7 @@ function App() {
   const [currentLevel, setCurrentLevel] = useState(null);
   const [completedLevels, setCompletedLevels] = useState(() => {
     try {
-      const saved = localStorage.getItem("ljudit_progress");
+      const saved = localStorage.getItem("ljudit_mvp_progress");
       if (saved) return new Set(JSON.parse(saved));
     } catch(e) {}
     return new Set();
@@ -4708,7 +4686,7 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
   const [childLevel, setChildLevel] = useState(() => {
-    try { return localStorage.getItem("ljudit_child_level") || null; } catch(e) { return null; }
+    try { return localStorage.getItem("ljudit_mvp_child_level") || null; } catch(e) { return null; }
   });
 
   const minLevelId = getMinLevelId(childLevel);
@@ -4756,9 +4734,9 @@ function App() {
 
   const saveChildLevel = useCallback((key) => {
     setChildLevel(key);
-    try { localStorage.setItem("ljudit_child_level", key); } catch(e) {}
+    try { localStorage.setItem("ljudit_mvp_child_level", key); } catch(e) {}
     if (firebaseUidRef.current && typeof firebase !== "undefined") {
-      firebase.database().ref("users/" + firebaseUidRef.current + "/childLevel").set(key).catch(() => {});
+      firebase.database().ref("users/" + firebaseUidRef.current + "/mvpChildLevel").set(key).catch(() => {});
     }
   }, []);
 
@@ -4770,23 +4748,23 @@ function App() {
       registeredRef.current = !!(user && !user.isAnonymous);
       if (user) {
         firebaseUidRef.current = user.uid;
-        const ref = firebase.database().ref("users/" + user.uid + "/progress");
+        const ref = firebase.database().ref("users/" + user.uid + "/mvpProgress");
         ref.once("value").then(snap => {
           const val = snap.val();
           if (val && Array.isArray(val)) {
             setCompletedLevels(prev => {
               const merged = new Set([...prev, ...val]);
-              try { localStorage.setItem("ljudit_progress", JSON.stringify([...merged])); } catch(e) {}
+              try { localStorage.setItem("ljudit_mvp_progress", JSON.stringify([...merged])); } catch(e) {}
               return merged;
             });
           }
         }).catch(() => {});
         // Sync childLevel from Firebase – server-side wins if set
-        firebase.database().ref("users/" + user.uid + "/childLevel").once("value").then(snap => {
+        firebase.database().ref("users/" + user.uid + "/mvpChildLevel").once("value").then(snap => {
           const val = snap.val();
           if (val && CHILD_LEVEL_OPTIONS.find(o => o.key === val)) {
             setChildLevel(val);
-            try { localStorage.setItem("ljudit_child_level", val); } catch(e) {}
+            try { localStorage.setItem("ljudit_mvp_child_level", val); } catch(e) {}
           }
         }).catch(() => {});
       }
@@ -4857,10 +4835,10 @@ function App() {
     setCompletedLevels(prev => {
       const next = new Set([...prev, currentLevel.id]);
       const arr = [...next];
-      try { localStorage.setItem("ljudit_progress", JSON.stringify(arr)); } catch(e) {}
+      try { localStorage.setItem("ljudit_mvp_progress", JSON.stringify(arr)); } catch(e) {}
       // Save to Firebase
       if (firebaseUidRef.current && typeof firebase !== "undefined") {
-        firebase.database().ref("users/" + firebaseUidRef.current + "/progress").set(arr).catch(() => {});
+        firebase.database().ref("users/" + firebaseUidRef.current + "/mvpProgress").set(arr).catch(() => {});
       }
       return next;
     });
@@ -5018,8 +4996,8 @@ function App() {
             const t2 = setTimeout(() => {
               let next = "home";
               try {
-                const onboarded = localStorage.getItem("ljudit_onboarded");
-                const cl = localStorage.getItem("ljudit_child_level");
+                const onboarded = localStorage.getItem("ljudit_mvp_onboarded");
+                const cl = localStorage.getItem("ljudit_mvp_child_level");
                 if (!onboarded) next = "onboarding";
               } catch(e) {}
               setScreen(next);
@@ -5132,7 +5110,7 @@ function App() {
       )}
       {screen === "onboarding" && (
         <OnboardingScreen onDone={() => {
-          try { localStorage.setItem("ljudit_onboarded", "1"); } catch(e) {}
+          try { localStorage.setItem("ljudit_mvp_onboarded", "1"); } catch(e) {}
           // After tutorial, go to level choice if not yet set, else home
           setScreen(childLevel ? "home" : "levelChoice");
         }} />
@@ -5197,12 +5175,12 @@ function App() {
             setAuthUser(user);
             firebaseUidRef.current = user.uid;
             const arr = [...completedRef.current];
-            firebase.database().ref("users/" + user.uid + "/progress").once("value").then(snap => {
+            firebase.database().ref("users/" + user.uid + "/mvpProgress").once("value").then(snap => {
               const val = Array.isArray(snap.val()) ? snap.val() : [];
               const merged = [...new Set([...arr, ...val])];
               setCompletedLevels(new Set(merged));
-              try { localStorage.setItem("ljudit_progress", JSON.stringify(merged)); } catch(e) {}
-              return firebase.database().ref("users/" + user.uid + "/progress").set(merged);
+              try { localStorage.setItem("ljudit_mvp_progress", JSON.stringify(merged)); } catch(e) {}
+              return firebase.database().ref("users/" + user.uid + "/mvpProgress").set(merged);
             }).catch(() => {});
             continueToNext();
           }}
