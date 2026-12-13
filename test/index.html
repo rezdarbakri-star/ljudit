@@ -4044,135 +4044,168 @@ function ChildLevelScreen({ onDone, onBack, currentKey }) {
    SPARA FRAMSTEG – konto efter första nivån
    ───────────────────────────────────────────── */
 /* ─────────────────────────────────────────────
-   KARTAN – startsidan. En stig uppifrån och ner, en station per nivå.
+   KARTAN – startsidan. En stig uppifrån och ner genom färgade bokstavsvärldar.
+   Bara det klarade, nuvarande och två nivåer framåt syns; resten tonar bort.
    Avbryter man mitt i en nivå börjar den om från början nästa gång.
    ───────────────────────────────────────────── */
+const hexA = (hex, a) => {
+  const h = hex.replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
 function MapScreen({ completedLevels, onPlay, onHelp }) {
   const curRef = useRef(null);
+  const scrollRef = useRef(null);
   const levels = ACTIVE_LEVELS_SORTED;
   const cur = levels.find(l => !completedLevels.has(l.id)) || null;
   const groupOf = (l) => l.focus ? "f:" + l.focus : "n:" + l.name;
   const titleOf = (l) => l.focus ? "Bokstaven " + l.focus : l.name;
-  const badgeOf = (l) => l.focus ? l.focus : (l.letters ? l.letters.slice(0, 3).join("") : "★");
+  const badgeOf = (l) => l.focus ? l.focus : "★";
 
-  const items = []; let y = 46, k = 0, last = null;
-  const xAt = (i) => 50 + 28 * Math.sin(i * 1.05);
+  // Bygg världar och stationer
+  const worlds = []; const nodes = [];
+  let y = 70, k = 0, last = null;
+  const xAt = (i) => 50 + 27 * Math.sin(i * 1.05);
   levels.forEach((l, idx) => {
     const g = groupOf(l);
-    if (g !== last) { items.push({ t:"world", l, y }); y += 96; last = g; }
-    const prevDone = idx === 0 || completedLevels.has(levels[idx - 1].id);
-    items.push({ t:"node", l, idx, prevDone, x: xAt(k++), y }); y += 100;
+    if (g !== last) { worlds.push({ l, y, top: y - 44, nodes: [] }); y += 96; last = g; }
+    const n = { l, idx, x: xAt(k++), y, done: completedLevels.has(l.id), cur: !!cur && cur.id === l.id,
+      prevDone: idx === 0 || completedLevels.has(levels[idx - 1].id) };
+    nodes.push(n); worlds[worlds.length - 1].nodes.push(n); y += 104;
   });
-  // Bara det klarade, nuvarande och två nivåer framåt syns. Resten tonar bort och öppnas i takt med att barnet klarar nivåer.
   const AHEAD = 2;
-  const allNodes = items.filter(i => i.t === "node");
-  const ciAll = cur ? allNodes.findIndex(n => n.l.id === cur.id) : allNodes.length - 1;
-  const lastVisible = allNodes[Math.min(allNodes.length - 1, ciAll + AHEAD)];
-  const cutY = lastVisible ? lastVisible.y : y;
-  const hasMore = allNodes.length - 1 > ciAll + AHEAD;
-  items.splice(0, items.length, ...items.filter(i => i.y <= cutY));
-  const H = cutY + (hasMore ? 150 : 70);
-  const nodes = items.filter(i => i.t === "node");
-  const ci = cur ? nodes.findIndex(n => n.l.id === cur.id) : nodes.length - 1;
+  const ci = cur ? nodes.findIndex(n => n.cur) : nodes.length - 1;
+  const lastIdx = Math.min(nodes.length - 1, ci + AHEAD);
+  const cutY = nodes[lastIdx].y;
+  const hasMore = lastIdx < nodes.length - 1;
+  const vNodes = nodes.slice(0, lastIdx + 1);
+  const vWorlds = worlds.filter(w => w.y <= cutY).map(w => {
+    const ns = w.nodes.filter(n => n.y <= cutY);
+    return { ...w, bottom: (ns.length ? ns[ns.length - 1].y : w.y) + 62, allDone: w.nodes.every(n => n.done), open: ns.some(n => n.done || n.cur) };
+  });
+  const H = cutY + (hasMore ? 170 : 90);
+
   const pathD = (arr) => arr.map((p, i) => {
     if (!i) return `M ${p[0]} ${p[1]}`;
     const q = arr[i - 1], m = (p[1] - q[1]) / 2;
     return `C ${q[0]} ${q[1] + m} ${p[0]} ${p[1] - m} ${p[0]} ${p[1]}`;
   }).join(" ");
-  const pts = nodes.map(n => [n.x, n.y]);
 
   useLayoutEffect(() => {
-    const el = curRef.current;
-    if (el && el.scrollIntoView) el.scrollIntoView({ block:"center", behavior:"auto" });
+    const el = curRef.current, sc = scrollRef.current;
+    if (el && sc) sc.scrollTop = Math.max(0, el.offsetTop - sc.clientHeight / 2 + 40);
   }, []);
 
-  const me = nodes[Math.max(ci, 0)];
+  const me = vNodes[Math.max(ci, 0)];
   return (
-    <div style={{ position:"fixed", inset:0, overflowY:"auto", background:"#F8F9FA", boxSizing:"border-box", paddingBottom:110,
-      userSelect:"none", WebkitUserSelect:"none", WebkitTouchCallout:"none", WebkitTapHighlightColor:"transparent" }}>
+    <div ref={scrollRef} className="ljmap" style={{ position:"fixed", inset:0, overflowY:"auto", background:"#F7F9FB", boxSizing:"border-box", paddingBottom:120 }}>
       <style>{`
-        @keyframes mapPulse { 50% { transform: scale(1.06); } }
-        @keyframes mapBob { 50% { margin-top: -6px; } }
-        @media (prefers-reduced-motion: reduce) { .map-cur, .map-pin { animation: none !important; } }
+        .ljmap, .ljmap * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+        .ljmap { animation: mapIn .55s ease-out both; }
+        .ljmap .nd { animation: nodeIn .42s cubic-bezier(.2,.9,.3,1.25) both; }
+        .ljmap .wz { animation: zoneIn .5s ease-out both; }
+        .ljmap .nb:active .disc { transform: scale(.93); }
+        .ljmap .disc { transition: transform .12s ease; }
+        @keyframes mapIn { from { opacity:0; } to { opacity:1; } }
+        @keyframes nodeIn { from { opacity:0; transform: translate(-50%,-50%) scale(.4); } to { opacity:1; transform: translate(-50%,-50%) scale(1); } }
+        @keyframes zoneIn { from { opacity:0; } to { opacity:1; } }
+        @keyframes shine { 0%,100% { opacity:.0; } 50% { opacity:.55; } }
+        @media (prefers-reduced-motion: reduce) { .ljmap, .ljmap .nd, .ljmap .wz { animation:none !important; } }
       `}</style>
-      <div style={{ position:"sticky", top:0, zIndex:5, display:"flex", alignItems:"center", justifyContent:"space-between",
-        padding:"calc(10px + env(safe-area-inset-top, 0px)) 16px 10px", background:"#F8F9FA", boxShadow:"0 6px 12px -8px rgba(22,50,60,0.18)" }}>
+
+      <div style={{ position:"sticky", top:0, zIndex:10, display:"flex", alignItems:"center", justifyContent:"space-between",
+        padding:"calc(10px + env(safe-area-inset-top, 0px)) 16px 10px", background:"#F7F9FB",
+        boxShadow:"0 6px 14px -10px rgba(22,50,60,0.25)" }}>
         <div style={{ display:"flex", alignItems:"center", gap:8 }}>
           <MascotImg mood="happy" size={38} />
           <span style={{ fontSize:26, fontWeight:900, background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",
             WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>Ljudit</span>
         </div>
-        <button onClick={onHelp} title="Hur fungerar appen?" style={{ width:36, height:36, borderRadius:18, border:"2px solid #DFE6E9",
+        <button onClick={onHelp} aria-label="Hur fungerar appen?" style={{ width:36, height:36, borderRadius:18, border:"2px solid #DFE6E9",
           background:"white", fontSize:16, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>❓</button>
       </div>
 
-      <div style={{ position:"relative", width:"100%", maxWidth:420, margin:"0 auto", height:H }}>
-        <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true"
-          style={{ position:"absolute", inset:0, width:"100%", height:"100%", overflow:"visible", pointerEvents:"none" }}>
-          <path d={pathD(hasMore ? [...pts, [50, H - 10]] : pts)} vectorEffect="non-scaling-stroke"
-            style={{ fill:"none", stroke:"#DDE7EA", strokeWidth:10, strokeLinecap:"round", strokeDasharray:"2 16" }} />
-          {ci > 0 && <path d={pathD(pts.slice(0, ci + 1))} vectorEffect="non-scaling-stroke"
-            style={{ fill:"none", stroke:"#4ECDC4", strokeWidth:8, strokeLinecap:"round" }} />}
-        </svg>
-
-        {items.map((it, i) => {
-          if (it.t === "world") {
-            const open = completedLevels.has(it.l.id) || (cur && cur.id === it.l.id) || levels.indexOf(it.l) <= levels.indexOf(cur || levels[levels.length-1]);
-            const b = badgeOf(it.l);
-            return (
-              <div key={"w" + i} style={{ position:"absolute", left:"50%", top:it.y, transform:"translate(-50%,-50%)",
-                display:"flex", alignItems:"center", gap:10, background:"white", borderRadius:999, padding:"6px 16px 6px 6px",
-                boxShadow:"0 4px 14px rgba(22,50,60,0.10)", whiteSpace:"nowrap", fontSize:15, fontWeight:800,
-                zIndex:2, color: open ? "#2D3436" : "#9AA5A8" }}>
-                <span style={{ width:36, height:36, borderRadius:"50%", display:"grid", placeItems:"center", color:"white",
-                  background: open ? it.l.color : "#C9D2D5", fontWeight:900, fontSize: b.length > 1 ? 13 : 20 }}>{b}</span>
-                {open ? titleOf(it.l) : "🔒 " + titleOf(it.l)}
-              </div>
-            );
-          }
-          const l = it.l, done = completedLevels.has(l.id), isCur = cur && cur.id === l.id;
-          const lock = !done && !isCur && !it.prevDone;
-          const size = isCur ? 78 : 62;
+      <div style={{ position:"relative", width:"100%", maxWidth:420, margin:"0 auto", height:H, overflow:"hidden" }}>
+        {/* Världarnas färgfält med stor bokstav i bakgrunden */}
+        {vWorlds.map((w, i) => {
+          const c = w.open ? w.l.color : "#B8C4C8";
+          const side = (i % 2) ? { left:-18 } : { right:-18 };
           return (
-            <button key={l.id} ref={isCur ? curRef : null} onClick={() => !lock && onPlay(l)} disabled={lock}
-              aria-label={l.name + (lock ? ", låst" : "")}
-              style={{ position:"absolute", left: it.x + "%", top: it.y, transform:"translate(-50%,-50%)",
-                display:"flex", flexDirection:"column", alignItems:"center", gap:4, border:0, background:"none", padding:0,
-                cursor: lock ? "default" : "pointer", zIndex:1, fontFamily:"inherit" }}>
-              <span className={isCur ? "map-cur" : ""} style={{ width:size, height:size, borderRadius:"50%", display:"grid", placeItems:"center",
-                background: lock ? "#F1F4F5" : (done || isCur) ? l.color : "white",
-                border: isCur ? "4px solid white" : `4px solid ${lock ? "#E6ECEE" : done ? l.color : "#DDE7EA"}`,
-                color:"white", fontSize: isCur ? 32 : done ? 26 : 22, fontWeight:900,
-                boxShadow: isCur ? `0 0 0 6px ${l.color}, 0 8px 0 rgba(22,50,60,0.18)` : lock ? "none" : "0 5px 0 rgba(22,50,60,0.12)",
-                }}>
-                {done ? "✓" : isCur ? (l.focus || "▶") : lock ? "🔒" : l.icon}
-              </span>
-              <span style={{ fontSize: isCur ? 13 : 12, fontWeight:800, color: isCur ? "#2D3436" : "#636E72", whiteSpace:"nowrap",
-                background:"rgba(255,255,255,0.88)", padding:"1px 6px", borderRadius:8 }}>{l.focus ? l.name : l.sub}</span>
-            </button>
+            <div key={"z" + i} className="wz" style={{ position:"absolute", left:10, right:10, top:w.top, height:w.bottom - w.top,
+              borderRadius:36, background:`linear-gradient(180deg, ${hexA(c, 0.16)}, ${hexA(c, 0.07)})`, overflow:"hidden",
+              animationDelay: (i * 60) + "ms" }}>
+              <span style={{ position:"absolute", ...side, bottom:-30, fontSize:260, fontWeight:900, lineHeight:1,
+                color:hexA(c, 0.10), fontFamily:"'Nunito',sans-serif" }}>{badgeOf(w.l)}</span>
+              {[0,1,2,3].map(j => (
+                <span key={j} style={{ position:"absolute", left: (12 + j * 23) + "%", top: (18 + ((j * 37) % 60)) + "%",
+                  width: 6 + (j % 2) * 4, height: 6 + (j % 2) * 4, borderRadius:"50%", background:hexA(c, 0.22) }} />
+              ))}
+            </div>
           );
         })}
 
-        {hasMore && (
-          <div aria-hidden="true" style={{ position:"absolute", left:0, right:0, bottom:0, height:260, zIndex:3, pointerEvents:"none",
-            background:"linear-gradient(180deg, rgba(248,249,250,0) 0%, rgba(248,249,250,0.85) 55%, #F8F9FA 100%)" }} />
-        )}
+        <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true"
+          style={{ position:"absolute", inset:0, width:"100%", height:"100%", overflow:"visible", pointerEvents:"none" }}>
+          <path d={pathD(vNodes.map(n => [n.x, n.y]).concat(hasMore ? [[50, H - 10]] : []))} vectorEffect="non-scaling-stroke"
+            style={{ fill:"none", stroke:"#D3DEE2", strokeWidth:9, strokeLinecap:"round", strokeDasharray:"1 15" }} />
+          {vNodes.slice(0, Math.max(ci, 0) + 1).map((n, i, arr) => i === 0 ? null : (
+            <path key={i} d={pathD([[arr[i-1].x, arr[i-1].y], [n.x, n.y]])} vectorEffect="non-scaling-stroke"
+              style={{ fill:"none", stroke:n.l.color, strokeWidth:9, strokeLinecap:"round" }} />
+          ))}
+        </svg>
+
+        {vWorlds.map((w, i) => (
+          <div key={"w" + i} className="nd" style={{ position:"absolute", left:"50%", top:w.y, transform:"translate(-50%,-50%)", zIndex:2,
+            display:"flex", alignItems:"center", gap:10, borderRadius:999, padding:"6px 16px 6px 6px", whiteSpace:"nowrap",
+            background: w.open ? w.l.color : "white", color: w.open ? "white" : "#9AA5A8", fontSize:15, fontWeight:900,
+            boxShadow: w.open ? `0 6px 0 ${hexA(w.l.color, 0.35)}, 0 10px 22px ${hexA(w.l.color, 0.30)}` : "0 4px 14px rgba(22,50,60,0.08)",
+            animationDelay: (i * 60) + "ms" }}>
+            <span style={{ width:36, height:36, borderRadius:"50%", display:"grid", placeItems:"center", fontWeight:900, fontSize:20,
+              background: w.open ? "white" : "#E3E9EB", color: w.open ? w.l.color : "#9AA5A8" }}>{badgeOf(w.l)}</span>
+            {titleOf(w.l)}{w.allDone ? " 👑" : ""}{!w.open ? " 🔒" : ""}
+          </div>
+        ))}
+
+        {vNodes.map((n, i) => {
+          const l = n.l, lock = !n.done && !n.cur && !n.prevDone, size = n.cur ? 84 : 66;
+          const fade = hasMore && i >= vNodes.length - 2 ? (i === vNodes.length - 1 ? 0.35 : 0.7) : 1;
+          return (
+            <div key={l.id} ref={n.cur ? curRef : null} className="nd" style={{ position:"absolute", left: n.x + "%", top: n.y,
+              transform:"translate(-50%,-50%)", zIndex:3, opacity: fade, animationDelay: (80 + i * 45) + "ms" }}>
+              <button className="nb" onClick={() => !lock && onPlay(l)} disabled={lock} aria-label={l.name + (lock ? ", låst" : n.done ? ", klar" : "")}
+                style={{ border:0, background:"none", padding:0, cursor: lock ? "default" : "pointer", display:"block", fontFamily:"inherit", transform:"none" }}>
+                <span className="disc" style={{ position:"relative", width:size, height:size, borderRadius:"50%", display:"grid", placeItems:"center",
+                  background: lock ? "#EDF1F3" : `linear-gradient(160deg, ${hexA("#FFFFFF", 0.22)}, rgba(255,255,255,0) 55%), ${l.color}`,
+                  border: n.cur ? "5px solid white" : lock ? "4px solid #E2E8EB" : "4px solid white",
+                  boxShadow: n.cur ? `0 0 0 6px ${l.color}, 0 9px 0 ${hexA(l.color, 0.45)}, 0 16px 26px ${hexA(l.color, 0.35)}`
+                    : lock ? "none" : `0 6px 0 ${hexA(l.color, 0.45)}`,
+                  color:"white", fontSize: n.cur ? 34 : 26, fontWeight:900 }}>
+                  {n.done ? <span style={{ color:"#FFE066", fontSize:32, lineHeight:1, textShadow:"0 2px 0 rgba(0,0,0,0.12)" }}>★</span> : n.cur ? (l.focus || "▶") : <span style={{ fontSize:22, opacity:0.55 }}>🔒</span>}
+                </span>
+              </button>
+            </div>
+          );
+        })}
 
         {me && (
-          <div className="map-pin" style={{ position:"absolute", left:`calc(${me.x}% ${me.x > 50 ? "- 66px" : "+ 66px"})`, top: me.y,
-            width:50, height:50, transform:"translate(-50%,-50%)", zIndex:2, pointerEvents:"none", lineHeight:0 }}>
-            <MascotImg mood="happy" size={50} />
+          <div style={{ position:"absolute", left:`calc(${me.x}% ${me.x > 50 ? "- 72px" : "+ 72px"})`, top: me.y,
+            width:52, height:52, transform:"translate(-50%,-50%)", zIndex:4, pointerEvents:"none", lineHeight:0 }}>
+            <MascotImg mood="happy" size={52} style={me.x > 50 ? {} : { transform:"scaleX(-1)" }} />
           </div>
+        )}
+
+        {hasMore && (
+          <div aria-hidden="true" style={{ position:"absolute", left:0, right:0, bottom:0, height:200, zIndex:5, pointerEvents:"none",
+            background:"linear-gradient(180deg, rgba(247,249,251,0) 0%, rgba(247,249,251,0.9) 60%, #F7F9FB 100%)" }} />
         )}
       </div>
 
       {cur && (
-        <div style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:6, padding:"14px 20px calc(18px + env(safe-area-inset-bottom, 0px))",
-          background:"linear-gradient(0deg, #F8F9FA 70%, rgba(248,249,250,0))", display:"flex", justifyContent:"center" }}>
+        <div style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:12, padding:"14px 20px calc(18px + env(safe-area-inset-bottom, 0px))",
+          background:"linear-gradient(0deg, #F7F9FB 70%, rgba(247,249,251,0))", display:"flex", justifyContent:"center" }}>
           <button onClick={() => onPlay(cur)} style={{ width:"100%", maxWidth:340, padding:"16px 20px", borderRadius:20, border:"none",
-            background:"linear-gradient(135deg, #4ECDC4, #45B7D1)", color:"white", fontSize:18, fontWeight:800, cursor:"pointer",
-            boxShadow:"0 8px 30px rgba(78,205,196,0.4)", fontFamily:"inherit" }}>
-            {completedLevels.size ? "Fortsätt" : "Börja!"} · {cur.name} ▶
+            background:cur.color, color:"white", fontSize:18, fontWeight:800, cursor:"pointer",
+            boxShadow:`0 8px 26px ${hexA(cur.color, 0.4)}`, fontFamily:"inherit" }}>
+            {completedLevels.size ? "Fortsätt" : "Börja!"} ▶
           </button>
         </div>
       )}
@@ -5109,6 +5142,8 @@ function App() {
           100% { opacity: 1; transform: scale(1); }
         }
         button:active { transform: scale(0.96) !important; }
+        body, #root, #root * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+        input, textarea, input *, textarea * { -webkit-user-select:text; user-select:text; }
       `}</style>
 
       {/* Top bar when playing */}
@@ -5147,39 +5182,53 @@ function App() {
 
       {/* Screens */}
       {screen === "splash" && (() => {
-        // Startskärmen: snigeln vaknar, namnet tonar fram, sedan kartan. Ingen låtsad laddning.
+        // Startskärmen: helfärg i Ljudits toning, bokstäver som svävar, snigeln och namnet. Tonar över i kartan.
         const SplashInner = () => {
-          const [awake, setAwake] = useState(false);
           const [out, setOut] = useState(false);
           useEffect(() => {
-            const t0 = null;
-            const t1 = setTimeout(() => setOut(true), 1300);
+            const t1 = setTimeout(() => setOut(true), 1700);
             const t2 = setTimeout(() => {
               let next = "home";
               try { if (!localStorage.getItem("ljudit_mvp_onboarded")) next = "onboarding"; } catch(e) {}
               setScreen(next);
-            }, 1650);
-            return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); };
+            }, 2150);
+            return () => { clearTimeout(t1); clearTimeout(t2); };
           }, []);
+          const floaters = [
+            { c:"S", x:12, y:14, s:64, d:0 }, { c:"M", x:78, y:10, s:52, d:0.6 }, { c:"O", x:84, y:58, s:70, d:1.1 },
+            { c:"L", x:8, y:66, s:56, d:0.3 }, { c:"A", x:66, y:84, s:48, d:0.9 }, { c:"F", x:26, y:88, s:44, d:1.4 },
+          ];
           return (
-            <div style={{ position:"fixed", inset:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
-              background:"linear-gradient(160deg, #DFF7F2 0%, #E7EEFB 55%, #EDE7FB 100%)",
-              opacity: out ? 0 : 1, transition:"opacity 0.35s ease" }}>
+            <div style={{ position:"fixed", inset:0, overflow:"hidden", zIndex:50,
+              background:"linear-gradient(160deg, #4ECDC4 0%, #45B7D1 48%, #6C5CE7 100%)",
+              opacity: out ? 0 : 1, transform: out ? "scale(1.06)" : "scale(1)", transition:"opacity .45s ease, transform .45s ease" }}>
               <style>{`
-                @keyframes splashIn { from { opacity:0; transform: scale(0.9); } to { opacity:1; transform: scale(1); } }
-                @keyframes splashPop { 0% { transform: scale(1); } 45% { transform: scale(1.08); } 100% { transform: scale(1); } }
-                @keyframes splashWord { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
-                @media (prefers-reduced-motion: reduce) { .spl * { animation: none !important; } }
+                @keyframes splFloat { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-14px) rotate(6deg); } }
+                @keyframes splLetterIn { from { opacity:0; transform: scale(.6); } to { opacity:1; transform: scale(1); } }
+                @keyframes splMascot { 0% { opacity:0; transform: translateY(24px) scale(.85); } 70% { opacity:1; transform: translateY(-4px) scale(1.03); } 100% { opacity:1; transform: translateY(0) scale(1); } }
+                @keyframes splWord { from { opacity:0; transform: translateY(10px); letter-spacing:.2em; } to { opacity:1; transform: translateY(0); letter-spacing:.02em; } }
+                @keyframes splGlow { 0%,100% { opacity:.55; transform: scale(1); } 50% { opacity:.8; transform: scale(1.08); } }
+                @media (prefers-reduced-motion: reduce) { .splx, .splx * { animation:none !important; } }
               `}</style>
-              <div className="spl" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:14 }}>
-                <div style={{ width:150, height:150, borderRadius:"50%", background:"white", display:"grid", placeItems:"center",
-                  boxShadow:"0 14px 40px rgba(69,183,209,0.22)", animation:"splashIn 0.45s cubic-bezier(.2,.9,.3,1.2) both" }}>
-                  <MascotImg mood="happy" size={112} />
+              <div className="splx" style={{ position:"absolute", inset:0 }}>
+                {floaters.map((f, i) => (
+                  <span key={i} style={{ position:"absolute", left:f.x + "%", top:f.y + "%", animation:`splLetterIn .6s ease-out ${0.1 + i * 0.08}s both` }}>
+                    <span style={{ display:"block", fontSize:f.s, fontWeight:900, color:"rgba(255,255,255,0.16)", fontFamily:"'Nunito',sans-serif",
+                      animation:`splFloat ${4 + (i % 3)}s ease-in-out ${f.d}s infinite` }}>{f.c}</span>
+                  </span>
+                ))}
+                <div style={{ position:"absolute", inset:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:6 }}>
+                  <div style={{ position:"relative", width:170, height:170, display:"grid", placeItems:"center" }}>
+                    <span style={{ position:"absolute", inset:0, borderRadius:"50%", background:"radial-gradient(circle, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 68%)",
+                      animation:"splGlow 2.4s ease-in-out infinite" }} />
+                    <div style={{ position:"relative", animation:"splMascot .7s cubic-bezier(.2,.9,.3,1.2) .15s both", filter:"drop-shadow(0 12px 18px rgba(30,40,90,0.25))" }}>
+                      <MascotImg mood="happy" size={136} />
+                    </div>
+                  </div>
+                  <div style={{ fontSize:48, fontWeight:900, color:"white", fontFamily:"'Nunito',sans-serif", lineHeight:1,
+                    textShadow:"0 4px 18px rgba(30,40,90,0.22)", animation:"splWord .6s ease-out .45s both" }}>Ljudit</div>
+                  <div style={{ fontSize:15, fontWeight:700, color:"rgba(255,255,255,0.88)", marginTop:6, animation:"splWord .6s ease-out .65s both" }}>Lär ditt barn att läsa</div>
                 </div>
-                <div style={{ fontSize:38, fontWeight:900, letterSpacing:0.5, fontFamily:"'Nunito', sans-serif",
-                  background:"linear-gradient(135deg, #4ECDC4 0%, #45B7D1 50%, #A29BFE 100%)",
-                  WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent",
-                  animation:"splashWord 0.4s ease-out 0.25s both" }}>Ljudit</div>
               </div>
             </div>
           );
