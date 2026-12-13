@@ -1797,16 +1797,27 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
    GAME: LETTER PAIR (pick correct from options)
    ───────────────────────────────────────────── */
 
+// Alla nivåer är lika långa: 5–6 omgångar, ungefär en minut. Korta nivåer ger en vinst ofta.
+const MIX_ROUNDS = 6;
+const buildRoundPool = (letters) => {
+  const out = [];
+  while (out.length < MIX_ROUNDS) {
+    const batch = shuffle([...letters]).filter((l, i) => !(i === 0 && out.length && out[out.length - 1] === l));
+    out.push(...batch);
+  }
+  return out.slice(0, MIX_ROUNDS);
+};
+
 function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
   const { letters, count } = level;
-  const [pool, setPool] = useState(() => shuffle([...letters]));
+  const [pool, setPool] = useState(() => buildRoundPool(letters));
   const [target, setTarget] = useState(null);
   const [options, setOptions] = useState([]);
   const [feedback, setFeedback] = useState(null); // { letter, correct }
   const [completed, setCompleted] = useState(0);
   const [showCelebration, setShowCelebration] = useState(false);
   const nextPoolRef = useRef(null);
-  const total = letters.length;
+  const total = MIX_ROUNDS;
 
   useEffect(() => {
     if (skipRoundRef) skipRoundRef.current = () => {
@@ -1899,12 +1910,12 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
 
 function SingleLetterGame({ level, onComplete, onBack }) {
   const { letters } = level;
-  const [pool, setPool] = useState(() => shuffle([...letters]));
+  const [pool, setPool] = useState(() => buildRoundPool(letters));
   const [completed, setCompleted] = useState(0);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
   const nextPoolRef = useRef(null);
-  const total = letters.length;
+  const total = MIX_ROUNDS;
   const current = pool[0];
 
   const handleResult = (correct) => {
@@ -3586,6 +3597,26 @@ function levelHasAudio(level) {
    ONBOARDING SCREEN (SLIDES)
    ───────────────────────────────────────────── */
 
+// Tipset ligger bakom en knapp: föräldern tar fram det när hen vill, i stället för att det står där hela tiden.
+function WhyTip({ show, sty, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ width:"100%", minHeight:40, marginTop:10, display:"flex", flexDirection:"column", alignItems:"center",
+      visibility: show ? "visible" : "hidden" }}>
+      {!open ? (
+        <button onClick={() => setOpen(true)} style={{ border:"1.5px solid #FDCB6E", background:"#FFF9E6", color:"#E17055",
+          borderRadius:999, padding:"8px 14px", fontSize:13, fontWeight:800, cursor:"pointer", fontFamily:"inherit" }}>
+          💡 Varför vi gör detta</button>
+      ) : (
+        <div onClick={() => setOpen(false)} style={{ ...sty.whyInner, width:"100%", boxSizing:"border-box", cursor:"pointer" }}>
+          <div style={sty.whyTitle}>💡 Varför vi gör detta</div>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function OnboardingScreen({ onDone }) {
   const [step, setStep] = useState(0);
 
@@ -3635,10 +3666,46 @@ function OnboardingScreen({ onDone }) {
     return true;
   };
 
+  // Steg 4 ("Allt öppnas stegvis") hoppas över: kartan visar det.
   const next = () => {
-    if (step < 4) setStep(step + 1);
+    if (step < 4) setStep(step === 2 ? 4 : step + 1);
     else onDone();
   };
+  const prev = () => { if (step > 0) setStep(step === 4 ? 2 : step - 1); };
+
+  // Samma knapprad på varje steg, som i guiden: ← till vänster, Nästa brett till höger.
+  const NavBar = ({ dark }) => (
+    <div style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:30, display:"flex", justifyContent:"center",
+      padding:"14px 18px calc(14px + env(safe-area-inset-bottom, 0px))" }}>
+      <div style={{ display:"flex", gap:11, width:"100%", maxWidth:440 }}>
+        <button onClick={prev} disabled={step === 0} aria-label="Föregående" style={{
+          fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+          background:"white", color:"#2D3436", padding:"15px 22px", cursor: step === 0 ? "default" : "pointer",
+          boxShadow:"0 8px 20px rgba(45,52,54,0.15)", opacity: step === 0 ? 0.35 : 1 }}>←</button>
+        <button onClick={next} disabled={!canAdvance()} style={{
+          flex:1, fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+          background: dark ? "white" : "#2D3436", color: dark ? "#2D3436" : "white", padding:"15px 22px",
+          cursor: canAdvance() ? "pointer" : "default", boxShadow:"0 8px 20px rgba(45,52,54,0.15)",
+          opacity: canAdvance() ? 1 : 0.35, transition:"opacity 0.3s ease" }}>{step === 4 ? "Börja" : "Nästa"}</button>
+      </div>
+    </div>
+  );
+
+  // Samma rad överst på varje steg, som i guiden: etikett, förlopp och Hoppa över.
+  const TopBar = ({ dark }) => (
+    <div style={{ position:"fixed", top:0, left:0, right:0, zIndex:30, paddingTop:"env(safe-area-inset-top, 0px)" }}>
+      <div style={{ height:56, display:"flex", alignItems:"center", gap:12, padding:"0 18px", maxWidth:476, margin:"0 auto", boxSizing:"border-box" }}>
+        <span style={{ fontWeight:800, fontSize:12, letterSpacing:"0.1em", textTransform:"uppercase", color: dark ? "#2D3436" : "white",
+          background: dark ? "white" : stepTags[step], padding:"5px 12px", borderRadius:999, whiteSpace:"nowrap", transition:"background 0.4s" }}>
+          {step < 4 ? "Steg " + (step + 1) : "Klart"}</span>
+        <span style={{ flex:1, height:7, borderRadius:999, background: dark ? "rgba(255,255,255,0.35)" : "rgba(45,52,54,0.08)", overflow:"hidden" }}>
+          <span style={{ display:"block", height:"100%", width: (([1,2,3,3,4][step]) / 4 * 100) + "%", borderRadius:999,
+            background: dark ? "white" : stepTags[step], transition:"width 0.4s cubic-bezier(.3,1.2,.4,1), background 0.4s" }} /></span>
+        {step < 4 && <button onClick={onDone} style={{ background:"none", border:"none", fontSize:13, fontWeight:700, color:"#95A5A6",
+          cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:"4px 0" }}>Hoppa över</button>}
+      </div>
+    </div>
+  );
 
   const playLetter = () => {
     playSound("S");
@@ -3700,8 +3767,8 @@ function OnboardingScreen({ onDone }) {
 
   const sty = {
     card: { background:"white", borderRadius:20, padding:"16px 16px", boxShadow:"0 4px 20px rgba(0,0,0,0.06)", display:"flex", flexDirection:"column", alignItems:"center", gap:10, width:"100%", flex:1, justifyContent:"center" },
-    hint: (done) => ({ fontSize:13, fontWeight:700, color:done?"#00B894":"#B2BEC3", animation:done?"none":"pulse 1.5s ease-in-out infinite" }),
-    whyBox: (show) => ({ width:"100%", opacity:show?1:0, transform:show?"translateY(0)":"translateY(4px)", transition:"all 0.4s ease", maxHeight:show?200:0, overflow:"hidden", marginTop:show?10:0 }),
+    hint: (done) => ({ fontSize:13, fontWeight:700, color:done?"#00B894":"#B2BEC3" }),
+    whyBox: (show) => ({ width:"100%", opacity:show?1:0, transition:"opacity 0.4s ease", marginTop:10, visibility:show?"visible":"hidden" }),
     whyInner: { background:"linear-gradient(135deg, #FFF9E6, #FFF3CD)", borderLeft:"4px solid #FDCB6E", borderRadius:"0 14px 14px 0", padding:"10px 14px" },
     whyTitle: { fontSize:13, fontWeight:800, color:"#E17055", marginBottom:4, display:"flex", alignItems:"center", gap:6 },
     whyP: { fontSize:13, color:"#636E72", lineHeight:1.4, fontWeight:500, margin:0 },
@@ -3715,13 +3782,8 @@ function OnboardingScreen({ onDone }) {
           <span style={{ fontSize:64, fontWeight:900, color:"white" }}>S</span>
           <span style={{ fontSize:38, fontWeight:700, color:"rgba(255,255,255,0.65)" }}>s</span>
         </div>
-        <div style={sty.hint(hint1Done)}>{hint1Done ? "✅ Precis så!" : "👆 Testa! Tryck på bokstaven"}</div>
-        <div style={sty.whyBox(why1)}>
-          <div style={sty.whyInner}>
-            <div style={sty.whyTitle}>💡 Varför vi gör detta</div>
-            <p style={sty.whyP}>Barn som lär sig bokstavens <strong>ljud</strong> istället för dess namn knäcker läskoden snabbare. "Sss" går att ljuda ihop till ord – "ess" gör det inte.</p>
-          </div>
-        </div>
+        <div style={sty.hint(hint1Done)}>{hint1Done ? "✅ Precis så!" : "Testa! Tryck på bokstaven"}</div>
+        <WhyTip show={why1} sty={sty}><p style={sty.whyP}>Barn som lär sig bokstavens <strong>ljud</strong> istället för dess namn knäcker läskoden snabbare. "Sss" går att ljuda ihop till ord – "ess" gör det inte.</p></WhyTip>
       </div>
     );
 
@@ -3753,19 +3815,13 @@ function OnboardingScreen({ onDone }) {
             );
           })}
         </div>
-        <div style={sty.hint(findSolved)}>{findSolved ? "✅ Bra jobbat!" : "👆 Tryck på Ss"}</div>
-        <div style={sty.whyBox(why2)}>
-          <div style={sty.whyInner}>
-            <div style={sty.whyTitle}>💡 Varför vi gör detta</div>
-            <p style={sty.whyP}>Barnet lär sig <strong>urskilja och associera</strong> bokstavens form – att plocka ut den bland andra symboler. Den förmågan är grunden för att kunna läsa text.</p>
-          </div>
-        </div>
+        <div style={sty.hint(findSolved)}>{findSolved ? "✅ Bra jobbat!" : "Tryck på Ss"}</div>
+        <WhyTip show={why2} sty={sty}><p style={sty.whyP}>Barnet lär sig <strong>urskilja och associera</strong> bokstavens form – att plocka ut den bland andra symboler. Den förmågan är grunden för att kunna läsa text.</p></WhyTip>
       </div>
     );
 
     if (step === 2) return (
       <div style={sty.card}>
-        <button onClick={() => playSound("SOL", "words")} style={{ display:"flex", alignItems:"center", gap:8, padding:"12px 28px", borderRadius:14, border:"none", background:"linear-gradient(135deg, #6C5CE7, #A29BFE)", color:"white", fontFamily:"'Nunito',sans-serif", fontSize:15, fontWeight:800, cursor:"pointer", boxShadow:"0 4px 16px rgba(108,92,231,0.3)" }}>🔊 Hör ordet</button>
         <div style={{ display:"flex", gap:10 }}>
           {wordTarget.map((_, i) => (
             <div key={i} style={{ width:56, height:62, borderRadius:14, border:wordPlaced[i] ? "3px solid #6C5CE7" : "3px dashed #DFE6E9", background:wordPlaced[i] ? "#EDE7F6" : "#F8F9FA", display:"flex", alignItems:"center", justifyContent:"center", fontSize:30, fontWeight:800, transition:"all 0.2s ease" }}>
@@ -3773,7 +3829,7 @@ function OnboardingScreen({ onDone }) {
             </div>
           ))}
         </div>
-        {wordDone && <div style={{ fontSize:40, animation:"bounceIn 0.4s ease forwards" }}>☀️</div>}
+        <div style={{ fontSize:40, height:48, lineHeight:"48px", opacity:wordDone?1:0, transition:"opacity 0.3s ease" }}>☀️</div>
         <div style={{ display:"flex", gap:12 }}>
           {tileOrder.map((letter, i) => (
             <button key={i} onClick={() => handleTile(letter, i)} disabled={usedTiles[i]} style={{
@@ -3784,12 +3840,8 @@ function OnboardingScreen({ onDone }) {
             }}>{letter}</button>
           ))}
         </div>
-        <div style={sty.whyBox(why3)}>
-          <div style={sty.whyInner}>
-            <div style={sty.whyTitle}>💡 Varför vi gör detta</div>
-            <p style={sty.whyP}>När barnet upptäcker att de enskilda ljuden tillsammans kan bilda ord har barnet börjat sin läsresa. Nu blir läsningen ett spännande pussel att lösa – och barnet vill fortsätta på egen hand. Grattis!</p>
-          </div>
-        </div>
+        <button onClick={() => playSound("SOL", "words")} style={{ display:"flex", alignItems:"center", gap:8, padding:"12px 28px", borderRadius:14, border:"none", background:"linear-gradient(135deg, #6C5CE7, #A29BFE)", color:"white", fontFamily:"'Nunito',sans-serif", fontSize:15, fontWeight:800, cursor:"pointer", boxShadow:"0 4px 16px rgba(108,92,231,0.3)" }}>🔊 Hör ordet</button>
+        <WhyTip show={why3} sty={sty}><p style={sty.whyP}>När barnet upptäcker att de enskilda ljuden tillsammans kan bilda ord har barnet börjat sin läsresa. Nu blir läsningen ett spännande pussel att lösa – och barnet vill fortsätta på egen hand. Grattis!</p></WhyTip>
       </div>
     );
 
@@ -3830,57 +3882,25 @@ function OnboardingScreen({ onDone }) {
       <MascotImg mood="excited" size={100} style={{ position:"relative", marginBottom:16 }} />
       <div style={{ fontSize:28, fontWeight:900, marginBottom:16, position:"relative" }}>Tillsammans</div>
       <p style={{ fontSize:16, fontWeight:600, opacity:0.92, lineHeight:1.7, maxWidth:340, margin:"0 auto", position:"relative" }}>Ljudit är till för att hjälpa <em>dig</em> – ett verktyg för dig att öva tillsammans med ditt barn. Barnet lär sig bäst när ni gör det ihop och barnet får både höra och se hur ljuden formas från din mun. 5–10 minuter åt gången räcker.</p>
-      <button onClick={onDone} style={{
-        padding:"18px 52px", borderRadius:20, border:"none",
-        background:"white", color:"#4ECDC4",
-        fontFamily:"'Nunito',sans-serif", fontSize:20, fontWeight:900,
-        cursor:"pointer", boxShadow:"0 6px 24px rgba(0,0,0,0.15)",
-        marginTop:32, position:"relative",
-      }}>Börja →</button>
+      <TopBar dark />
+      <NavBar dark />
     </div>
   );
 
   return (
     <div style={{ height:"100dvh", display:"flex", flexDirection:"column", fontFamily:"'Nunito',sans-serif", background:"#F0F3F8", color:"#2D3436", overflow:"hidden" }}>
 
-      {/* Progress dots + skip */}
-      <div style={{ display:"flex", alignItems:"center", padding:"12px 20px 0" }}>
-        <div style={{ flex:1, display:"flex", justifyContent:"center", gap:8 }}>
-          {[0,1,2,3,4].map(i => (
-            <div key={i} style={{
-              width: i === step ? 24 : 8, height:8, borderRadius:4,
-              background: i === step ? stepTags[i] : (i < step ? "#00B894" : "#DFE6E9"),
-              transition:"all 0.3s ease",
-            }} />
-          ))}
-        </div>
-        <button onClick={onDone} style={{
-          background:"none", border:"none", fontSize:13, fontWeight:700,
-          color:"#B2BEC3", cursor:"pointer", fontFamily:"'Nunito',sans-serif",
-          padding:"4px 8px",
-        }}>Hoppa över</button>
-      </div>
-
+      <TopBar />
       {/* Content */}
-      <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"12px 20px 8px", maxWidth:440, margin:"0 auto", width:"100%", minHeight:0 }}>
-        <div style={{ display:"inline-block", fontSize:12, fontWeight:800, color:"white", padding:"4px 12px", borderRadius:20, letterSpacing:0.5, marginBottom:8, background:stepTags[step] }}>STEG {step + 1}</div>
+      <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
+        padding:"calc(56px + env(safe-area-inset-top, 0px) + 12px) 20px calc(92px + env(safe-area-inset-bottom, 0px))",
+        maxWidth:440, margin:"0 auto", width:"100%", minHeight:0, boxSizing:"border-box" }}>
         <div style={{ fontSize:22, fontWeight:900, lineHeight:1.2, marginBottom:4, textAlign:"center" }}>{stepTitles[step]}</div>
         <div style={{ fontSize:14, color:"#636E72", fontWeight:600, lineHeight:1.4, marginBottom:12, textAlign:"center" }}>{stepDescs[step]}</div>
         {renderStep()}
       </div>
 
-      {/* Next button */}
-      <div style={{ padding:"8px 20px 24px", maxWidth:440, margin:"0 auto", width:"100%", flexShrink:0 }}>
-        <button onClick={next} disabled={!canAdvance()} style={{
-          width:"100%", padding:"14px", borderRadius:16, border:"none",
-          background: canAdvance() ? "linear-gradient(135deg, #4ECDC4, #45B7D1)" : "#DFE6E9",
-          color: canAdvance() ? "white" : "#B2BEC3",
-          fontFamily:"'Nunito',sans-serif", fontSize:18, fontWeight:800,
-          cursor: canAdvance() ? "pointer" : "default",
-          boxShadow: canAdvance() ? "0 4px 16px rgba(78,205,196,0.3)" : "none",
-          transition:"all 0.3s ease",
-        }}>Nästa →</button>
-      </div>
+      <NavBar />
     </div>
   );
 }
@@ -4023,6 +4043,129 @@ function ChildLevelScreen({ onDone, onBack, currentKey }) {
 /* ─────────────────────────────────────────────
    SPARA FRAMSTEG – konto efter första nivån
    ───────────────────────────────────────────── */
+/* ─────────────────────────────────────────────
+   KARTAN – startsidan. En stig uppifrån och ner, en station per nivå.
+   Avbryter man mitt i en nivå börjar den om från början nästa gång.
+   ───────────────────────────────────────────── */
+function MapScreen({ completedLevels, onPlay, onHelp }) {
+  const curRef = useRef(null);
+  const levels = ACTIVE_LEVELS_SORTED;
+  const cur = levels.find(l => !completedLevels.has(l.id)) || null;
+  const groupOf = (l) => l.focus ? "f:" + l.focus : "n:" + l.name;
+  const titleOf = (l) => l.focus ? "Bokstaven " + l.focus : l.name;
+  const badgeOf = (l) => l.focus ? l.focus : (l.letters ? l.letters.slice(0, 3).join("") : "★");
+
+  const items = []; let y = 46, k = 0, last = null;
+  const xAt = (i) => 50 + 28 * Math.sin(i * 1.05);
+  levels.forEach((l, idx) => {
+    const g = groupOf(l);
+    if (g !== last) { items.push({ t:"world", l, y }); y += 96; last = g; }
+    const prevDone = idx === 0 || completedLevels.has(levels[idx - 1].id);
+    items.push({ t:"node", l, idx, prevDone, x: xAt(k++), y }); y += 100;
+  });
+  const H = y + 20;
+  const nodes = items.filter(i => i.t === "node");
+  const ci = cur ? nodes.findIndex(n => n.l.id === cur.id) : nodes.length - 1;
+  const pathD = (arr) => arr.map((p, i) => {
+    if (!i) return `M ${p[0]} ${p[1]}`;
+    const q = arr[i - 1], m = (p[1] - q[1]) / 2;
+    return `C ${q[0]} ${q[1] + m} ${p[0]} ${p[1] - m} ${p[0]} ${p[1]}`;
+  }).join(" ");
+  const pts = nodes.map(n => [n.x, n.y]);
+
+  useEffect(() => {
+    const el = curRef.current;
+    if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block:"center", behavior:"smooth" }), 250);
+  }, []);
+
+  const me = nodes[Math.max(ci, 0)];
+  return (
+    <div style={{ minHeight:"100dvh", boxSizing:"border-box", paddingBottom:110 }}>
+      <style>{`
+        @keyframes mapPulse { 50% { transform: scale(1.06); } }
+        @keyframes mapBob { 50% { margin-top: -6px; } }
+        @media (prefers-reduced-motion: reduce) { .map-cur, .map-pin { animation: none !important; } }
+      `}</style>
+      <div style={{ position:"sticky", top:0, zIndex:5, display:"flex", alignItems:"center", justifyContent:"space-between",
+        padding:"12px 16px", background:"linear-gradient(180deg, #F8F9FA 70%, rgba(248,249,250,0))" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+          <MascotImg mood="happy" size={38} />
+          <span style={{ fontSize:26, fontWeight:900, background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",
+            WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>Ljudit</span>
+        </div>
+        <button onClick={onHelp} title="Hur fungerar appen?" style={{ width:36, height:36, borderRadius:18, border:"2px solid #DFE6E9",
+          background:"white", fontSize:16, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>❓</button>
+      </div>
+
+      <div style={{ position:"relative", width:"100%", maxWidth:420, margin:"0 auto", height:H }}>
+        <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true"
+          style={{ position:"absolute", inset:0, width:"100%", height:"100%", overflow:"visible", pointerEvents:"none" }}>
+          <path d={pathD([...pts, [50, H - 10]])} vectorEffect="non-scaling-stroke"
+            style={{ fill:"none", stroke:"#DDE7EA", strokeWidth:10, strokeLinecap:"round", strokeDasharray:"2 16" }} />
+          {ci > 0 && <path d={pathD(pts.slice(0, ci + 1))} vectorEffect="non-scaling-stroke"
+            style={{ fill:"none", stroke:"#4ECDC4", strokeWidth:8, strokeLinecap:"round" }} />}
+        </svg>
+
+        {items.map((it, i) => {
+          if (it.t === "world") {
+            const open = completedLevels.has(it.l.id) || (cur && cur.id === it.l.id) || levels.indexOf(it.l) <= levels.indexOf(cur || levels[levels.length-1]);
+            const b = badgeOf(it.l);
+            return (
+              <div key={"w" + i} style={{ position:"absolute", left:"50%", top:it.y, transform:"translate(-50%,-50%)",
+                display:"flex", alignItems:"center", gap:10, background:"white", borderRadius:999, padding:"6px 16px 6px 6px",
+                boxShadow:"0 4px 14px rgba(22,50,60,0.10)", whiteSpace:"nowrap", fontSize:15, fontWeight:800, color:"#2D3436",
+                zIndex:1, opacity: open ? 1 : 0.55 }}>
+                <span style={{ width:36, height:36, borderRadius:"50%", display:"grid", placeItems:"center", color:"white",
+                  background:it.l.color, fontWeight:900, fontSize: b.length > 1 ? 13 : 20 }}>{b}</span>
+                {open ? titleOf(it.l) : "🔒 " + titleOf(it.l)}
+              </div>
+            );
+          }
+          const l = it.l, done = completedLevels.has(l.id), isCur = cur && cur.id === l.id;
+          const lock = !done && !isCur && !it.prevDone;
+          const size = isCur ? 78 : 62;
+          return (
+            <button key={l.id} ref={isCur ? curRef : null} onClick={() => !lock && onPlay(l)} disabled={lock}
+              aria-label={l.name + (lock ? ", låst" : "")}
+              style={{ position:"absolute", left: it.x + "%", top: it.y, transform:"translate(-50%,-50%)",
+                display:"flex", flexDirection:"column", alignItems:"center", gap:4, border:0, background:"none", padding:0,
+                cursor: lock ? "default" : "pointer", zIndex:1, fontFamily:"inherit" }}>
+              <span className={isCur ? "map-cur" : ""} style={{ width:size, height:size, borderRadius:"50%", display:"grid", placeItems:"center",
+                background: lock ? "#F1F4F5" : (done || isCur) ? l.color : "white",
+                border: isCur ? "4px solid white" : `4px solid ${lock ? "#E6ECEE" : done ? l.color : "#DDE7EA"}`,
+                color:"white", fontSize: isCur ? 32 : done ? 26 : 22, fontWeight:900,
+                boxShadow: isCur ? `0 0 0 6px ${l.color}, 0 8px 0 rgba(22,50,60,0.18)` : lock ? "none" : "0 5px 0 rgba(22,50,60,0.12)",
+                animation: isCur ? "mapPulse 1.6s ease-in-out infinite" : "none" }}>
+                {done ? "✓" : isCur ? (l.focus || "▶") : lock ? "🔒" : l.icon}
+              </span>
+              <span style={{ fontSize: isCur ? 13 : 12, fontWeight:800, color: isCur ? "#2D3436" : "#636E72", whiteSpace:"nowrap",
+                background:"rgba(255,255,255,0.88)", padding:"1px 6px", borderRadius:8 }}>{l.focus ? l.name : l.sub}</span>
+            </button>
+          );
+        })}
+
+        {me && (
+          <div className="map-pin" style={{ position:"absolute", left:`calc(${me.x}% ${me.x > 50 ? "- 70px" : "+ 70px"})`, top: me.y + 18,
+            transform:"translate(-50%,-100%)", zIndex:2, pointerEvents:"none", animation:"mapBob 1.6s ease-in-out infinite" }}>
+            <MascotImg mood="happy" size={50} />
+          </div>
+        )}
+      </div>
+
+      {cur && (
+        <div style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:6, padding:"14px 20px calc(18px + env(safe-area-inset-bottom, 0px))",
+          background:"linear-gradient(0deg, #F8F9FA 70%, rgba(248,249,250,0))", display:"flex", justifyContent:"center" }}>
+          <button onClick={() => onPlay(cur)} style={{ width:"100%", maxWidth:340, padding:"16px 20px", borderRadius:20, border:"none",
+            background:"linear-gradient(135deg, #4ECDC4, #45B7D1)", color:"white", fontSize:18, fontWeight:800, cursor:"pointer",
+            boxShadow:"0 8px 30px rgba(78,205,196,0.4)", fontFamily:"inherit" }}>
+            {completedLevels.size ? "Fortsätt" : "Börja!"} · {cur.name} ▶
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SaveAccountScreen({ onBack, onSaved }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -5125,33 +5268,17 @@ function App() {
           }}
         />
       )}
-      {screen === "home" && (
-        <HomeScreen
-          onContinue={continueToNext}
-          onBrowse={goToLevels}
-          onStudio={() => setScreen("studio")}
-          onOnboarding={() => setScreen("onboarding")}
-          onProgress={() => setScreen("progress")}
+      {(screen === "home" || screen === "levels") && (
+        <MapScreen
           completedLevels={completedLevels}
-          audioReady={audioReady}
-          childLevel={childLevel}
-          nextLevel={getNextActiveLevel(completedLevels, minLevelId)}
+          onPlay={startLevel}
+          onHelp={() => setScreen("onboarding")}
         />
       )}
       {screen === "studio" && (
         <RecordingStudio
           onComplete={handleStudioComplete}
           onBack={() => setScreen("home")}
-        />
-      )}
-      {screen === "levels" && (
-        <LevelSelectScreen
-          onSelect={startLevel}
-          completedLevels={completedLevels}
-          onHome={() => setScreen("home")}
-          allUnlocked={allUnlocked}
-          onToggleUnlock={() => setAllUnlocked(u => !u)}
-          minLevelId={minLevelId}
         />
       )}
       {screen === "playing" && (
