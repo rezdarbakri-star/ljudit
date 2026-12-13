@@ -4063,7 +4063,15 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
     const prevDone = idx === 0 || completedLevels.has(levels[idx - 1].id);
     items.push({ t:"node", l, idx, prevDone, x: xAt(k++), y }); y += 100;
   });
-  const H = y + 20;
+  // Bara det klarade, nuvarande och två nivåer framåt syns. Resten tonar bort och öppnas i takt med att barnet klarar nivåer.
+  const AHEAD = 2;
+  const allNodes = items.filter(i => i.t === "node");
+  const ciAll = cur ? allNodes.findIndex(n => n.l.id === cur.id) : allNodes.length - 1;
+  const lastVisible = allNodes[Math.min(allNodes.length - 1, ciAll + AHEAD)];
+  const cutY = lastVisible ? lastVisible.y : y;
+  const hasMore = allNodes.length - 1 > ciAll + AHEAD;
+  items.splice(0, items.length, ...items.filter(i => i.y <= cutY));
+  const H = cutY + (hasMore ? 150 : 70);
   const nodes = items.filter(i => i.t === "node");
   const ci = cur ? nodes.findIndex(n => n.l.id === cur.id) : nodes.length - 1;
   const pathD = (arr) => arr.map((p, i) => {
@@ -4080,7 +4088,7 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
 
   const me = nodes[Math.max(ci, 0)];
   return (
-    <div style={{ minHeight:"100dvh", boxSizing:"border-box", paddingBottom:110 }}>
+    <div style={{ position:"fixed", inset:0, overflowY:"auto", background:"#F8F9FA", boxSizing:"border-box", paddingBottom:110 }}>
       <style>{`
         @keyframes mapPulse { 50% { transform: scale(1.06); } }
         @keyframes mapBob { 50% { margin-top: -6px; } }
@@ -4100,7 +4108,7 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
       <div style={{ position:"relative", width:"100%", maxWidth:420, margin:"0 auto", height:H }}>
         <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true"
           style={{ position:"absolute", inset:0, width:"100%", height:"100%", overflow:"visible", pointerEvents:"none" }}>
-          <path d={pathD([...pts, [50, H - 10]])} vectorEffect="non-scaling-stroke"
+          <path d={pathD(hasMore ? [...pts, [50, H - 10]] : pts)} vectorEffect="non-scaling-stroke"
             style={{ fill:"none", stroke:"#DDE7EA", strokeWidth:10, strokeLinecap:"round", strokeDasharray:"2 16" }} />
           {ci > 0 && <path d={pathD(pts.slice(0, ci + 1))} vectorEffect="non-scaling-stroke"
             style={{ fill:"none", stroke:"#4ECDC4", strokeWidth:8, strokeLinecap:"round" }} />}
@@ -4143,6 +4151,11 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
             </button>
           );
         })}
+
+        {hasMore && (
+          <div aria-hidden="true" style={{ position:"absolute", left:0, right:0, bottom:0, height:260, zIndex:3, pointerEvents:"none",
+            background:"linear-gradient(180deg, rgba(248,249,250,0) 0%, rgba(248,249,250,0.85) 55%, #F8F9FA 100%)" }} />
+        )}
 
         {me && (
           <div className="map-pin" style={{ position:"absolute", left:`calc(${me.x}% ${me.x > 50 ? "- 70px" : "+ 70px"})`, top: me.y + 18,
