@@ -1247,59 +1247,56 @@ function ParentTips({ level, onClose }) {
   };
 
   const levelTips = tips[level?.type] || [];
+  // Ett tips per kort: föräldern bläddrar i stället för att få allt på en gång.
+  const pages = [
+    ...generalTips.map((t, i) => ({ t, tag: "Så hjälper du bäst", n: i + 1 })),
+    ...levelTips.map(t => ({ t, tag: "För den här nivån" })),
+  ];
+  const [pg, setPg] = useState(0);
+  const touchX = useRef(null);
+  const last = pg === pages.length - 1;
+  const go = (d) => setPg(p => Math.max(0, Math.min(pages.length - 1, p + d)));
+  const cur = pages[pg];
 
   return (
     <div style={{
-      position:"fixed", inset:0, background:"rgba(0,0,0,0.6)",
+      position:"fixed", inset:0, background:"rgba(45,52,54,0.55)",
       display:"flex", alignItems:"center", justifyContent:"center",
-      zIndex:1000, padding:20,
+      zIndex:1000, padding:20, fontFamily:"'Nunito',sans-serif",
     }} onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background:"white", borderRadius:24, padding:28, maxWidth:380,
-        width:"100%", boxShadow:"0 20px 60px rgba(0,0,0,0.3)",
+      <div onClick={e => e.stopPropagation()}
+        onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={e => { if (touchX.current == null) return; const dx = e.changedTouches[0].clientX - touchX.current; touchX.current = null; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); }}
+        style={{
+        background:"white", borderRadius:28, padding:"22px 22px 18px", maxWidth:380,
+        width:"100%", boxShadow:"0 20px 60px rgba(0,0,0,0.25)", animation:"obUp .4s cubic-bezier(.2,.8,.2,1) both",
       }}>
-        <div style={{ fontSize:14, fontWeight:700, color:"#E17055", marginBottom:4, letterSpacing:1, textTransform:"uppercase" }}>
-          Tips till föräldrar
+        <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:18 }}>
+          <span style={{ fontWeight:800, fontSize:12, letterSpacing:"0.1em", textTransform:"uppercase", color:"white",
+            background:"#E17055", padding:"5px 12px", borderRadius:999, whiteSpace:"nowrap" }}>Tips</span>
+          <span style={{ flex:1, display:"flex", gap:6 }}>
+            {pages.map((_, i) => (
+              <span key={i} style={{ flex:1, height:6, borderRadius:999, background: i <= pg ? "#E17055" : "rgba(45,52,54,0.08)", transition:"background .3s" }} />
+            ))}
+          </span>
+          <button onClick={onClose} aria-label="Stäng" style={{ background:"none", border:"none", fontSize:20, color:"#B2BEC3", cursor:"pointer", padding:0, lineHeight:1 }}>×</button>
         </div>
-        <div style={{ fontSize:22, fontWeight:800, color:"#2D3436", marginBottom:20, lineHeight:1.3 }}>
-          Så hjälper du bäst
+
+        <div key={pg} style={{ minHeight:150, display:"flex", flexDirection:"column", justifyContent:"center", animation:"obUp .4s cubic-bezier(.2,.8,.2,1) both" }}>
+          <div style={{ fontSize:12, fontWeight:800, color:"#95A5A6", letterSpacing:"0.08em", textTransform:"uppercase", marginBottom:8 }}>
+            {cur.tag}{cur.n ? " · " + cur.n + " av " + generalTips.length : ""}</div>
+          <div style={{ fontSize:19, fontWeight:800, color:"#2D3436", lineHeight:1.45 }}>{cur.t}</div>
         </div>
-        {generalTips.map((tip, i) => (
-          <div key={`g${i}`} style={{
-            display:"flex", gap:12, marginBottom:14, alignItems:"flex-start",
-          }}>
-            <div style={{
-              minWidth:28, height:28, borderRadius:14,
-              background:"linear-gradient(135deg, #4ECDC4, #45B7D1)",
-              display:"flex", alignItems:"center", justifyContent:"center",
-              color:"white", fontSize:13, fontWeight:700,
-            }}>{i+1}</div>
-            <div style={{ fontSize:15, color:"#636E72", lineHeight:1.5, paddingTop:3 }}>{tip}</div>
-          </div>
-        ))}
-        {levelTips.length > 0 && (
-          <div style={{ fontSize:12, fontWeight:700, color:"#B2BEC3", marginTop:16, marginBottom:8, letterSpacing:0.5, textTransform:"uppercase" }}>
-            För den här nivån
-          </div>
-        )}
-        {levelTips.map((tip, i) => (
-          <div key={`l${i}`} style={{
-            display:"flex", gap:12, marginBottom:14, alignItems:"flex-start",
-          }}>
-            <div style={{
-              minWidth:24, height:24, borderRadius:12,
-              background:"#DFE6E9", display:"flex", alignItems:"center",
-              justifyContent:"center", fontSize:12, fontWeight:700, color:"#636E72",
-            }}>•</div>
-            <div style={{ fontSize:14, color:"#636E72", lineHeight:1.5, flex:1 }}>{tip}</div>
-          </div>
-        ))}
-        <button onClick={onClose} style={{
-          width:"100%", padding:"14px", marginTop:8,
-          background:"linear-gradient(135deg, #4ECDC4, #45B7D1)",
-          border:"none", borderRadius:14, color:"white",
-          fontSize:16, fontWeight:700, cursor:"pointer",
-        }}>Jag förstår!</button>
+
+        <div style={{ display:"flex", gap:10, marginTop:20 }}>
+          <button onClick={() => go(-1)} disabled={pg === 0} aria-label="Föregående tips" style={{
+            fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+            background:"#F0F3F8", color:"#2D3436", padding:"14px 20px", cursor: pg === 0 ? "default" : "pointer", opacity: pg === 0 ? 0.35 : 1 }}>←</button>
+          <button onClick={() => last ? onClose() : go(1)} style={{
+            flex:1, fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+            background:"#2D3436", color:"white", padding:"14px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>
+            {last ? "Jag förstår!" : "Nästa"}</button>
+        </div>
       </div>
     </div>
   );
@@ -3719,8 +3716,7 @@ function OnboardingScreen({ onDone }) {
         <span style={{ flex:1, height:7, borderRadius:999, background: dark ? "rgba(255,255,255,0.35)" : "rgba(45,52,54,0.08)", overflow:"hidden" }}>
           <span style={{ display:"block", height:"100%", width: (([1,2,3,3,4][step]) / 4 * 100) + "%", borderRadius:999,
             background: dark ? "white" : stepTags[step], transition:"width 0.4s cubic-bezier(.3,1.2,.4,1), background 0.4s" }} /></span>
-        {step < 4 && <button onClick={() => { Track.ev("onboarding_skip", { step }); onDone(); }} style={{ background:"none", border:"none", fontSize:13, fontWeight:700, color:"#95A5A6",
-          cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:"4px 0" }}>Hoppa över</button>}
+
       </div>
     </div>
   );
@@ -5417,9 +5413,6 @@ function App() {
             <button onClick={() => setShowTips(true)} aria-label="Tips till föräldrar" style={{
               width:44, height:44, borderRadius:999, border:"none", background:"white", fontSize:17, cursor:"pointer", flex:"none",
               boxShadow:"0 6px 16px rgba(45,52,54,0.12)" }}>💡</button>
-            <button onClick={() => { if (skipRoundRef.current) skipRoundRef.current(); }} aria-label="Hoppa över" style={{
-              background:"none", border:"none", fontSize:13, fontWeight:700, color:"#95A5A6", cursor:"pointer",
-              fontFamily:"'Nunito',sans-serif", padding:"4px 0", flex:"none" }}>Hoppa över</button>
           </div>
         </div>
       )}
