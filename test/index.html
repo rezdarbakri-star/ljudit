@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="sv">
 <head>
-  <meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="noindex, nofollow">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ljudit – Lär ditt barn att läsa!</title>
@@ -3603,7 +3603,7 @@ function WhyTip({ show, sty, children }) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ width:"100%", minHeight:40, marginTop:10, display:"flex", flexDirection:"column", alignItems:"center",
-      visibility: show ? "visible" : "hidden" }}>
+      visibility: show ? "visible" : "hidden", ...(show ? obIn(0, "obUp", 0.5) : { opacity:0 }) }}>
       {!open ? (
         <button onClick={() => setOpen(true)} style={{ border:"1.5px solid #FDCB6E", background:"#FFF9E6", color:"#E17055",
           borderRadius:999, padding:"8px 14px", fontSize:13, fontWeight:800, cursor:"pointer", fontFamily:"inherit" }}>
@@ -3618,12 +3618,25 @@ function WhyTip({ show, sty, children }) {
   );
 }
 
+// Introts animationer: varje del glider in i tur och ordning så att blicken leds från rubrik till bokstav till ljud till text.
+const OB_CSS = `
+@keyframes obUp { from { opacity:0; transform: translateY(14px); } to { opacity:1; transform: translateY(0); } }
+@keyframes obPop { 0% { opacity:0; transform: scale(.4); } 60% { opacity:1; transform: scale(1.12); } 80% { transform: scale(.96); } 100% { opacity:1; transform: scale(1); } }
+@keyframes obBubble { 0% { opacity:0; transform: translateY(18px) scale(.5); } 60% { opacity:1; transform: translateY(-4px) scale(1.1); } 100% { opacity:1; transform: translateY(0) scale(1); } }
+@keyframes obBounce { 0% { transform: scale(1); } 30% { transform: scale(.9); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes obNudge { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes obWave { 0% { opacity:.55; transform: scale(1); } 100% { opacity:0; transform: scale(1.6); } }
+`;
+const obIn = (delay, kind = "obUp", dur = 0.5) => ({ opacity:0, animation:`${kind} ${dur}s ${kind === "obUp" ? "cubic-bezier(.2,.8,.2,1)" : "cubic-bezier(.34,1.56,.64,1)"} ${delay}s forwards` });
+
 function OnboardingScreen({ onDone }) {
   const [step, setStep] = useState(0);
 
   // Step 1 state
   const [hint1Done, setHint1Done] = useState(false);
   const [wave1, setWave1] = useState(false);
+  const [waveN, setWaveN] = useState(0);
+  const waveT = useRef(null);
   const [why1, setWhy1] = useState(false);
 
   // Step 2 state
@@ -3711,10 +3724,12 @@ function OnboardingScreen({ onDone }) {
   const playLetter = () => {
     playSound("S");
     setWave1(true);
-    setTimeout(() => setWave1(false), 1200);
+    setWaveN(n => n + 1);
+    clearTimeout(waveT.current);
+    waveT.current = setTimeout(() => setWave1(false), 1600);
     if (!hint1Done) {
       setHint1Done(true);
-      setTimeout(() => setWhy1(true), 600);
+      setTimeout(() => setWhy1(true), 900);
     }
   };
 
@@ -3778,25 +3793,33 @@ function OnboardingScreen({ onDone }) {
   const renderStep = () => {
     if (step === 0) return (
       <div style={sty.card}>
-        <div style={{ fontSize:18, fontWeight:800, color:"#4ECDC4", opacity:wave1?1:0, transform:wave1?"translateY(0)":"translateY(4px)", transition:"all 0.3s ease", height:24 }}>🔊 "sss"</div>
-        <div onClick={playLetter} style={{ width:140, height:140, borderRadius:32, background:"linear-gradient(135deg, #4ECDC4, #4ECDC4BB)", display:"flex", alignItems:"center", justifyContent:"center", gap:4, cursor:"pointer", boxShadow:"0 8px 30px rgba(78,205,196,0.3)" }}>
-          <span style={{ fontSize:64, fontWeight:900, color:"white" }}>S</span>
-          <span style={{ fontSize:38, fontWeight:700, color:"rgba(255,255,255,0.65)" }}>s</span>
+        <div style={{ height:40, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>
+          {wave1 && <div key={"w"+waveN} style={{ fontSize:18, fontWeight:800, color:"#4ECDC4", background:"#E8F8F5", padding:"6px 16px", borderRadius:999, boxShadow:"0 4px 14px rgba(78,205,196,0.25)", ...obIn(0.05, "obBubble", 0.55) }}>🔊 "sss"</div>}
         </div>
-        <div style={sty.hint(hint1Done)}>{hint1Done ? "✅ Precis så!" : "Testa! Tryck på bokstaven"}</div>
+        <div style={obIn(0.45, "obPop", 0.7)}>
+          <div style={{ position:"relative" }}>
+            {wave1 && <div key={"r"+waveN} style={{ position:"absolute", inset:0, borderRadius:32, border:"4px solid #4ECDC4", animation:"obWave 0.9s ease-out forwards", pointerEvents:"none" }} />}
+            <div key={"b"+waveN} onClick={playLetter} style={{ width:140, height:140, borderRadius:32, background:"linear-gradient(135deg, #4ECDC4, #4ECDC4BB)", display:"flex", alignItems:"center", justifyContent:"center", gap:4, cursor:"pointer", boxShadow:"0 8px 30px rgba(78,205,196,0.3)",
+              animation: waveN ? "obBounce 0.45s ease" : (hint1Done ? "none" : "obNudge 1.6s ease-in-out 1.6s infinite") }}>
+              <span style={{ fontSize:64, fontWeight:900, color:"white" }}>S</span>
+              <span style={{ fontSize:38, fontWeight:700, color:"rgba(255,255,255,0.65)" }}>s</span>
+            </div>
+          </div>
+        </div>
+        <div key={hint1Done ? "h1" : "h0"} style={{ ...sty.hint(hint1Done), ...obIn(hint1Done ? 0.35 : 0.95, hint1Done ? "obPop" : "obUp", 0.5) }}>{hint1Done ? "✅ Precis så!" : "Testa! Tryck på bokstaven"}</div>
         <WhyTip show={why1} sty={sty}><p style={sty.whyP}>Barn som lär sig bokstavens <strong>ljud</strong> istället för dess namn knäcker läskoden snabbare. "Sss" går att ljuda ihop till ord – "ess" gör det inte.</p></WhyTip>
       </div>
     );
 
     if (step === 1) return (
       <div style={sty.card}>
-        <div style={{ fontSize:18, fontWeight:800, color:findSolved?"white":"#E17055", background:findSolved?"#00B894":"#FFF3E0", padding:"8px 22px", borderRadius:12, transition:"all 0.3s ease" }}>{findSolved ? "✅ Rätt!" : <>Hitta: <strong>Ss</strong></>}</div>
+        <div key={findSolved ? "f1" : "f0"} style={{ ...obIn(findSolved ? 0 : 0.45, findSolved ? "obPop" : "obUp", 0.5), fontSize:18, fontWeight:800, color:findSolved?"white":"#E17055", background:findSolved?"#00B894":"#FFF3E0", padding:"8px 22px", borderRadius:12, transition:"all 0.3s ease" }}>{findSolved ? "✅ Rätt!" : <>Hitta: <strong>Ss</strong></>}</div>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12, maxWidth:280 }}>
           {findItems.map((item, i) => {
             const isLetter = item === "M" || item === "S";
             const isM = item === "S";
             return (
-            <div key={i} onClick={() => handleFind(item, i)} style={{
+            <div key={i} style={obIn(0.6 + i * 0.07, "obPop", 0.5)}><div onClick={() => handleFind(item, i)} style={{
               width:72, height:72, borderRadius:16,
               background: isM && findSolved ? "#00B894" : "#F8F9FA",
               border: `3px solid ${findWrong === i ? "#E17055" : (isM && findSolved ? "#00B894" : "#DFE6E9")}`,
@@ -3812,26 +3835,26 @@ function OnboardingScreen({ onDone }) {
               ) : (
                 <span style={{ fontSize:32 }}>{item}</span>
               )}
-            </div>
+            </div></div>
             );
           })}
         </div>
-        <div style={sty.hint(findSolved)}>{findSolved ? "✅ Bra jobbat!" : "Tryck på Ss"}</div>
+        <div key={findSolved ? "g1" : "g0"} style={{ ...sty.hint(findSolved), ...obIn(findSolved ? 0.35 : 1.1, findSolved ? "obPop" : "obUp", 0.5) }}>{findSolved ? "✅ Bra jobbat!" : "Tryck på Ss"}</div>
         <WhyTip show={why2} sty={sty}><p style={sty.whyP}>Barnet lär sig <strong>urskilja och associera</strong> bokstavens form – att plocka ut den bland andra symboler. Den förmågan är grunden för att kunna läsa text.</p></WhyTip>
       </div>
     );
 
     if (step === 2) return (
       <div style={sty.card}>
-        <div style={{ display:"flex", gap:10 }}>
+        <div style={{ display:"flex", gap:10, ...obIn(0.45, "obUp", 0.5) }}>
           {wordTarget.map((_, i) => (
             <div key={i} style={{ width:56, height:62, borderRadius:14, border:wordPlaced[i] ? "3px solid #6C5CE7" : "3px dashed #DFE6E9", background:wordPlaced[i] ? "#EDE7F6" : "#F8F9FA", display:"flex", alignItems:"center", justifyContent:"center", fontSize:30, fontWeight:800, transition:"all 0.2s ease" }}>
               {wordPlaced[i] ? wordFmt[i] : ""}
             </div>
           ))}
         </div>
-        <div style={{ fontSize:40, height:48, lineHeight:"48px", opacity:wordDone?1:0, transition:"opacity 0.3s ease" }}>☀️</div>
-        <div style={{ display:"flex", gap:12 }}>
+        <div style={{ fontSize:40, height:48, lineHeight:"48px" }}>{wordDone && <span style={{ display:"inline-block", ...obIn(0, "obPop", 0.7) }}>☀️</span>}</div>
+        <div style={{ display:"flex", gap:12, ...obIn(0.7, "obUp", 0.5) }}>
           {tileOrder.map((letter, i) => (
             <button key={i} onClick={() => handleTile(letter, i)} disabled={usedTiles[i]} style={{
               width:64, height:64, borderRadius:16, border:"2px solid #DFE6E9",
@@ -3841,7 +3864,7 @@ function OnboardingScreen({ onDone }) {
             }}>{letter}</button>
           ))}
         </div>
-        <button onClick={() => playSound("SOL", "words")} style={{ display:"flex", alignItems:"center", gap:8, padding:"12px 28px", borderRadius:14, border:"none", background:"linear-gradient(135deg, #6C5CE7, #A29BFE)", color:"white", fontFamily:"'Nunito',sans-serif", fontSize:15, fontWeight:800, cursor:"pointer", boxShadow:"0 4px 16px rgba(108,92,231,0.3)" }}>🔊 Hör ordet</button>
+        <button onClick={() => playSound("SOL", "words")} style={{ ...obIn(0.95, "obUp", 0.5), display:"flex", alignItems:"center", gap:8, padding:"12px 28px", borderRadius:14, border:"none", background:"linear-gradient(135deg, #6C5CE7, #A29BFE)", color:"white", fontFamily:"'Nunito',sans-serif", fontSize:15, fontWeight:800, cursor:"pointer", boxShadow:"0 4px 16px rgba(108,92,231,0.3)" }}>🔊 Hör ordet</button>
         <WhyTip show={why3} sty={sty}><p style={sty.whyP}>När barnet upptäcker att de enskilda ljuden tillsammans kan bilda ord har barnet börjat sin läsresa. Nu blir läsningen ett spännande pussel att lösa – och barnet vill fortsätta på egen hand. Grattis!</p></WhyTip>
       </div>
     );
@@ -3896,9 +3919,10 @@ function OnboardingScreen({ onDone }) {
       <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
         padding:"calc(56px + env(safe-area-inset-top, 0px) + 12px) 20px calc(92px + env(safe-area-inset-bottom, 0px))",
         maxWidth:440, margin:"0 auto", width:"100%", minHeight:0, boxSizing:"border-box" }}>
-        <div style={{ fontSize:22, fontWeight:900, lineHeight:1.2, marginBottom:4, textAlign:"center" }}>{stepTitles[step]}</div>
-        <div style={{ fontSize:14, color:"#636E72", fontWeight:600, lineHeight:1.4, marginBottom:12, textAlign:"center" }}>{stepDescs[step]}</div>
-        {renderStep()}
+        <style>{OB_CSS}</style>
+        <div key={"t"+step} style={{ fontSize:22, fontWeight:900, lineHeight:1.2, marginBottom:4, textAlign:"center", ...obIn(0, "obUp", 0.5) }}>{stepTitles[step]}</div>
+        <div key={"d"+step} style={{ fontSize:14, color:"#636E72", fontWeight:600, lineHeight:1.4, marginBottom:12, textAlign:"center", ...obIn(0.15, "obUp", 0.5) }}>{stepDescs[step]}</div>
+        <div key={"c"+step} style={{ width:"100%", flex:1, minHeight:0, display:"flex", ...obIn(0.25, "obUp", 0.5) }}>{renderStep()}</div>
       </div>
 
       <NavBar />
