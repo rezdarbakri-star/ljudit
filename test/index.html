@@ -4087,7 +4087,7 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
         @media (prefers-reduced-motion: reduce) { .map-cur, .map-pin { animation: none !important; } }
       `}</style>
       <div style={{ position:"sticky", top:0, zIndex:5, display:"flex", alignItems:"center", justifyContent:"space-between",
-        padding:"12px 16px", background:"linear-gradient(180deg, #F8F9FA 70%, rgba(248,249,250,0))" }}>
+        padding:"calc(10px + env(safe-area-inset-top, 0px)) 16px 10px", background:"#F8F9FA", boxShadow:"0 6px 12px -8px rgba(22,50,60,0.18)" }}>
         <div style={{ display:"flex", alignItems:"center", gap:8 }}>
           <MascotImg mood="happy" size={38} />
           <span style={{ fontSize:26, fontWeight:900, background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",
@@ -4113,10 +4113,10 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
             return (
               <div key={"w" + i} style={{ position:"absolute", left:"50%", top:it.y, transform:"translate(-50%,-50%)",
                 display:"flex", alignItems:"center", gap:10, background:"white", borderRadius:999, padding:"6px 16px 6px 6px",
-                boxShadow:"0 4px 14px rgba(22,50,60,0.10)", whiteSpace:"nowrap", fontSize:15, fontWeight:800, color:"#2D3436",
-                zIndex:1, opacity: open ? 1 : 0.55 }}>
+                boxShadow:"0 4px 14px rgba(22,50,60,0.10)", whiteSpace:"nowrap", fontSize:15, fontWeight:800,
+                zIndex:2, color: open ? "#2D3436" : "#9AA5A8" }}>
                 <span style={{ width:36, height:36, borderRadius:"50%", display:"grid", placeItems:"center", color:"white",
-                  background:it.l.color, fontWeight:900, fontSize: b.length > 1 ? 13 : 20 }}>{b}</span>
+                  background: open ? it.l.color : "#C9D2D5", fontWeight:900, fontSize: b.length > 1 ? 13 : 20 }}>{b}</span>
                 {open ? titleOf(it.l) : "🔒 " + titleOf(it.l)}
               </div>
             );
@@ -5138,13 +5138,13 @@ function App() {
           const [awake, setAwake] = useState(false);
           const [out, setOut] = useState(false);
           useEffect(() => {
-            const t0 = setTimeout(() => setAwake(true), 700);
-            const t1 = setTimeout(() => setOut(true), 1500);
+            const t0 = null;
+            const t1 = setTimeout(() => setOut(true), 1300);
             const t2 = setTimeout(() => {
               let next = "home";
               try { if (!localStorage.getItem("ljudit_mvp_onboarded")) next = "onboarding"; } catch(e) {}
               setScreen(next);
-            }, 1850);
+            }, 1650);
             return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); };
           }, []);
           return (
@@ -5160,9 +5160,7 @@ function App() {
               <div className="spl" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:14 }}>
                 <div style={{ width:150, height:150, borderRadius:"50%", background:"white", display:"grid", placeItems:"center",
                   boxShadow:"0 14px 40px rgba(69,183,209,0.22)", animation:"splashIn 0.45s cubic-bezier(.2,.9,.3,1.2) both" }}>
-                  <div key={awake ? "a" : "s"} style={{ animation: awake ? "splashPop 0.4s ease" : "none" }}>
-                    <MascotImg mood={awake ? "happy" : "sleeping"} size={112} />
-                  </div>
+                  <MascotImg mood="happy" size={112} />
                 </div>
                 <div style={{ fontSize:38, fontWeight:900, letterSpacing:0.5, fontFamily:"'Nunito', sans-serif",
                   background:"linear-gradient(135deg, #4ECDC4 0%, #45B7D1 50%, #A29BFE 100%)",
