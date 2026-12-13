@@ -3627,7 +3627,7 @@ const OB_CSS = `
 `;
 const obIn = (delay, kind = "obUp", dur = 0.5) => ({ opacity:0, animation:`${kind} ${dur}s ${kind === "obUp" ? "cubic-bezier(.2,.8,.2,1)" : "cubic-bezier(.34,1.56,.64,1)"} ${delay}s forwards` });
 
-function OnboardingScreen({ onDone }) {
+function OnboardingScreen({ onDone, onClose }) {
   const [step, setStep] = useState(0);
 
   // Step 1 state
@@ -3715,7 +3715,9 @@ function OnboardingScreen({ onDone }) {
         <span style={{ flex:1, height:7, borderRadius:999, background: dark ? "rgba(255,255,255,0.35)" : "rgba(45,52,54,0.08)", overflow:"hidden" }}>
           <span style={{ display:"block", height:"100%", width: (([1,2,3,3,4][step]) / 4 * 100) + "%", borderRadius:999,
             background: dark ? "white" : stepTags[step], transition:"width 0.4s cubic-bezier(.3,1.2,.4,1), background 0.4s" }} /></span>
-
+        {onClose && <button onClick={onClose} aria-label="Stäng guiden" style={{ width:36, height:36, borderRadius:999, border:"none", flex:"none",
+          background: dark ? "rgba(255,255,255,0.25)" : "white", color: dark ? "white" : "#2D3436", fontSize:20, fontWeight:800, lineHeight:1,
+          cursor:"pointer", boxShadow: dark ? "none" : "0 4px 12px rgba(45,52,54,0.10)", display:"flex", alignItems:"center", justifyContent:"center" }}>×</button>}
       </div>
     </div>
   );
@@ -5118,6 +5120,7 @@ function App() {
   // Konto krävs från andra nivån. Utan Firebase (offline) spärras inget.
   const registeredRef = useRef(false);
   const accountFromRef = useRef(null);
+  const helpFromRef = useRef(null); // varifrån "Hur fungerar appen?" öppnades, så att × och Klart leder tillbaka dit
   const accountLoginRef = useRef(false);
   const needsAccount = () => typeof firebase !== "undefined" && !registeredRef.current && completedRef.current.size >= 1;
 
@@ -5498,10 +5501,12 @@ function App() {
         </div>
       )}
       {screen === "onboarding" && (
-        <OnboardingScreen onDone={() => {
+        <OnboardingScreen
+          onClose={helpFromRef.current ? () => { const to = helpFromRef.current; helpFromRef.current = null; setScreen(to); } : null}
+          onDone={() => {
           try { localStorage.setItem("ljudit_mvp_onboarded", "1"); } catch(e) {}
-          // After tutorial, go to level choice if not yet set, else home
-          setScreen("home");
+          const to = helpFromRef.current || "home"; helpFromRef.current = null;
+          setScreen(to);
         }} />
       )}
       {screen === "levelChoice" && (
@@ -5518,7 +5523,7 @@ function App() {
         <MapScreen
           completedLevels={completedLevels}
           onPlay={startLevel}
-          onHelp={() => setScreen("onboarding")}
+          onHelp={() => { helpFromRef.current = "home"; setScreen("onboarding"); }}
           onProfile={() => setScreen("profile")}
         />
       )}
@@ -5528,7 +5533,7 @@ function App() {
           authUser={authUser}
           onBack={() => setScreen("home")}
           onSaveAccount={(login) => { accountFromRef.current = "profile"; accountLoginRef.current = !!login; setScreen("saveAccount"); }}
-          onHelp={() => setScreen("onboarding")}
+          onHelp={() => { helpFromRef.current = "profile"; setScreen("onboarding"); }}
           onLogout={() => {
             Track.ev("logout");
             try { ["ljudit_mvp_progress", "ljudit_mvp_child_level", "ljudit_days"].forEach(k => localStorage.removeItem(k)); } catch(e) {}
@@ -5630,6 +5635,100 @@ function App() {
     obs.observe(root, { childList: true, subtree: true, characterData: true });
     schedule();
     window.__ljTypo = fix;
+  })();
+  </script>
+
+  <!-- INSPELNINGSLÄGE: öppna appen med ?inspelning. Visar tryckmarkörer och en Spela in-knapp.
+       I datorns Chrome spelas fliken in med ljud och blir en 9:16-video med Ljudit-loggan överst och ljudit.nu nederst. -->
+  <script>
+  (function () {
+    if (!/inspelning/.test(location.search + location.hash)) return;
+    var Z = 2147483647;
+    var st = document.createElement("style");
+    st.textContent = "@keyframes ljTap{0%{transform:translate(-50%,-50%) scale(.35);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.7);opacity:0}}" +
+      ".lj-tap{position:fixed;width:46px;height:46px;border-radius:50%;border:4px solid #fff;background:rgba(45,52,54,.28);box-shadow:0 0 0 2px rgba(45,52,54,.35);" +
+      "pointer-events:none;z-index:" + Z + ";animation:ljTap .65s ease-out forwards}" +
+      "#lj-rec{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:" + Z + ";border:none;border-radius:999px;background:#E17055;color:#fff;" +
+      "font:800 15px Nunito,system-ui,sans-serif;padding:12px 18px;box-shadow:0 8px 20px rgba(225,112,85,.35);cursor:pointer;display:flex;align-items:center;gap:8px}" +
+      "#lj-rec i{width:12px;height:12px;border-radius:50%;background:#fff;display:block}" +
+      "#lj-msg{position:fixed;left:16px;right:16px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:" + Z + ";background:#2D3436;color:#fff;border-radius:16px;" +
+      "padding:12px 14px;font:700 14px/1.4 Nunito,system-ui,sans-serif;max-width:420px;margin:0 auto}";
+    document.head.appendChild(st);
+
+    // Tryckmarkör där fingret/musen trycker, så att tittaren ser vad som klickades.
+    document.addEventListener("pointerdown", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#lj-rec")) return;
+      var d = document.createElement("div"); d.className = "lj-tap";
+      d.style.left = e.clientX + "px"; d.style.top = e.clientY + "px";
+      document.body.appendChild(d); setTimeout(function () { d.remove(); }, 700);
+    }, true);
+
+    var btn = document.createElement("button"); btn.id = "lj-rec"; btn.innerHTML = "<i></i>Spela in";
+    var msg = null;
+    function say(t, ms) { if (msg) msg.remove(); msg = document.createElement("div"); msg.id = "lj-msg"; msg.textContent = t; document.body.appendChild(msg);
+      var m = msg; setTimeout(function () { if (m === msg) { m.remove(); msg = null; } }, ms || 6000); }
+    function add() { if (document.body) document.body.appendChild(btn); else setTimeout(add, 200); }
+    add();
+
+    var canDo = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
+    btn.onclick = function () {
+      if (!canDo) { say("Inspelning med inbränd logga fungerar i Chrome på datorn. På iPhone: starta skärminspelning i Kontrollcenter. Tryckmarkörerna syns ändå i videon.", 9000); return; }
+      start();
+    };
+
+    function start() {
+      navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, displaySurface: "browser" }, audio: true, preferCurrentTab: true, selfBrowserSurface: "include" })
+      .then(function (src) {
+        var W = 1080, H = 1920, TOP = 230, BOT = 170;
+        var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
+        var v = document.createElement("video"); v.muted = true; v.playsInline = true; v.srcObject = src; v.play();
+        var logo = new Image(); logo.src = (window.MASCOT && MASCOT.happy) || "";
+        var bg = g.createLinearGradient(0, 0, W * 0.35, H); bg.addColorStop(0, "#4ECDC4"); bg.addColorStop(0.48, "#45B7D1"); bg.addColorStop(1, "#6C5CE7");
+        function frame() {
+          g.fillStyle = bg; g.fillRect(0, 0, W, H);
+          // Loggan överst: snigeln + Ljudit
+          g.textBaseline = "middle"; g.fillStyle = "#fff"; g.font = "900 92px Nunito, system-ui, sans-serif";
+          var tw = g.measureText("Ljudit").width, lw = 120, gap = 22, x0 = (W - lw - gap - tw) / 2;
+          if (logo.complete && logo.naturalWidth) g.drawImage(logo, x0, TOP / 2 - lw / 2 + 10, lw, lw);
+          g.fillText("Ljudit", x0 + lw + gap, TOP / 2 + 14);
+          // Appens kolumn ur fliken, skalad in mellan banden
+          if (v.videoWidth) {
+            var k = v.videoWidth / window.innerWidth, cw = Math.min(window.innerWidth, 476), cx = (window.innerWidth - cw) / 2;
+            var sx = cx * k, sw = cw * k, sh = v.videoHeight;
+            var aw = W - 80, ah = H - TOP - BOT, sc = Math.min(aw / sw, ah / sh), dw = sw * sc, dh = sh * sc;
+            var dx = (W - dw) / 2, dy = TOP + (ah - dh) / 2;
+            g.save(); g.beginPath(); if (g.roundRect) g.roundRect(dx, dy, dw, dh, 44); else g.rect(dx, dy, dw, dh); g.clip();
+            g.drawImage(v, sx, 0, sw, sh, dx, dy, dw, dh); g.restore();
+          }
+          g.fillStyle = "#fff"; g.font = "800 60px Nunito, system-ui, sans-serif"; g.textAlign = "center";
+          g.fillText("ljudit.nu", W / 2, H - BOT / 2); g.textAlign = "start";
+        }
+        var timer = setInterval(frame, 1000 / 30);
+        var out = cv.captureStream(30);
+        src.getAudioTracks().forEach(function (t) { out.addTrack(t); });
+        var types = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+        var type = types.filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || "";
+        var rec = new MediaRecorder(out, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {});
+        var chunks = []; rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          clearInterval(timer); src.getTracks().forEach(function (t) { t.stop(); });
+          var blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
+          var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+          var d = new Date(), pad = function (n) { return ("0" + n).slice(-2); };
+          a.download = "ljudit-inspelning-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + (/mp4/.test(blob.type) ? ".mp4" : ".webm");
+          document.body.appendChild(a); a.click(); a.remove();
+          btn.style.display = "flex"; say("Videon är sparad i Hämtade filer.", 5000);
+        };
+        function stop() { if (rec.state !== "inactive") rec.stop(); document.removeEventListener("keydown", onKey); }
+        function onKey(e) { if (e.key === "Escape") stop(); }
+        src.getVideoTracks()[0].addEventListener("ended", stop);
+        document.addEventListener("keydown", onKey);
+        btn.style.display = "none"; // knappen syns inte i videon
+        say("Spelar in. Stoppa med Esc eller ”Sluta dela” i Chrome.", 2500);
+        setTimeout(function () { rec.start(1000); }, 2700);
+      })
+      .catch(function () { say("Inspelningen avbröts.", 3000); });
+    }
   })();
   </script>
 </body>
