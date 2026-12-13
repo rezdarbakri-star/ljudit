@@ -4305,7 +4305,7 @@ function SaveAccountScreen({ onBack, onSaved, startLogin }) {
       <p style={{ fontSize:15, color:"#636E72", margin:"0 0 18px", lineHeight:1.45, textWrap:"pretty" }}>
         {isLogin
           ? "Logga in med kontot du redan har."
-          : "Skapa ett gratis konto så kan barnet fortsätta till nästa bana. Allt ni klarat och alla diplom sparas, även om ni byter telefon."}
+          : <>Skapa ett konto och fortsätt där ni slutade.<br/>Spara framsteg och få tips på vägen!</>}
       </p>
       <form onSubmit={e => { e.preventDefault(); submit(); }} style={{ width:"100%", display:"flex", flexDirection:"column", gap:10 }}>
         <input type="email" autoComplete="email" inputMode="email" placeholder="E-post" value={email}
@@ -4949,7 +4949,7 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
               <div style={{ fontSize:15, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{authUser.email}</div>
             </>) : (<>
               <div style={{ fontSize:16, fontWeight:900 }}>Inget konto än</div>
-              <div style={{ fontSize:13, fontWeight:600, color:"#636E72", lineHeight:1.35 }}>Utan konto försvinner framstegen om appen tas bort.</div>
+              <div style={{ fontSize:13, fontWeight:600, color:"#636E72", lineHeight:1.35 }}>Skapa ett konto och fortsätt där ni slutade.</div>
             </>)}
           </div>
         </div>
