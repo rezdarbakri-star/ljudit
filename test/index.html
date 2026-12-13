@@ -4147,8 +4147,6 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
             WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>Ljudit</span>
         </div>
         <div style={{ display:"flex", gap:8 }}>
-          <button onClick={onHelp} aria-label="Hur fungerar appen?" style={{ width:36, height:36, borderRadius:18, border:"2px solid #DFE6E9",
-            background:"white", fontSize:16, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>❓</button>
           {onProfile && <button onClick={onProfile} aria-label="Mitt konto" style={{ width:36, height:36, borderRadius:18, border:"2px solid #DFE6E9",
             background:"white", fontSize:17, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>👤</button>}
         </div>
@@ -4243,10 +4241,10 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
   );
 }
 
-function SaveAccountScreen({ onBack, onSaved }) {
+function SaveAccountScreen({ onBack, onSaved, startLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isLogin, setIsLogin] = useState(false);
+  const [isLogin, setIsLogin] = useState(!!startLogin);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -4955,7 +4953,12 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
             </>)}
           </div>
         </div>
-        {!registered && <button onClick={onSaveAccount} style={{ ...btn("#2D3436", "white"), width:"100%", marginTop:10, padding:"14px 18px" }}>Spara framstegen</button>}
+        {!registered && (
+          <div style={{ display:"flex", gap:10, marginTop:10 }}>
+            <button onClick={() => onSaveAccount(false)} style={{ ...btn("#2D3436", "white"), flex:1.4, padding:"14px 18px" }}>Skapa konto</button>
+            <button onClick={() => onSaveAccount(true)} style={{ ...btn("white", "#2D3436"), flex:1, padding:"14px 18px", border:"2px solid #DFE6E9" }}>Logga in</button>
+          </div>
+        )}
 
         {/* Statistik */}
         <div style={h}>Framsteg</div>
@@ -5118,6 +5121,7 @@ function App() {
   // Konto krävs från andra nivån. Utan Firebase (offline) spärras inget.
   const registeredRef = useRef(false);
   const accountFromRef = useRef(null);
+  const accountLoginRef = useRef(false);
   const needsAccount = () => typeof firebase !== "undefined" && !registeredRef.current && completedRef.current.size >= 1;
 
   const startLevel = useCallback((level) => {
@@ -5540,7 +5544,7 @@ function App() {
           completedLevels={completedLevels}
           authUser={authUser}
           onBack={() => setScreen("home")}
-          onSaveAccount={() => { accountFromRef.current = "profile"; setScreen("saveAccount"); }}
+          onSaveAccount={(login) => { accountFromRef.current = "profile"; accountLoginRef.current = !!login; setScreen("saveAccount"); }}
           onChangeLevel={() => setScreen("levelChoice")}
           onHelp={() => setScreen("onboarding")}
           onLogout={() => {
@@ -5576,7 +5580,8 @@ function App() {
 
       {screen === "saveAccount" && (
         <SaveAccountScreen
-          onBack={() => { const f = accountFromRef.current; accountFromRef.current = null; setScreen(f === "profile" ? "profile" : "home"); }}
+          startLogin={accountLoginRef.current}
+          onBack={() => { const f = accountFromRef.current; accountFromRef.current = null; accountLoginRef.current = false; setScreen(f === "profile" ? "profile" : "home"); }}
           onSaved={(user) => {
             registeredRef.current = true;
             setAuthUser(user);
@@ -5589,6 +5594,7 @@ function App() {
               try { localStorage.setItem("ljudit_mvp_progress", JSON.stringify(merged)); } catch(e) {}
               return firebase.database().ref("users/" + user.uid + "/mvpProgress").set(merged);
             }).catch(() => {});
+            accountLoginRef.current = false;
             if (accountFromRef.current === "profile") { accountFromRef.current = null; setScreen("profile"); }
             else continueToNext();
           }}
