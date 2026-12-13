@@ -144,7 +144,7 @@ var EMBEDDED_WORD_AUDIO = {
 
   </script>
   <script type="text/babel">
-    const { useState, useEffect, useCallback, useRef, useMemo } = React;
+    const { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect } = React;
 
 
 /* ─────────────────────────────────────────────
@@ -4073,9 +4073,9 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
   }).join(" ");
   const pts = nodes.map(n => [n.x, n.y]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = curRef.current;
-    if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block:"center", behavior:"smooth" }), 250);
+    if (el && el.scrollIntoView) el.scrollIntoView({ block:"center", behavior:"auto" });
   }, []);
 
   const me = nodes[Math.max(ci, 0)];
@@ -4135,7 +4135,7 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
                 border: isCur ? "4px solid white" : `4px solid ${lock ? "#E6ECEE" : done ? l.color : "#DDE7EA"}`,
                 color:"white", fontSize: isCur ? 32 : done ? 26 : 22, fontWeight:900,
                 boxShadow: isCur ? `0 0 0 6px ${l.color}, 0 8px 0 rgba(22,50,60,0.18)` : lock ? "none" : "0 5px 0 rgba(22,50,60,0.12)",
-                animation: isCur ? "mapPulse 1.6s ease-in-out infinite" : "none" }}>
+                }}>
                 {done ? "✓" : isCur ? (l.focus || "▶") : lock ? "🔒" : l.icon}
               </span>
               <span style={{ fontSize: isCur ? 13 : 12, fontWeight:800, color: isCur ? "#2D3436" : "#636E72", whiteSpace:"nowrap",
@@ -4146,7 +4146,7 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
 
         {me && (
           <div className="map-pin" style={{ position:"absolute", left:`calc(${me.x}% ${me.x > 50 ? "- 70px" : "+ 70px"})`, top: me.y + 18,
-            transform:"translate(-50%,-100%)", zIndex:2, pointerEvents:"none", animation:"mapBob 1.6s ease-in-out infinite" }}>
+            transform:"translate(-50%,-100%)", zIndex:2, pointerEvents:"none" }}>
             <MascotImg mood="happy" size={50} />
           </div>
         )}
@@ -4845,7 +4845,8 @@ function App() {
   const needsAccount = () => typeof firebase !== "undefined" && !registeredRef.current && completedRef.current.size >= 1;
 
   const startLevel = useCallback((level) => {
-    if (needsAccount()) { setCurrentLevel(level); setScreen("saveAccount"); return; }
+    const replay = completedRef.current.has(level.id);
+    if (!replay && needsAccount()) { setCurrentLevel(level); setScreen("saveAccount"); return; }
     setCurrentLevel(level);
     setScreen("playing");
   }, []);
@@ -5132,91 +5133,41 @@ function App() {
 
       {/* Screens */}
       {screen === "splash" && (() => {
+        // Startskärmen: snigeln vaknar, namnet tonar fram, sedan kartan. Ingen låtsad laddning.
         const SplashInner = () => {
-          const [phase, setPhase] = useState(0);
+          const [awake, setAwake] = useState(false);
+          const [out, setOut] = useState(false);
           useEffect(() => {
-            const t1 = setTimeout(() => setPhase(1), 2200);
+            const t0 = setTimeout(() => setAwake(true), 700);
+            const t1 = setTimeout(() => setOut(true), 1500);
             const t2 = setTimeout(() => {
               let next = "home";
-              try {
-                const onboarded = localStorage.getItem("ljudit_mvp_onboarded");
-                const cl = localStorage.getItem("ljudit_mvp_child_level");
-                if (!onboarded) next = "onboarding";
-              } catch(e) {}
+              try { if (!localStorage.getItem("ljudit_mvp_onboarded")) next = "onboarding"; } catch(e) {}
               setScreen(next);
-            }, 3200);
-            return () => { clearTimeout(t1); clearTimeout(t2); };
+            }, 1850);
+            return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); };
           }, []);
           return (
-            <div style={{
-              minHeight:"100dvh", display:"flex", flexDirection:"column",
-              alignItems:"center", justifyContent:"center", gap:16,
-              padding:32, textAlign:"center",
-              opacity: phase === 1 ? 0 : 1,
-              transition: "opacity 0.8s ease",
-            }}>
+            <div style={{ position:"fixed", inset:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
+              background:"linear-gradient(160deg, #DFF7F2 0%, #E7EEFB 55%, #EDE7FB 100%)",
+              opacity: out ? 0 : 1, transition:"opacity 0.35s ease" }}>
               <style>{`
-                @keyframes splashZzz {
-                  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
-                  20% { opacity: 0.8; }
-                  100% { opacity: 0; transform: translate(18px, -55px) scale(1.2); }
-                }
-                @keyframes splashBob {
-                  0%, 100% { transform: translateY(0); }
-                  50% { transform: translateY(-8px); }
-                }
-                @keyframes splashProgressGrow {
-                  from { width: 0%; }
-                  to { width: 100%; }
-                }
-                @keyframes splashFadeUp {
-                  0% { opacity: 0; transform: translateY(10px); }
-                  100% { opacity: 1; transform: translateY(0); }
-                }
+                @keyframes splashIn { from { opacity:0; transform: scale(0.9); } to { opacity:1; transform: scale(1); } }
+                @keyframes splashPop { 0% { transform: scale(1); } 45% { transform: scale(1.08); } 100% { transform: scale(1); } }
+                @keyframes splashWord { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+                @media (prefers-reduced-motion: reduce) { .spl * { animation: none !important; } }
               `}</style>
-
-              <div style={{ position:"relative", marginBottom:4 }}>
-                <div style={{
-                  animation: "splashBob 3s ease-in-out infinite",
-                }}>
-                  <MascotImg mood="sleeping" size={110} />
+              <div className="spl" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:14 }}>
+                <div style={{ width:150, height:150, borderRadius:"50%", background:"white", display:"grid", placeItems:"center",
+                  boxShadow:"0 14px 40px rgba(69,183,209,0.22)", animation:"splashIn 0.45s cubic-bezier(.2,.9,.3,1.2) both" }}>
+                  <div key={awake ? "a" : "s"} style={{ animation: awake ? "splashPop 0.4s ease" : "none" }}>
+                    <MascotImg mood={awake ? "happy" : "sleeping"} size={112} />
+                  </div>
                 </div>
-                {[0,1,2].map(i => (
-                  <span key={i} style={{
-                    position:"absolute", top: -8 - i * 6, right: -8 + i * 12,
-                    fontSize: 16 + i * 6, fontWeight:800,
-                    color: ["#A29BFE","#45B7D1","#4ECDC4"][i],
-                    opacity: 0,
-                    animation: `splashZzz 2.5s ease-out ${i * 0.7}s infinite`,
-                    pointerEvents:"none",
-                  }}>z</span>
-                ))}
-              </div>
-
-              <div style={{ animation: "splashFadeUp 0.6s ease-out 0.2s both" }}>
-                <div style={{
-                  fontSize: 36, fontWeight: 900,
-                  fontFamily:"'Quicksand', sans-serif",
+                <div style={{ fontSize:38, fontWeight:900, letterSpacing:0.5, fontFamily:"'Nunito', sans-serif",
                   background:"linear-gradient(135deg, #4ECDC4 0%, #45B7D1 50%, #A29BFE 100%)",
                   WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent",
-                  letterSpacing: 2,
-                }}>Ljudit</div>
-              </div>
-
-              <div style={{
-                fontSize: 14, fontWeight: 700,
-                color: "#636E72", minHeight: 20,
-              }}>Ljudit sover...</div>
-
-              <div style={{
-                width:180, height:5, borderRadius:3, background:"#E0E0E0",
-                marginTop:8, overflow:"hidden",
-              }}>
-                <div style={{
-                  height:"100%", borderRadius:3,
-                  background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",
-                  animation:"splashProgressGrow 2.8s ease-out forwards",
-                }} />
+                  animation:"splashWord 0.4s ease-out 0.25s both" }}>Ljudit</div>
               </div>
             </div>
           );
@@ -5255,7 +5206,7 @@ function App() {
         <OnboardingScreen onDone={() => {
           try { localStorage.setItem("ljudit_mvp_onboarded", "1"); } catch(e) {}
           // After tutorial, go to level choice if not yet set, else home
-          setScreen(childLevel ? "home" : "levelChoice");
+          setScreen("home");
         }} />
       )}
       {screen === "levelChoice" && (
