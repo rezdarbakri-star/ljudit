@@ -3665,6 +3665,8 @@ function OnboardingScreen({ onDone }) {
     return items;
   }, []);
 
+  useEffect(() => { Track.ev("onboarding_step", { step }); }, [step]);
+
   // Animate levels when reaching step 4
   useEffect(() => {
     if (step === 3) {
@@ -3682,7 +3684,7 @@ function OnboardingScreen({ onDone }) {
   // Steg 4 ("Allt öppnas stegvis") hoppas över: kartan visar det.
   const next = () => {
     if (step < 4) setStep(step === 2 ? 4 : step + 1);
-    else onDone();
+    else { Track.ev("onboarding_done"); onDone(); }
   };
   const prev = () => { if (step > 0) setStep(step === 4 ? 2 : step - 1); };
 
@@ -3714,7 +3716,7 @@ function OnboardingScreen({ onDone }) {
         <span style={{ flex:1, height:7, borderRadius:999, background: dark ? "rgba(255,255,255,0.35)" : "rgba(45,52,54,0.08)", overflow:"hidden" }}>
           <span style={{ display:"block", height:"100%", width: (([1,2,3,3,4][step]) / 4 * 100) + "%", borderRadius:999,
             background: dark ? "white" : stepTags[step], transition:"width 0.4s cubic-bezier(.3,1.2,.4,1), background 0.4s" }} /></span>
-        {step < 4 && <button onClick={onDone} style={{ background:"none", border:"none", fontSize:13, fontWeight:700, color:"#95A5A6",
+        {step < 4 && <button onClick={() => { Track.ev("onboarding_skip", { step }); onDone(); }} style={{ background:"none", border:"none", fontSize:13, fontWeight:700, color:"#95A5A6",
           cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:"4px 0" }}>Hoppa över</button>}
       </div>
     </div>
@@ -4880,6 +4882,65 @@ function ShareSheet({ video, onClose }) {
    MAIN APP
    ───────────────────────────────────────────── */
 
+/* ─────────────────────────────────────────────
+   TRACKER – sparar var användaren är och var hen slutar.
+   Allt skrivs under users/<uid>/ i Firebase, samma ställe som progress.
+   Inga namn, mejl eller fritext loggas, bara skärmar, nivåer och tider.
+   ───────────────────────────────────────────── */
+const Track = (() => {
+  const sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const t0 = Date.now();
+  let uid = null, queue = [], cur = { screen: null, level: null, since: Date.now() };
+  const db = () => (typeof firebase !== "undefined" ? firebase.database() : null);
+  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+  const write = (ev) => {
+    const d = db(); if (!d || !uid) return;
+    const TS = firebase.database.ServerValue.TIMESTAMP;
+    const base = "users/" + uid + "/analytics";
+    d.ref(base + "/events").push({ ...ev, sid, at: TS }).catch(() => {});
+    const upd = { lastSeen: TS, lastEvent: ev.e };
+    if (ev.screen) upd.lastScreen = ev.screen;
+    if (ev.level != null) upd.lastLevel = ev.level;
+    d.ref(base + "/stats").update(upd).catch(() => {});
+  };
+  const flush = () => { const q = queue; queue = []; q.forEach(write); };
+  const api = {
+    sid,
+    setUser(u) {
+      if (!u || u === uid) return;
+      uid = u;
+      const d = db();
+      if (d) {
+        const base = "users/" + uid + "/analytics";
+        const TS = firebase.database.ServerValue.TIMESTAMP;
+        d.ref(base + "/stats/firstSeen").transaction(v => v || Date.now()).catch(() => {});
+        d.ref(base + "/stats/sessions").set(firebase.database.ServerValue.increment(1)).catch(() => {});
+        d.ref(base + "/days/" + today()).set(firebase.database.ServerValue.increment(1)).catch(() => {});
+        d.ref(base + "/stats/platform").set(window.Capacitor ? "ios" : "web").catch(() => {});
+      }
+      flush();
+    },
+    ev(e, props = {}) {
+      const ev = { e, ...props };
+      if (uid) write(ev); else if (queue.length < 200) queue.push(ev);
+    },
+    screen(screen, level) {
+      const now = Date.now();
+      if (cur.screen && cur.screen !== screen) api.ev("screen_leave", { screen: cur.screen, level: cur.level, sec: Math.round((now - cur.since) / 1000) });
+      cur = { screen, level: level ?? null, since: now };
+      api.ev("screen", { screen, level: level ?? null });
+    },
+    get current() { return cur; },
+    sessionSec() { return Math.round((Date.now() - t0) / 1000); },
+  };
+  // När appen läggs undan: logga var användaren slutade och hur länge sessionen varade.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") api.ev("session_pause", { screen: cur.screen, level: cur.level, sec: api.sessionSec(), onScreenSec: Math.round((Date.now() - cur.since) / 1000) });
+    else api.ev("session_resume", { screen: cur.screen, level: cur.level });
+  });
+  return api;
+})();
+
 function App() {
   const [screen, setScreen] = useState("splash");
   const [currentLevel, setCurrentLevel] = useState(null);
@@ -4963,6 +5024,7 @@ function App() {
       registeredRef.current = !!(user && !user.isAnonymous);
       if (user) {
         firebaseUidRef.current = user.uid;
+        Track.setUser(user.uid);
         const ref = firebase.database().ref("users/" + user.uid + "/mvpProgress");
         ref.once("value").then(snap => {
           const val = snap.val();
@@ -5046,7 +5108,24 @@ function App() {
     });
   }, []);
 
+  // Tracker: varje skärmbyte loggas, och nivåer får start, klar eller avbruten med tid.
+  const levelStartRef = useRef(null);
+  useEffect(() => {
+    Track.screen(screen, screen === "playing" || screen === "complete" || screen === "saveAccount" ? currentLevel?.id ?? null : null);
+    if (screen === "playing" && currentLevel) {
+      levelStartRef.current = { id: currentLevel.id, at: Date.now() };
+      Track.ev("level_start", { level: currentLevel.id, type: currentLevel.type, replay: completedRef.current.has(currentLevel.id) });
+    } else if (levelStartRef.current && screen !== "complete") {
+      const ls = levelStartRef.current; levelStartRef.current = null;
+      Track.ev("level_quit", { level: ls.id, sec: Math.round((Date.now() - ls.at) / 1000), to: screen });
+    }
+  }, [screen, currentLevel?.id]);
+
   const handleComplete = () => {
+    if (levelStartRef.current) {
+      const ls = levelStartRef.current; levelStartRef.current = null;
+      Track.ev("level_complete", { level: ls.id, sec: Math.round((Date.now() - ls.at) / 1000), firstTime: !completedRef.current.has(ls.id) });
+    }
     setCompletedLevels(prev => {
       const next = new Set([...prev, currentLevel.id]);
       const arr = [...next];
