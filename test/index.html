@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Ljudit – Lär ditt barn att läsa!</title>
+  <title>Ljudit – Lär barn att läsa</title>
   <meta name="description" content="Fonetisk läsapp för barn. Lär dig bokstavsljud steg för steg.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1196,53 +1196,53 @@ function CelebrationOverlay({ active, onDone }) {
 
 function ParentTips({ level, onClose }) {
   const generalTips = [
-    "Börja med att låta barnet lyssna på bokstavsljudet — tryck på lyssna!",
-    "Repetera gärna så barnet får höra det från dig. Säg: \"Den bokstaven säger mmm!\" — LJUD, inte bokstavsnamn.",
-    "Håll själv i mobiltelefonen och vägled barnet genom spelet för bästa inlärning.",
+    "Tryck på Lyssna och låt barnet höra ljudet först.",
+    "Säg ljudet själv efteråt: \"Den här säger mmm.\" Barnet lär sig ljudet först och bokstavens namn senare.",
+    "Håll i telefonen själv och spela tillsammans med barnet.",
   ];
 
   const tips = {
     "intro-letter": [
-      "I spelet gömmer sig bokstaven bland bilder och andra bokstäver.",
-      "Om barnet trycker fel på en annan bokstav hör det vad den säger istället.",
+      "Bokstaven gömmer sig bland bilder och andra bokstäver.",
+      "Trycker barnet på en annan bokstav hörs den bokstavens ljud. Barnet lär sig något av varje tryck.",
     ],
     "seek-letter": [
-      "Nu gömmer sig bokstaven i ett rutnät med kort!",
-      "Fråga: \"Var gömmer sig mmm?\" — låt barnet leta!",
+      "Nu ligger bokstaven bland flera kort.",
+      "Fråga: \"Var är mmm?\" och låt barnet leta själv.",
     ],
     "letter-pair": [
-      "Säg: \"Tryck på bokstaven som säger...\" och gör ljudet.",
+      "Säg: \"Tryck på den som säger …\" och gör ljudet.",
     ],
     "word-read": [
-      "Visa INTE bilden förrän barnet har ljudat ut ordet.",
-      "Bilden är belöningen — barnet \"avkodar\" ordet genom att läsa.",
+      "Vänta med bilden tills barnet har ljudat ut ordet.",
+      "Bilden är belöningen när ordet är läst.",
     ],
     "sentence-read": [
-      "Låt barnet läsa ett ord i taget och sätta ihop meningen.",
-      "Peka på varje ord medan barnet ljudar ut det.",
+      "Låt barnet läsa ett ord i taget.",
+      "Peka på ordet som barnet ljudar.",
     ],
     "story-read": [
-      "En mening visas åt gången — barnet läser klart innan nästa visas.",
-      "Uppmuntra barnet att berätta vad som hände i sagan efteråt!",
+      "Sagan visas en mening i taget. Nästa mening kommer när barnet har läst klart.",
+      "Fråga efteråt vad som hände i sagan.",
     ],
     "blending": [
-      "Dra bilen sakta över bokstäverna medan ni ljudar.",
-      "Målet är att gå från 'S-O-L' till 'Soool' till 'Sol'.",
+      "Dra bilen långsamt över bokstäverna medan ni ljudar.",
+      "Först S-O-L, sedan sooool och till sist sol.",
     ],
     "draw-letter": [
-      "Barnet hör ett ljud och ska rita bokstaven som gör det ljudet.",
-      "Det behöver inte vara perfekt — det viktiga är kopplingen ljud → form.",
+      "Barnet hör ett ljud och ritar bokstaven som hör till.",
+      "Det viktiga är att barnet kopplar ljudet till formen. En skakig bokstav räknas.",
     ],
     "spell-word": [
-      "Barnet hör ett ord och ska klicka på rätt bokstäver i rätt ordning.",
+      "Barnet hör ett ord och trycker på bokstäverna i rätt ordning.",
     ],
     "word-build": [
-      "Barnet hör ordet och ska trycka på bokstäverna i rätt ordning.",
-      "Uppmuntra barnet att ljuda ut ordet innan de börjar bygga.",
-      "Extra bokstäver gör det svårare — hjälp barnet att sortera bort dem.",
+      "Barnet hör ordet och trycker på bokstäverna i rätt ordning.",
+      "Ljuda ordet tillsammans innan barnet börjar.",
+      "Några bokstäver är extra. Hjälp barnet att välja bort dem.",
     ],
     "special-sound": [
-      "Dessa bokstäver bildar ett NYTT ljud tillsammans.",
+      "Bokstäverna gör ett nytt ljud tillsammans.",
     ],
   };
 
@@ -1580,7 +1580,7 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
       <CelebrationOverlay active={showCelebration} onDone={handleCelebrationDone} />
       <ProgressBar current={round} total={INTRO_ROUNDS} color={level.color} />
       <div style={{ marginTop:8 }}>
-        <MascotBubble mood="happy" size={36}>Fråga ditt barn: var är "{phonetic}"?<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>Säg ljudet</span>, <span style={{color:"#E74C3C"}}>inte</span> bokstavens namn!</MascotBubble>
+        <MascotBubble mood="happy" size={36}>Fråga ditt barn: var är "{phonetic}"?<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>Säg ljudet högt!</span></MascotBubble>
       </div>
 
       <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
@@ -2442,7 +2442,7 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
 
       {/* ── 2. LJUDIT-FÄLT ── */}
       <div style={{ flexShrink:0, padding:"6px 0" }}>
-        <MascotBubble mood="happy" size={36}>Säg ordet för ditt barn<br/>och låt dem <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>bygga det</span> med bokstäverna!</MascotBubble>
+        <MascotBubble mood="happy" size={36}>Säg ordet för ditt barn<br/>och låt barnet <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>bygga det</span> med bokstäverna!</MascotBubble>
       </div>
 
       {/* ── 3. SKRIVFÄLT + KNAPPFÄLT – delar mittenytan ── */}
@@ -3265,7 +3265,7 @@ function HomeScreen({ onContinue, onBrowse, onStudio, onOnboarding, onChangeLeve
       </div>
 
       <p style={{ fontSize:13, color:"#636E72", margin:"14px 0 0 0", lineHeight:1.4 }}>
-        Ljuda med Ljudit – lär ditt barn att läsa!
+        Ljuda med Ljudit – lär barn att läsa
       </p>
 
       {/* Show what's next so the parent knows what they're starting */}
@@ -3803,10 +3803,10 @@ function OnboardingScreen({ onDone, onClose }) {
   const stepTags = ["#4ECDC4","#FF9800","#6C5CE7","#2196F3","#E74C8C"];
   const stepTitles = ["Tryck på bokstaven!", "Hitta bokstaven!", "Bygg ord!", "Allt öppnas stegvis", "Tillsammans"];
   const stepDescs = [
-    "Barnet upptäcker att de märkliga figurerna gör unika ljud!",
-    "Barnet lär sig urskilja och komma ihåg bokstävernas utseende!",
-    "Barnet upptäcker att de märkliga ljuden faktiskt bygger ord!",
-    "Varje nivå bygger vidare på den förra – från enskilda ljud till hela berättelser.",
+    "Varje bokstav har ett eget ljud.",
+    "Barnet letar upp bokstaven bland andra tecken.",
+    "Ljuden sätts ihop till ord.",
+    "Varje nivå bygger på den förra, från ett ljud i taget till hela sagor.",
     "",
   ];
 
@@ -3836,7 +3836,7 @@ function OnboardingScreen({ onDone, onClose }) {
           </div>
         </div>
         <div key={hint1Done ? "h1" : "h0"} style={{ ...sty.hint(hint1Done), ...obIn(hint1Done ? 0.35 : 0.95, hint1Done ? "obPop" : "obUp", 0.5) }}>{hint1Done ? "✅ Precis så!" : "Testa! Tryck på bokstaven"}</div>
-        <WhyTip show={why1} sty={sty}><p style={sty.whyP}>Barn som lär sig bokstavens <strong>ljud</strong> istället för dess namn knäcker läskoden snabbare. "Sss" går att ljuda ihop till ord – "ess" gör det inte.</p></WhyTip>
+        <WhyTip show={why1} sty={sty}><p style={sty.whyP}>Det är ljudet barnet behöver för att läsa. Sss, ooo och lll blir <strong>sol</strong> när man säger dem i följd. Därför kommer ljudet först och bokstavens namn senare.</p></WhyTip>
       </div>
     );
 
@@ -3869,7 +3869,7 @@ function OnboardingScreen({ onDone, onClose }) {
           })}
         </div>
         <div key={findSolved ? "g1" : "g0"} style={{ ...sty.hint(findSolved), ...obIn(findSolved ? 0.35 : 1.1, findSolved ? "obPop" : "obUp", 0.5) }}>{findSolved ? "✅ Bra jobbat!" : "Tryck på Ss"}</div>
-        <WhyTip show={why2} sty={sty}><p style={sty.whyP}>Barnet lär sig <strong>urskilja och associera</strong> bokstavens form – att plocka ut den bland andra symboler. Den förmågan är grunden för att kunna läsa text.</p></WhyTip>
+        <WhyTip show={why2} sty={sty}><p style={sty.whyP}>När barnet letar upp bokstaven bland andra tecken lär sig ögat <strong>formen</strong>. Det är samma sak barnet gör när det läser en text.</p></WhyTip>
       </div>
     );
 
@@ -3894,7 +3894,7 @@ function OnboardingScreen({ onDone, onClose }) {
           ))}
         </div>
         <button onClick={() => playSound("SOL", "words")} style={{ ...obIn(0.95, "obUp", 0.5), display:"flex", alignItems:"center", gap:8, padding:"12px 28px", borderRadius:14, border:"none", background:"linear-gradient(135deg, #6C5CE7, #A29BFE)", color:"white", fontFamily:"'Nunito',sans-serif", fontSize:15, fontWeight:800, cursor:"pointer", boxShadow:"0 4px 16px rgba(108,92,231,0.3)" }}>🔊 Hör ordet</button>
-        <WhyTip show={why3} sty={sty}><p style={sty.whyP}>När barnet upptäcker att de enskilda ljuden tillsammans kan bilda ord har barnet börjat sin läsresa. Nu blir läsningen ett spännande pussel att lösa – och barnet vill fortsätta på egen hand. Grattis!</p></WhyTip>
+        <WhyTip show={why3} sty={sty}><p style={sty.whyP}>När barnet hör att ljuden blir ett ord har läsningen börjat. Det känns som att lösa en gåta, och de flesta barn vill då göra det igen.</p></WhyTip>
       </div>
     );
 
@@ -3917,8 +3917,8 @@ function OnboardingScreen({ onDone, onClose }) {
         </div>
         <div style={{ ...sty.whyBox(true), opacity:1, maxHeight:"none", marginTop:10 }}>
           <div style={sty.whyInner}>
-            <div style={sty.whyTitle}>💡 Varför vi gör detta</div>
-            <p style={sty.whyP}>Varje nivå bygger på det som redan känns lätt, så nästa steg alltid känns naturligt och roligt. Barn lär sig bäst i sin egen takt, drivna av nyfikenhet! När lusten finns sköter lärandet sig självt.</p>
+            <div style={sty.whyTitle}>💡 Varför gör vi detta?</div>
+            <p style={sty.whyP}>Varje nivå börjar där den förra slutade, så nästa steg känns lätt. Barnet går vidare i sin egen takt.</p>
           </div>
         </div>
       </div>
@@ -4390,7 +4390,7 @@ function LoginScreen({ onEmail, onGuest, error, loading }) {
 
       <MascotImg mood="wave" size={90} style={{ marginBottom:8 }} />
       <h1 style={{ fontSize:32, fontWeight:900, color:"#2D3436", margin:"0 0 4px 0" }}>Ljudit</h1>
-      <p style={{ fontSize:15, color:"#636E72", margin:"0 0 32px 0", fontWeight:600 }}>Lär ditt barn att läsa!</p>
+      <p style={{ fontSize:15, color:"#636E72", margin:"0 0 32px 0", fontWeight:600 }}>Lär barn att läsa</p>
 
       <div style={{
         background:"white", borderRadius:24, padding:"28px 24px",
@@ -5493,7 +5493,7 @@ function App() {
                   </div>
                   <div style={{ fontSize:48, fontWeight:900, color:"white", fontFamily:"'Nunito',sans-serif", lineHeight:1,
                     animation:"splWord .6s ease-out .45s both" }}>Ljudit</div>
-                  <div style={{ fontSize:15, fontWeight:700, color:"rgba(255,255,255,0.88)", marginTop:6, animation:"splWord .6s ease-out .65s both" }}>Lär ditt barn att läsa</div>
+                  <div style={{ fontSize:15, fontWeight:700, color:"rgba(255,255,255,0.88)", marginTop:6, animation:"splWord .6s ease-out .65s both" }}>Lär barn att läsa</div>
                 </div>
               </div>
             </div>
@@ -5734,24 +5734,25 @@ function App() {
         var s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
         g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); g.restore();
       }
-      var gt = g.createLinearGradient(0, 0, 0, 300); gt.addColorStop(0, "rgba(0,0,0,0.45)"); gt.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gt; g.fillRect(0, 0, W, 300);
-      var gb = g.createLinearGradient(0, H - 900, 0, H); gb.addColorStop(0, "rgba(0,0,0,0)"); gb.addColorStop(1, "rgba(0,0,0,0.55)"); g.fillStyle = gb; g.fillRect(0, H - 900, W, 900);
+      var gt = g.createLinearGradient(0, 0, 0, 300); gt.addColorStop(0, "rgba(0,0,0,0.18)"); gt.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gt; g.fillRect(0, 0, W, 360);
+      var gb = g.createLinearGradient(0, H - 900, 0, H); gb.addColorStop(0, "rgba(0,0,0,0)"); gb.addColorStop(1, "rgba(0,0,0,0.25)"); g.fillStyle = gb; g.fillRect(0, H - 900, W, 900);
       // Loggan
-      g.textBaseline = "middle"; g.textAlign = "start"; g.fillStyle = "#fff"; g.font = "900 78px Nunito, system-ui, sans-serif";
-      var tw = g.measureText("Ljudit").width, lw = 104, x0 = (W - lw - 18 - tw) / 2;
-      if (logo.complete && logo.naturalWidth) g.drawImage(logo, x0, 70, lw, lw);
-      g.fillText("Ljudit", x0 + lw + 18, 128);
+      g.save(); g.globalAlpha = 0.8; g.shadowColor = "rgba(0,0,0,0.3)"; g.shadowBlur = 8;
+      g.textBaseline = "middle"; g.textAlign = "start"; g.fillStyle = "#fff"; g.font = "800 34px Nunito, system-ui, sans-serif";
+      var tw = g.measureText("Ljudit").width, lw = 44, x0 = (W - lw - 8 - tw) / 2;
+      if (logo.complete && logo.naturalWidth) g.drawImage(logo, x0, 64, lw, lw);
+      g.fillText("Ljudit", x0 + lw + 8, 88); g.restore();
       // Spelets val, i nedre delen av bilden
       var now = performance.now();
       if (now - lastScan > 150) { scan(); lastScan = now; }
-      if (bubble) { // instruktionen som bildtext ovanför valen
+      if (false && bubble) { // instruktionen visas inte i videon
         var bs = Math.min((W - 140) / bubble.w, 2.6), bxx = (W - bubble.w * bs) / 2, byy = 1000 - bubble.h * bs;
         paint(g, bubble, function (x, y) { return [bxx + (x - bubble.x) * bs, byy + (y - bubble.y) * bs]; }, bs, 1);
       }
       if (items.length) {
         var bx = Infinity, by = Infinity, ex = -Infinity, ey = -Infinity;
         items.forEach(function (it) { bx = Math.min(bx, it.x); by = Math.min(by, it.y); ex = Math.max(ex, it.x + it.w); ey = Math.max(ey, it.y + it.h); });
-        var R = { x: 70, y: bubble ? 1040 : 1000, w: W - 140, h: bubble ? 680 : 720 }, sc = Math.min(R.w / (ex - bx), R.h / (ey - by), 2.6);
+        var R = { x: 90, y: 1080, w: W - 180, h: 620 }, sc = Math.min(R.w / (ex - bx), R.h / (ey - by), 2.6);
         var ox = R.x + (R.w - (ex - bx) * sc) / 2 - bx * sc, oy = R.y + (R.h - (ey - by) * sc) / 2 - by * sc;
         var map = function (x, y) { return [ox + x * sc, oy + y * sc]; };
         items.forEach(function (it) {
@@ -5766,7 +5767,7 @@ function App() {
           g.beginPath(); g.arc(p[0], p[1], 22, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255," + 0.6 * (1 - q) + ")"; g.fill();
         });
       }
-      g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "800 56px Nunito, system-ui, sans-serif"; g.fillText("ljudit.nu", W / 2, H - 90); g.textAlign = "start";
+      g.save(); g.globalAlpha = 0.7; g.shadowColor = "rgba(0,0,0,0.3)"; g.shadowBlur = 8; g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "700 28px Nunito, system-ui, sans-serif"; g.fillText("ljudit.nu", W / 2, H - 70); g.restore();
     }
     function onTap(e) {
       if (!state.rec) return;
@@ -5796,7 +5797,7 @@ function App() {
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
         var out = cv.captureStream(30); stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
-        var types = ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+        var types = ["video/mp4;codecs=avc3,mp4a", "video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
         var type = types.filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || "";
         mr = new MediaRecorder(out, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {}); chunks = [];
         mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
