@@ -4088,7 +4088,8 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
 
   const me = nodes[Math.max(ci, 0)];
   return (
-    <div style={{ position:"fixed", inset:0, overflowY:"auto", background:"#F8F9FA", boxSizing:"border-box", paddingBottom:110 }}>
+    <div style={{ position:"fixed", inset:0, overflowY:"auto", background:"#F8F9FA", boxSizing:"border-box", paddingBottom:110,
+      userSelect:"none", WebkitUserSelect:"none", WebkitTouchCallout:"none", WebkitTapHighlightColor:"transparent" }}>
       <style>{`
         @keyframes mapPulse { 50% { transform: scale(1.06); } }
         @keyframes mapBob { 50% { margin-top: -6px; } }
@@ -4158,8 +4159,8 @@ function MapScreen({ completedLevels, onPlay, onHelp }) {
         )}
 
         {me && (
-          <div className="map-pin" style={{ position:"absolute", left:`calc(${me.x}% ${me.x > 50 ? "- 70px" : "+ 70px"})`, top: me.y + 18,
-            transform:"translate(-50%,-100%)", zIndex:2, pointerEvents:"none" }}>
+          <div className="map-pin" style={{ position:"absolute", left:`calc(${me.x}% ${me.x > 50 ? "- 66px" : "+ 66px"})`, top: me.y,
+            width:50, height:50, transform:"translate(-50%,-50%)", zIndex:2, pointerEvents:"none", lineHeight:0 }}>
             <MascotImg mood="happy" size={50} />
           </div>
         )}
