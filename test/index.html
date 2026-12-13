@@ -2979,7 +2979,7 @@ function SpellWordGame({ level, onComplete }) {
       <button onClick={() => setInput([])} style={{
         padding:"10px 24px", borderRadius:12, border:"2px solid #DFE6E9",
         background:"white", fontSize:14, fontWeight:600, cursor:"pointer", color:"#636E72",
-      }}>↩️ Börja om</button>
+      }}>Börja om</button>
       <div style={{ fontSize:14, color:"#B2BEC3" }}>{completed} av {total} klara</div>
     </div>
   );
@@ -3132,7 +3132,7 @@ function SpecialSoundGame({ level, onComplete }) {
         <button onClick={() => setPlacedParts({})} style={{
           padding:"10px 20px", borderRadius:12, border:"2px solid #DFE6E9",
           background:"white", fontSize:14, fontWeight:600, cursor:"pointer", color:"#636E72",
-        }}>↩️ Börja om</button>
+        }}>Börja om</button>
       </div>
       <div style={{ fontSize:14, color:"#B2BEC3" }}>{completed} av {total} klara</div>
     </div>
@@ -3145,27 +3145,23 @@ function SpecialSoundGame({ level, onComplete }) {
 
 function LevelCompleteScreen({ level, onNext, onMenu }) {
   useEffect(() => { playSfx("unlock", 0.25); }, []);
+  // Samma upplägg som introt: innehållet i mitten, knapparna längst ner (← tillbaka + mörk Nästa-pill).
   return (
-    <div style={{
-      display:"flex", flexDirection:"column", alignItems:"center",
-      justifyContent:"center", gap:24, padding:40, textAlign:"center",
-      minHeight:"60vh",
-    }}>
-      <MascotImg mood="love" size={100} style={{ animation:"bounceIn 0.6s ease" }} />
-      <div style={{ fontSize:28, fontWeight:800, color:"#2D3436" }}>Bra jobbat!</div>
-      <div style={{ fontSize:16, color:"#636E72" }}>
-        Du klarade <strong>{level.name} – {level.sub}</strong>!
+    <div style={{ minHeight:"100dvh", display:"flex", flexDirection:"column", padding:"0 18px calc(18px + env(safe-area-inset-bottom, 0px))", boxSizing:"border-box" }}>
+      <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:14, textAlign:"center", padding:"20px 16px" }}>
+        <MascotImg mood="love" size={110} style={{ animation:"bounceIn 0.6s ease" }} />
+        <div style={{ fontSize:30, fontWeight:900, color:"#2D3436", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .15s both" }}>Bra jobbat!</div>
+        <div style={{ fontSize:16, fontWeight:700, color:"#636E72", lineHeight:1.45, animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .3s both" }}>
+          Ni klarade <strong style={{ color:"#2D3436" }}>{level.name} – {level.sub}</strong>!
+        </div>
       </div>
-      <div style={{ display:"flex", gap:12, marginTop:8 }}>
-        <button onClick={onMenu} style={{
-          padding:"14px 26px", borderRadius:999, border:"none", fontFamily:"'Nunito',sans-serif",
-          background:"white", fontSize:15, fontWeight:800, cursor:"pointer", color:"#2D3436", boxShadow:"0 8px 20px rgba(45,52,54,0.12)",
-        }}>Alla nivåer</button>
-        <button onClick={onNext} style={{ fontFamily:"'Nunito',sans-serif",
-          padding:"14px 28px", borderRadius:999, border:"none",
-          background:"#2D3436",
-          color:"white", fontSize:15, fontWeight:800, cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-        }}>Nästa nivå →</button>
+      <div style={{ display:"flex", gap:10, animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .5s both" }}>
+        <button onClick={onMenu} aria-label="Till kartan" style={{
+          fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+          background:"white", color:"#2D3436", padding:"15px 22px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.10)" }}>←</button>
+        <button onClick={onNext} style={{
+          flex:1, fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+          background:"#2D3436", color:"white", padding:"15px 22px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>Nästa nivå</button>
       </div>
     </div>
   );
@@ -4307,7 +4303,7 @@ function SaveAccountScreen({ onBack, onSaved, startLogin }) {
       <p style={{ fontSize:15, color:"#636E72", margin:"0 0 18px", lineHeight:1.45, textWrap:"pretty" }}>
         {isLogin
           ? "Logga in med kontot du redan har."
-          : "Skapa ett gratis konto, så sparas allt ni gör och ni kan fortsätta på vilken telefon som helst."}
+          : "Skapa ett gratis konto så kan barnet fortsätta till nästa bana. Allt ni klarat och alla diplom sparas, även om ni byter telefon."}
       </p>
       <form onSubmit={e => { e.preventDefault(); submit(); }} style={{ width:"100%", display:"flex", flexDirection:"column", gap:10 }}>
         <input type="email" autoComplete="email" inputMode="email" placeholder="E-post" value={email}
@@ -4951,7 +4947,7 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
               <div style={{ fontSize:15, fontWeight:800, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{authUser.email}</div>
             </>) : (<>
               <div style={{ fontSize:16, fontWeight:900 }}>Inget konto än</div>
-              <div style={{ fontSize:13, fontWeight:600, color:"#636E72", lineHeight:1.35 }}>Spara framstegen så finns de kvar på alla enheter.</div>
+              <div style={{ fontSize:13, fontWeight:600, color:"#636E72", lineHeight:1.35 }}>Utan konto försvinner framstegen om appen tas bort.</div>
             </>)}
           </div>
         </div>
