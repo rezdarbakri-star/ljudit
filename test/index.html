@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261214124017">
+<meta name="lj-build" content="20261214124220">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1761,7 +1761,9 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
   useAutoSound(focus, seekRound.key, found);
   const gw = (c) => c === 4 ? Math.min(84, Math.floor((frameW() - 32 - 30) / 4)) : Math.min(112, Math.floor((frameW() - 32 - 20) / 3));
   const sCardW = gw(cols), sCardH = Math.round(sCardW * 1.1);
-  const seekSlotH = Math.max(3 * Math.round(gw(3) * 1.1), 3 * Math.round(gw(4) * 1.1)) + 20; // plats för största rutnätet, så inget flyttar när det växer
+  // Rutnätet står på samma bottenlinje som korten i de andra spelen, och bubblan ligger direkt ovanför det.
+  const seekRows = Math.ceil(grid.length / cols);
+  const seekSlotH = seekRows * sCardH + (seekRows - 1) * 10;
 
   return (
     <div>
