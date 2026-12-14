@@ -5849,7 +5849,10 @@ function App() {
       "html.lj-rec [data-lj-hide]{visibility:hidden!important}" +
       // Ansiktet får den övre delen fri: spelet flyttas ner på en panel, och instruktionsrutorna göms.
       // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
-      "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not(style){transform:scale(.5);transform-origin:50% 96%;transition:transform .35s ease}" +
+      "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not(style){transform:scale(.7);transform-origin:50% 100%;transition:transform .35s ease}" +
+      // Korten samlas längst ner, precis ovanför Lyssna, där tummen når och ansiktet inte är.
+      "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div{justify-content:flex-end!important;padding-bottom:12px!important}" +
+      "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div>div{flex-grow:0!important}" +
       "html.lj-rec [data-lj-bubblerow]{display:none!important}" +
       "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}";
     document.head.appendChild(css);
