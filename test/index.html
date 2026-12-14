@@ -6161,8 +6161,8 @@ function App() {
       // Märket: ikonen och adressen, överst i mitten där spelets namnskylt sitter (knapparna i toppen är inte med i videon).
       g.save(); g.globalAlpha = 0.9; g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 10;
       g.textBaseline = "middle"; g.textAlign = "start"; g.fillStyle = "#fff"; g.font = "800 40px Nunito, system-ui, sans-serif";
-      var tb = document.querySelector("[data-lj-topbar]"), tr = tb && tb.getBoundingClientRect(), M = layout();
-      var lw = 60, tw = g.measureText("ljudit.nu").width, ly = tr ? M(0, tr.top + tr.height / 2)[1] : 120, lx = (W - (lw + 12 + tw)) / 2;
+      var mk = document.querySelector("[data-lj-mark]"), tr = mk && mk.getBoundingClientRect(), M = layout();
+      var lw = 60, tw = g.measureText("ljudit.nu").width, ly = tr && tr.height ? M(0, tr.top + tr.height / 2)[1] : 120, lx = (W - (lw + 12 + tw)) / 2;
       if (logo.complete && logo.naturalWidth) g.drawImage(logo, lx, ly - lw / 2, lw, lw);
       g.fillText("ljudit.nu", lx + lw + 12, ly); g.restore();
     }
@@ -6200,8 +6200,15 @@ function App() {
       // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
       "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style){transform:scale(.7);transform-origin:50% 100%;transition:transform .35s ease}" +
       // Korten samlas längst ner, precis ovanför Lyssna, där tummen når och ansiktet inte är.
-      "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div:has([data-lj-cards]){justify-content:flex-end!important;padding-bottom:12px!important}" +
-      "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div:has([data-lj-cards])>div{flex-grow:0!important}" +
+      // En fast ordning i varje fas och varje spel: ansiktet fritt överst, sedan instruktionen, korten och knappen
+      // samlade längst ner i mitten, med samma mellanrum och ovanför hemknappsfältet (safe area).
+      "html.lj-rec [data-lj-play]>div{justify-content:flex-end!important;align-items:center!important;min-height:calc(100dvh - 60px - env(safe-area-inset-top,0px))!important;box-sizing:border-box!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 48px)!important;gap:18px!important}" +
+      "html.lj-rec [data-lj-play]>div>*{flex:0 0 auto!important;margin-top:0!important;margin-bottom:0!important}" +
+      "html.lj-rec [data-lj-play]>div>div:empty{display:none!important}" +
+      "html.lj-rec [data-lj-play]>div:not(:has(button)){padding-bottom:calc(env(safe-area-inset-bottom,0px) + 68px)!important}" +
+      // Märket står i skärmens exakta mitt, oavsett hur många knappar som finns på sidorna.
+      "html.lj-rec [data-lj-topbar]>div{position:relative}" +
+      "html.lj-rec [data-lj-topbar] [data-lj-mark]{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}" +
       "html.lj-recording [data-lj-bubblerow]{display:none!important}" +
       // Firandet: kameran syns igenom, som överallt annars under inspelning.
       "html.lj-rec [data-lj-celeb]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:scale(.5);transform-origin:50% 90%}" +
