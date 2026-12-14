@@ -4157,6 +4157,15 @@ const hexA = (hex, a) => {
 function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
   const curRef = useRef(null);
   const scrollRef = useRef(null);
+  // iPhone-Safari slänger ibland klicket på kartan. Banan startar därför redan när fingret släpps,
+  // så länge fingret inte har dragits (då var det en scroll), och det efterföljande klicket ignoreras.
+  const tapRef = useRef(null);
+  const tap = (fn) => ({
+    onPointerDown: (e) => { tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now(), done: false }; },
+    onPointerUp: (e) => { const d = tapRef.current; if (!d) return;
+      if (Math.abs(e.clientX - d.x) < 12 && Math.abs(e.clientY - d.y) < 12 && Date.now() - d.t < 800) { d.done = true; fn(); } },
+    onClick: () => { const d = tapRef.current; if (d && d.done && Date.now() - d.t < 1500) return; fn(); },
+  });
   const levels = ACTIVE_LEVELS_SORTED;
   const cur = levels.find(l => !completedLevels.has(l.id)) || null;
   const groupOf = (l) => l.focus ? "f:" + l.focus : "n:" + l.name;
@@ -4275,7 +4284,7 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
           return (
             <div key={l.id} ref={n.cur ? curRef : null} className="nd" style={{ position:"absolute", left: n.x + "%", top: n.y,
               transform:"translate(-50%,-50%)", zIndex:3, opacity: fade, animationDelay: (80 + i * 45) + "ms" }}>
-              <button className="nb" onClick={() => !lock && onPlay(l)} disabled={lock} aria-label={l.name + (lock ? ", låst" : n.done ? ", klar" : "")}
+              <button className="nb" {...tap(() => { if (!lock) onPlay(l); })} disabled={lock} aria-label={l.name + (lock ? ", låst" : n.done ? ", klar" : "")}
                 style={{ border:0, background:"none", padding:0, cursor: lock ? "default" : "pointer", display:"block", fontFamily:"inherit", transform:"none" }}>
                 <span className="disc" style={{ position:"relative", width:size, height:size, borderRadius:"50%", display:"grid", placeItems:"center",
                   background: lock ? "#EDF1F3" : `linear-gradient(160deg, ${hexA("#FFFFFF", 0.22)}, rgba(255,255,255,0) 55%), ${l.color}`,
@@ -4306,7 +4315,7 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
       {cur && (
         <div style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:12, padding:"14px 20px calc(18px + env(safe-area-inset-bottom, 0px))",
           background:"linear-gradient(0deg, #F7F9FB 70%, rgba(247,249,251,0))", display:"flex", justifyContent:"center" }}>
-          <button onClick={() => onPlay(cur)} style={{ width:"100%", maxWidth:340, padding:"16px 20px", borderRadius:20, border:"none",
+          <button {...tap(() => onPlay(cur))} style={{ width:"100%", maxWidth:340, padding:"16px 20px", borderRadius:20, border:"none",
             background:cur.color, color:"white", fontSize:18, fontWeight:800, cursor:"pointer",
             boxShadow:`0 8px 26px ${hexA(cur.color, 0.4)}`, fontFamily:"inherit" }}>
             {completedLevels.size ? "Fortsätt" : "Börja!"} ▶
