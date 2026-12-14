@@ -1100,7 +1100,10 @@ function RecordingStudio({ onComplete, onBack }) {
   );
 }
 
-function Confetti({ active }) {
+// Firandet visas alltid över hela skärmen, även när spelet är nedskalat under inspelning.
+function Confetti(p) { return ReactDOM.createPortal(<ConfettiInner {...p} />, document.body); }
+function CelebrationOverlay(p) { return ReactDOM.createPortal(<CelebrationOverlayInner {...p} />, document.body); }
+function ConfettiInner({ active }) {
   if (!active) return null;
   const particles = Array.from({ length: 30 }, (_, i) => ({
     id: i,
@@ -1136,7 +1139,7 @@ function Confetti({ active }) {
 const CHEER_MESSAGES = ["Bra jobbat! 🌟", "Woohoo! 🎉", "Snyggt! ⭐", "Toppen! 💫", "Yes! 🥳", "Grattis! 🏆"];
 const CHEER_EMOJIS = ["🌟", "⭐", "🎉", "💫", "🥳", "🏆", "🎊", "✨", "💪", "👏"];
 
-function CelebrationOverlay({ active, onDone }) {
+function CelebrationOverlayInner({ active, onDone }) {
   const [msg] = useState(() => CHEER_MESSAGES[Math.floor(Math.random() * CHEER_MESSAGES.length)]);
   const [stars] = useState(() =>
     Array.from({ length: 12 }, (_, i) => ({
@@ -1425,7 +1428,7 @@ function SoundButton({ soundKey, type = "letter", label, large = false, color = 
 function ProgressBar({ current, total, color = "#4ECDC4" }) {
   const pct = total > 0 ? (current / total) * 100 : 0;
   return (
-    <div style={{
+    <div data-lj-hide="1" style={{
       width:"100%", height:10, borderRadius:5,
       background:"#EEE", overflow:"hidden",
     }}>
@@ -5416,7 +5419,7 @@ function App() {
   }
 
   return (
-    <div data-lj-appbg="1" style={{
+    <div data-lj-appbg="1" data-lj-screen={screen} style={{
       minHeight:"100dvh",
       fontFamily:"'Nunito', 'Segoe UI', system-ui, sans-serif",
       background: (screen === "playing" || screen === "complete") ? "#F0F3F8" : "linear-gradient(180deg, #F8F9FA 0%, #E8F4F8 50%, #F0E6FF 100%)",
@@ -5773,6 +5776,15 @@ function App() {
       it.runs.forEach(function (r) { var q = map(r.x, r.top + r.h / 2); g.fillStyle = r.col; g.font = r.font.replace(/[\d.]+px/, (r.fs * sc) + "px") + " Nunito, system-ui, sans-serif"; g.fillText(r.s, q[0], q[1]); });
       g.restore();
     }
+    // Var spelets val hamnar i videon: nedre delen, uppförstorade.
+    function layout() {
+      if (!items.length) return null;
+      var bx = Infinity, by = Infinity, ex = -Infinity, ey = -Infinity;
+      items.forEach(function (it) { bx = Math.min(bx, it.x); by = Math.min(by, it.y); ex = Math.max(ex, it.x + it.w); ey = Math.max(ey, it.y + it.h); });
+      var R = { x: 140, y: H - 860, w: W - 280, h: 720 }, sc = Math.min(R.w / (ex - bx), R.h / (ey - by), 5);
+      var ox = R.x + (R.w - (ex - bx) * sc) / 2 - bx * sc, oy = R.y + (R.h - (ey - by) * sc) / 2 - by * sc;
+      var f = function (x, y) { return [ox + x * sc, oy + y * sc]; }; f.sc = sc; return f;
+    }
     function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
     function draw(g, v) {
       // Samma uppdelning som på skärmen: ansiktet överst, spelet på en panel under.
@@ -5797,22 +5809,22 @@ function App() {
         paint(g, bubble, function (x, y) { return [bxx + (x - bubble.x) * bs, byy + (y - bubble.y) * bs]; }, bs, 1);
       }
       if (items.length) {
-        var bx = Infinity, by = Infinity, ex = -Infinity, ey = -Infinity;
-        items.forEach(function (it) { bx = Math.min(bx, it.x); by = Math.min(by, it.y); ex = Math.max(ex, it.x + it.w); ey = Math.max(ey, it.y + it.h); });
-        var R = { x: 140, y: H - 860, w: W - 280, h: 720 }, sc = Math.min(R.w / (ex - bx), R.h / (ey - by), 5);
-        var ox = R.x + (R.w - (ex - bx) * sc) / 2 - bx * sc, oy = R.y + (R.h - (ey - by) * sc) / 2 - by * sc;
-        var map = function (x, y) { return [ox + x * sc, oy + y * sc]; };
+        var map = layout(), sc = map.sc;
         items.forEach(function (it) {
-          var hit = taps.some(function (t) { return t.el === it.el && now - t.t < 350; });
+          var hit = taps.some(function (t) { return t.el === it.el && now - t.t < 450; });
           paint(g, it, map, sc, hit ? 1.08 : 1);
         });
         // Tryckringar
-        taps = taps.filter(function (t) { return now - t.t < 650; });
-        taps.forEach(function (t) {
-          var p = map(t.x, t.y), q = (now - t.t) / 650;
-          g.beginPath(); g.arc(p[0], p[1], 34 + q * 70, 0, Math.PI * 2); g.lineWidth = 9; g.strokeStyle = "rgba(255,255,255," + (1 - q) + ")"; g.stroke();
-          g.beginPath(); g.arc(p[0], p[1], 22, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255," + 0.6 * (1 - q) + ")"; g.fill();
+        taps = taps.filter(function (t) { return now - t.t < 900; });
+        taps.forEach(function (t) { // avtrycket: en fast prick där fingret landade och en ring som växer ut
+          if (!t.p) t.p = map(t.x, t.y);
+          var p = t.p, q = (now - t.t) / 900;
+          g.save(); g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 12;
+          g.beginPath(); g.arc(p[0], p[1], 40 + q * 90, 0, Math.PI * 2); g.lineWidth = 12; g.strokeStyle = "rgba(255,255,255," + (1 - q) + ")"; g.stroke();
+          g.beginPath(); g.arc(p[0], p[1], 30, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255," + 0.85 * (1 - q * q) + ")"; g.fill();
+          g.restore();
         });
+
       }
       g.save(); g.globalAlpha = 0.7; g.shadowColor = "rgba(0,0,0,0.3)"; g.shadowBlur = 8; g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "700 28px Nunito, system-ui, sans-serif"; g.fillText("ljudit.nu", W / 2, H - 70); g.restore();
     }
@@ -5820,16 +5832,19 @@ function App() {
       if (!state.rec) return;
       var el = e.target && e.target.closest ? e.target : null, hit = null;
       items.forEach(function (it) { if (el && (it.el === el || it.el.contains(el))) hit = it.el; });
-      taps.push({ x: e.clientX, y: e.clientY, t: performance.now(), el: hit });
+      scan(); lastScan = performance.now(); var m = layout(); // läs av läget i samma ögonblick som trycket
+      taps.push({ x: e.clientX, y: e.clientY, t: performance.now(), el: hit, p: m ? m(e.clientX, e.clientY) : null });
     }
     document.addEventListener("pointerdown", onTap, true);
     var css = document.createElement("style");
     css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#000}" +
       "html.lj-rec #root{position:relative;z-index:1}" +
-      "html.lj-rec [data-lj-appbg],html.lj-rec [data-lj-topbar]{background:transparent!important}" +
+      "html.lj-rec #root:not(:has([data-lj-screen=playing])) ~ #lj-preview, html.lj-rec body:not(:has([data-lj-screen=playing])) #lj-preview{visibility:hidden}" +
+      "html.lj-rec [data-lj-screen=playing],html.lj-rec [data-lj-topbar]{background:transparent!important}" +
+      "html.lj-rec [data-lj-hide]{visibility:hidden!important}" +
       // Ansiktet får den övre delen fri: spelet flyttas ner på en panel, och instruktionsrutorna göms.
       // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
-      "html.lj-rec [data-lj-appbg]>*:not([data-lj-topbar]):not(style){transform:scale(.5);transform-origin:50% 96%;transition:transform .35s ease}" +
+      "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not(style){transform:scale(.5);transform-origin:50% 96%;transition:transform .35s ease}" +
       "html.lj-rec [data-lj-bubblerow]{display:none!important}" +
       "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}";
     document.head.appendChild(css);
