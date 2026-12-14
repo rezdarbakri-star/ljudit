@@ -3184,27 +3184,42 @@ function RecButton() {
   const [ask, setAsk] = useState(false);
   useEffect(() => window.LjRec ? window.LjRec.sub(setSt) : undefined, []);
   const flash = (t) => { setMsg(t); setTimeout(() => setMsg(""), t.length > 40 ? 8000 : 3500); };
+  const camMsg = (e) => {
+    const n = (e && e.name) || "", m = (e && e.message) || "";
+    if (n === "NotAllowedError") return "Kameran är blockerad. Tryck på aA i adressfältet, välj Webbplatsinställningar och tillåt Kamera.";
+    if (n === "NotReadableError" || n === "AbortError") return "Kameran används av en annan app eller flik. Stäng den och försök igen.";
+    if (m === "unsupported") return "Den här webbläsaren kan inte visa kameran. Prova Safari.";
+    return "Kameran gick inte att starta (" + (n || m || "okänt fel") + ").";
+  };
+  // Kameran som spegel: på direkt när spelet startar, så att barn och förälder ser varandra bakom korten.
+  const camPref = () => { try { return localStorage.getItem("ljudit_cam"); } catch(e) { return null; } };
+  const setCamPref = (v) => { try { localStorage.setItem("ljudit_cam", v); } catch(e) {} };
+  const startLive = () => window.LjRec && window.LjRec.live().catch((e) => {
+    if (e && e.message === "cancelled") return;
+    if (e && e.name === "NotAllowedError") setCamPref("0");
+    flash(camMsg(e));
+  });
+  useEffect(() => {
+    const pref = camPref();
+    if (pref === "1") startLive(); else if (pref == null) setAsk(true);
+    const vis = () => { if (!document.hidden && camPref() === "1") startLive(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { document.removeEventListener("visibilitychange", vis); if (window.LjRec && !window.LjRec.recording()) window.LjRec.close(); };
+  }, []);
+  const turnOn = () => { setAsk(false); setCamPref("1"); startLive(); };
   const go = () => {
     setAsk(false);
-    try { localStorage.setItem("ljudit_rec_intro", "1"); } catch(e) {}
     // iPhone: läget "bara uppspelning" ger tyst mikrofon. Byt till uppspelning + inspelning inne i trycket.
     window.__ljRecording = true;
     try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch(e) {}
     try { const c = window.__ljGetCtx && window.__ljGetCtx(); if (c && c.state !== "running") c.resume(); } catch(e) {}
-    window.LjRec.start().catch((e) => {
-      const n = (e && e.name) || "", m = (e && e.message) || "";
-      if (n === "NotAllowedError") flash("Kameran är blockerad. Tryck på aA i adressfältet, välj Webbplatsinställningar och tillåt Kamera.");
-      else if (n === "NotReadableError" || n === "AbortError") flash("Kameran används av en annan app eller flik. Stäng den och försök igen.");
-      else if (m === "unsupported") flash("Den här webbläsaren kan inte spela in. Prova Safari.");
-      else flash("Kameran gick inte att starta (" + (n || m || "okänt fel") + ").");
-    });
+    window.LjRec.start().catch((e) => { if (e && e.message !== "cancelled") flash(camMsg(e)); });
   };
   const toggle = () => {
     if (!window.LjRec) return;
     if (window.LjRec.busy && window.LjRec.busy() && !st.rec) return; // kameran håller på att starta
     if (st.rec) { if (!window.LjRec.finish("")) flash("För kort, ingen video sparades."); return; }
-    let seen = false; try { seen = !!localStorage.getItem("ljudit_rec_intro"); } catch(e) {}
-    if (seen) go(); else setAsk(true);
+    go();
   };
   const mm = Math.floor(st.sec / 60) + ":" + String(st.sec % 60).padStart(2, "0");
   return (
@@ -3225,12 +3240,12 @@ function RecButton() {
           <div onClick={e => e.stopPropagation()} style={{ background:"white", borderRadius:28, padding:"26px 22px 18px", maxWidth:360, width:"100%",
             textAlign:"center", boxShadow:"0 20px 60px rgba(0,0,0,0.25)", animation:"obUp .4s cubic-bezier(.2,.8,.2,1) both" }}>
             <MascotImg mood="excited" size={70} />
-            <div style={{ fontSize:22, fontWeight:900, color:"#2D3436", margin:"8px 0 8px" }}>Föreviga framstegen</div>
+            <div style={{ fontSize:22, fontWeight:900, color:"#2D3436", margin:"8px 0 8px" }}>Se varandra när ni spelar</div>
             <p style={{ fontSize:15, fontWeight:700, color:"#636E72", lineHeight:1.45, margin:"0 0 20px", textWrap:"pretty" }}>
-              Spela in medan ni spelar. Videon sparas i kamerarullen och stannar i din telefon.</p>
-            <button onClick={go} style={{ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
-              background:"#2D3436", color:"white", padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>Starta inspelningen</button>
-            <button onClick={() => setAsk(false)} style={{ marginTop:10, background:"none", border:"none", color:"#95A5A6", fontWeight:800,
+              Kameran visar er bakom korten, som en spegel. Inget spelas in förrän ni trycker på den röda knappen.</p>
+            <button onClick={turnOn} style={{ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+              background:"#2D3436", color:"white", padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>Starta kameran</button>
+            <button onClick={() => { setAsk(false); setCamPref("0"); }} style={{ marginTop:10, background:"none", border:"none", color:"#95A5A6", fontWeight:800,
               fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:8 }}>Inte nu</button>
           </div>
         </div>
@@ -5143,6 +5158,15 @@ function ShareSheet({ video, onClose }) {
    MITT KONTO – konto, statistik och diplom. Nås från kartans topp.
    ───────────────────────────────────────────── */
 function localDays() { try { return JSON.parse(localStorage.getItem("ljudit_days") || "[]"); } catch(e) { return []; } }
+function CamRow({ row }) {
+  const get = () => { try { return localStorage.getItem("ljudit_cam") === "1"; } catch(e) { return false; } };
+  const [on, setOn] = useState(get);
+  const flip = () => { const v = !on; try { localStorage.setItem("ljudit_cam", v ? "1" : "0"); } catch(e) {} setOn(v); };
+  return (
+    <button onClick={flip} style={{ ...row }}>Kameran i spelet <span style={{ color: on ? "#00B894" : "#B2BEC3", fontWeight:800 }}>{on ? "På" : "Av"}</span></button>
+  );
+}
+
 function ProRow({ row }) {
   const [pro, setPro] = useState(Pay.isPro());
   const [note, setNote] = useState("");
@@ -5276,6 +5300,7 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
         <div style={h}>Inställningar</div>
         <div style={{ ...card, padding:"2px 14px" }}>
           <ProRow row={row} />
+          <CamRow row={row} />
           <button onClick={onHelp} style={{ ...row, borderTop:"none" }}>Hur fungerar appen? <span style={{ color:"#B2BEC3" }}>›</span></button>
           <a href="https://ljudit.nu/villkor.html" target="_blank" rel="noopener" style={{ ...row, textDecoration:"none" }}>Villkor <span style={{ color:"#B2BEC3" }}>↗</span></a>
           <a href="https://ljudit.nu/integritet.html" target="_blank" rel="noopener" style={{ ...row, textDecoration:"none" }}>Integritetspolicy <span style={{ color:"#B2BEC3" }}>↗</span></a>
@@ -5590,7 +5615,7 @@ function App() {
 
   // Inspelningen följer bara en nivå: lämnar man spelet (klar eller tillbaka) avslutas den med slutbild och menyn.
   useEffect(() => {
-    if (screen !== "playing" && window.LjRec && window.LjRec.recording && window.LjRec.recording()) window.LjRec.finish(screen === "complete" ? "Bra jobbat!" : "", true);
+    if (screen !== "playing" && window.LjRec && window.LjRec.recording && window.LjRec.recording()) window.LjRec.finish(screen === "complete" ? "Bra jobbat!" : "", true, true);
   }, [screen]);
 
   const handleComplete = () => {
@@ -6156,7 +6181,7 @@ function App() {
       taps.push({ x: e.clientX, y: e.clientY, t: performance.now(), el: hit, p: m ? m(e.clientX, e.clientY) : null });
     }
     document.addEventListener("pointerdown", onTap, true);
-    document.addEventListener("visibilitychange", function () { if (document.hidden && state.rec) finish(""); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) return; if (state.rec) finish("", false, true); else close(); });
     // iPhone: knappar ska svara på första trycket, utan väntan på dubbeltryck-zoom.
     var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}"; document.head.appendChild(tcss);
     var css = document.createElement("style");
@@ -6171,7 +6196,7 @@ function App() {
       // Korten samlas längst ner, precis ovanför Lyssna, där tummen når och ansiktet inte är.
       "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div:has([data-lj-cards]){justify-content:flex-end!important;padding-bottom:12px!important}" +
       "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div:has([data-lj-cards])>div{flex-grow:0!important}" +
-      "html.lj-rec [data-lj-bubblerow]{display:none!important}" +
+      "html.lj-recording [data-lj-bubblerow]{display:none!important}" +
       // Firandet: kameran syns igenom, som överallt annars under inspelning.
       "html.lj-rec [data-lj-celeb]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:scale(.5);transform-origin:50% 90%}" +
       "html.lj-rec [data-lj-celebmsg]{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.5)}" +
@@ -6189,43 +6214,66 @@ function App() {
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
       document.body.appendChild(a); a.click(); a.remove(); return Promise.resolve();
     }
+    // iPhone spelar bara upp video automatiskt om muted/autoplay/playsinline finns som attribut.
+    function mk(stream) { var e = document.createElement("video"); e.muted = true; e.defaultMuted = true; e.playsInline = true; e.autoplay = true;
+      e.setAttribute("muted", ""); e.setAttribute("playsinline", ""); e.setAttribute("autoplay", ""); e.srcObject = stream;
+      var kick = function () { e.play().catch(function () {}); }; e.addEventListener("loadedmetadata", kick); kick(); return e; }
+    function set(patch) { var n = {}; for (var k in state) n[k] = state[k]; for (var j in patch) n[j] = patch[j]; state = n; emit(); }
+    // Kameran som spegel: på så fort spelet startar, bara bild (ingen mikrofon) tills man spelar in.
+    var camPending = null, mic = null;
+    function live() {
+      if (cam) return Promise.resolve(cam);
+      if (camPending) return camPending;
+      var md = navigator.mediaDevices;
+      if (!(md && md.getUserMedia)) return Promise.reject(new Error("unsupported"));
+      cancel = false;
+      var V = { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } };
+      camPending = md.getUserMedia({ video: V })
+        .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user" } }); })
+        .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: true }); })
+        .then(function (stream) {
+          if (cancel) { stream.getTracks().forEach(function (t) { t.stop(); }); throw new Error("cancelled"); }
+          cam = stream;
+          hidden = mk(stream); hidden.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0"; document.body.appendChild(hidden);
+          preview = mk(stream); preview.id = "lj-preview"; document.body.insertBefore(preview, document.body.firstChild);
+          document.documentElement.classList.add("lj-rec");
+          set({ live: true });
+          return stream;
+        });
+      camPending.then(function () { camPending = null; }, function () { camPending = null; });
+      return camPending;
+    }
+    function close() {
+      if (state.rec || endAt) return;
+      if (camPending) cancel = true;
+      document.documentElement.classList.remove("lj-rec", "lj-recording");
+      if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
+      if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null;
+      if (state.live) set({ live: false });
+    }
     function start() {
       if (state.rec) return Promise.resolve();
       if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return Promise.reject(new Error("unsupported"));
+      if (pending) return pending;
       logo.src = (window.MASCOT && MASCOT.happy) || "";
       var md = navigator.mediaDevices;
-      // Försök med kamera + mikrofon, sedan enklare krav, sist bara kameran.
-      if (pending) return pending;
-      cancel = false;
-      // Ekoreduceringen stängs av, annars filtrerar telefonen bort appens egna ljud ur mikrofonen.
-      var mic = true;
-      pending = md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: mic })
-        .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: true }); })
-        .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user" }, audio: true }); })
-        .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: true }); })
-        .then(function (stream) {
-        if (cancel) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
-        cam = stream;
+      pending = live().then(function () {
+        // Mikrofonen öppnas först nu, när man trycker på spela in.
+        return md.getUserMedia({ audio: true }).catch(function () { return null; });
+      }).then(function (micStream) {
+        mic = micStream;
         try {
-        // iPhone spelar bara upp video automatiskt om muted/autoplay/playsinline finns som attribut.
-        var mk = function () { var e = document.createElement("video"); e.muted = true; e.defaultMuted = true; e.playsInline = true; e.autoplay = true;
-          e.setAttribute("muted", ""); e.setAttribute("playsinline", ""); e.setAttribute("autoplay", ""); e.srcObject = stream;
-          var kick = function () { e.play().catch(function () {}); }; e.addEventListener("loadedmetadata", kick); kick(); return e; };
-        var v = mk(); v.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0"; document.body.appendChild(v); hidden = v;
-        // Live-bild som i Snapchat: kameran syns bakom spelet medan man filmar.
-        preview = mk(); preview.id = "lj-preview"; document.body.insertBefore(preview, document.body.firstChild);
-        document.documentElement.classList.add("lj-rec");
+        var v = hidden;
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
         var out = cv.captureStream(30);
-        // Ljudet: mikrofonen och appens egna ljud blandas i samma spår. Ljudmotorn väcks igen vid varje tryck,
-        // eftersom iPhone kan pausa den när kameran startar.
+        // Ljudet: mikrofonen och appens egna ljud blandas i samma spår.
         try {
           var ctx = window.__ljGetCtx ? window.__ljGetCtx() : new (window.AudioContext || window.webkitAudioContext)();
           if (ctx.state !== "running") ctx.resume().catch(function () {});
           var dest = ctx.createMediaStreamDestination();
-          if (stream.getAudioTracks().length) {
-            micSrc = ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+          if (mic && mic.getAudioTracks().length) {
+            micSrc = ctx.createMediaStreamSource(new MediaStream(mic.getAudioTracks()));
             // Appens ljud läggs in direkt i videon. Mikrofonen hör samma ljud ur högtalaren en stund senare,
             // vilket gav dubbla ljud. Därför sänks mikrofonen medan appens ljud spelar, och lite efter (rummets eko).
             var micGain = ctx.createGain(); micGain.gain.value = 1; micSrc.connect(micGain); micGain.connect(dest);
@@ -6239,19 +6287,21 @@ function App() {
           }
           window.__ljRecDest = dest;
           dest.stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
-        } catch (e) { window.__ljRecDest = null; stream.getAudioTracks().forEach(function (t) { out.addTrack(t); }); }
+        } catch (e) { window.__ljRecDest = null; if (mic) mic.getAudioTracks().forEach(function (t) { out.addTrack(t); }); }
         var types = ["video/mp4;codecs=avc3,mp4a", "video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
         var type = types.filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || "";
         mr = new MediaRecorder(out, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {}); chunks = [];
         mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
         var thisMr = mr;
-        mr.onstop = function () { if (thisMr.__skip || !chunks.length) return; ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto }; state = { rec: false, sec: 0, ready: ready }; emit(); };
-        mr.start(1000); t0 = Date.now(); state = { rec: true, sec: 0 }; emit();
-        clock = setInterval(function () { state = { rec: true, sec: Math.floor((Date.now() - t0) / 1000) }; emit(); if (state.sec >= 180) finish(""); }, 500);
-        } catch (err) { // städa så att kameran inte blir låst till nästa försök
-          clearInterval(timer); clearInterval(clock); window.__ljRecDest = null; endSession();
-          document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
-          stream.getTracks().forEach(function (t) { t.stop(); }); cam = null; state = { rec: false, sec: 0 }; emit();
+        mr.onstop = function () { if (thisMr.__skip || !chunks.length) return; ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto }; set({ rec: false, sec: 0, ending: false, ready: ready }); };
+        document.documentElement.classList.add("lj-recording");
+        mr.start(1000); t0 = Date.now(); set({ rec: true, sec: 0, ready: null, ending: false });
+        clock = setInterval(function () { set({ sec: Math.floor((Date.now() - t0) / 1000) }); if (state.sec >= 180) finish(""); }, 500);
+        } catch (err) { // städa inspelningen; kameran får vara kvar
+          clearInterval(timer); clearInterval(clock); window.__ljRecDest = null; window.__ljDuck = null; endSession();
+          document.documentElement.classList.remove("lj-recording");
+          if (mic) { mic.getTracks().forEach(function (t) { t.stop(); }); mic = null; }
+          set({ rec: false, sec: 0 });
           throw err;
         }
       });
@@ -6259,33 +6309,38 @@ function App() {
       return pending;
     }
     function endSession() { window.__ljRecording = false; try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
-    // Returnerar true om en video sparas. Under en sekund sparas inget.
+    function endAudio() {
+      window.__ljRecDest = null; window.__ljDuck = null;
+      if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; }
+      if (mic) { mic.getTracks().forEach(function (t) { t.stop(); }); mic = null; }
+      endSession();
+    }
+    // Returnerar true om en video sparas. Under en sekund sparas inget. Kameran fortsätter som spegel.
     function stop() {
       if (pending && !state.rec) { cancel = true; return false; }
       if (!state.rec || endAt) return false;
       var keep = Date.now() - t0 >= 1000;
       if (mr && !keep) mr.__skip = true;
       clearInterval(clock); if (mr && mr.state !== "inactive") mr.stop();
-      setTimeout(function () { window.__ljRecDest = null; window.__ljDuck = null; if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; } endSession(); }, 300);
-      document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
-      setTimeout(function () { clearInterval(timer); if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }, 300);
-      state = { rec: false, sec: 0 }; emit();
+      document.documentElement.classList.remove("lj-recording");
+      setTimeout(function () { endAudio(); clearInterval(timer); }, 300);
+      set({ rec: false, sec: 0 });
       return keep;
     }
-    // Avsluta med slutbild: skärmen blir vanlig direkt, videon får 1,4 s slutbild, sedan visas menyn Spara/Dela.
-    // auto = nivån tog slut (då går appen till startsidan efter menyn).
-    function finish(title, auto) {
+    // Avsluta med slutbild: videon får 1,4 s slutbild, sedan visas menyn Spara/Dela.
+    // auto = nivån tog slut (då går appen till startsidan efter menyn). closeAfter = stäng kameran efteråt.
+    function finish(title, auto, closeAfter) {
       if (pending && !state.rec) { cancel = true; return false; }
       if (!state.rec || endAt) return false;
-      if (Date.now() - t0 < 1000) return stop();
+      if (Date.now() - t0 < 1000) { var r = stop(); if (closeAfter) close(); return r; }
       endAt = performance.now(); endTitle = title == null ? "Bra jobbat!" : title; if (mr) mr.__auto = !!auto;
       clearInterval(clock);
-      document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; }
-      state = { rec: false, sec: 0, ending: true, auto: !!auto }; emit();
+      document.documentElement.classList.remove("lj-recording");
+      if (closeAfter) { document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } }
+      set({ rec: false, sec: 0, ending: true, auto: !!auto });
       setTimeout(function () {
         if (mr && mr.state !== "inactive") mr.stop();
-        setTimeout(function () { window.__ljRecDest = null; window.__ljDuck = null; if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; } endSession(); }, 300);
-        setTimeout(function () { clearInterval(timer); endAt = 0; if (hidden) { hidden.remove(); hidden = null; } if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }, 300);
+        setTimeout(function () { endAudio(); clearInterval(timer); endAt = 0; if (closeAfter) close(); }, 300);
       }, 1400);
       return true;
     }
@@ -6295,8 +6350,8 @@ function App() {
       return Promise.reject(new Error("noshare"));
     }
     function canShare(blob) { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([blob], "ljudit.mp4", { type: blob.type })] })); } catch (e) { return false; } }
-    function clear() { ready = null; state = { rec: false, sec: 0 }; emit(); }
-    return { start: start, stop: stop, finish: finish, save: save, share: share, canShare: canShare, clear: clear, recording: function () { return state.rec && !endAt; }, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
+    function clear() { ready = null; set({ rec: false, sec: 0, ready: null, ending: false, auto: false }); }
+    return { live: live, close: close, start: start, stop: stop, finish: finish, save: save, share: share, canShare: canShare, clear: clear, recording: function () { return state.rec && !endAt; }, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
   })();
   </script>
 </body>
