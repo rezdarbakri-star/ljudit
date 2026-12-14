@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261214135550">
+<meta name="lj-build" content="20261214140344">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ljudit – Lär barn att läsa</title>
@@ -5778,7 +5778,7 @@ function App() {
 
       {/* Screens */}
       {screen === "splash" && (() => {
-        // Startskärmen: helfärg i Ljudits toning, bokstäver som svävar, snigeln och namnet. Tonar över i kartan.
+        // Startskärmen: samma ljusa bakgrund och samma färgade logga som resten av appen. Tonar över i kartan.
         const SplashInner = () => {
           const [out, setOut] = useState(false);
           useEffect(() => {
@@ -5798,7 +5798,7 @@ function App() {
           ];
           return (
             <div style={{ position:"fixed", inset:0, overflow:"hidden", zIndex:50,
-              background:"linear-gradient(160deg, #4ECDC4 0%, #45B7D1 48%, #6C5CE7 100%)",
+              background:"linear-gradient(180deg, #F8F9FA 0%, #E8F4F8 50%, #F0E6FF 100%)",
               opacity: out ? 0 : 1, transform: out ? "scale(1.06)" : "scale(1)", transition:"opacity .45s ease, transform .45s ease" }}>
               <style>{`
                 @keyframes splFloat { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-14px) rotate(6deg); } }
@@ -5811,7 +5811,7 @@ function App() {
               <div className="splx" style={{ position:"absolute", inset:0 }}>
                 {floaters.map((f, i) => (
                   <span key={i} style={{ position:"absolute", [f.side === "l" ? "left" : "right"]:f.x + "%", top:f.y + "%", animation:`splLetterIn .6s ease-out ${0.1 + i * 0.08}s both` }}>
-                    <span style={{ display:"block", fontSize:f.s, fontWeight:900, color:"rgba(255,255,255,0.16)", fontFamily:"'Nunito',sans-serif",
+                    <span style={{ display:"block", fontSize:f.s, fontWeight:900, color:"rgba(78,205,196,0.16)", fontFamily:"'Nunito',sans-serif",
                       animation:`splFloat ${4 + (i % 3)}s ease-in-out ${f.d}s infinite` }}>{f.c}</span>
                   </span>
                 ))}
@@ -5821,9 +5821,10 @@ function App() {
                       <MascotImg mood="happy" size={136} />
                     </div>
                   </div>
-                  <div style={{ fontSize:48, fontWeight:900, color:"white", fontFamily:"'Nunito',sans-serif", lineHeight:1,
+                  <div style={{ fontSize:48, fontWeight:900, fontFamily:"'Nunito',sans-serif", lineHeight:1.1, paddingBottom:2,
+                    background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)", WebkitBackgroundClip:"text", backgroundClip:"text", WebkitTextFillColor:"transparent",
                     animation:"splWord .6s ease-out .45s both" }}>Ljudit</div>
-                  <div style={{ fontSize:16, fontWeight:700, color:"rgba(255,255,255,0.9)", marginTop:10, animation:"splWord .6s ease-out .65s both" }}>Lär barn att läsa</div>
+                  <div style={{ fontSize:16, fontWeight:700, color:"#636E72", marginTop:10, animation:"splWord .6s ease-out .65s both" }}>Lär barn att läsa</div>
                 </div>
               </div>
             </div>
