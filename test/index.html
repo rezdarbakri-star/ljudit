@@ -3167,7 +3167,7 @@ function RecButton() {
   };
   const toggle = () => {
     if (!window.LjRec) return;
-    if (st.rec) { window.LjRec.stop(); flash("Videon är sparad i telefonen."); return; }
+    if (st.rec) { window.LjRec.stop(); flash("Videon är sparad."); return; }
     let seen = false; try { seen = !!localStorage.getItem("ljudit_rec_intro"); } catch(e) {}
     if (seen) go(); else setAsk(true);
   };
@@ -3190,11 +3190,11 @@ function RecButton() {
           <div onClick={e => e.stopPropagation()} style={{ background:"white", borderRadius:28, padding:"26px 22px 18px", maxWidth:360, width:"100%",
             textAlign:"center", boxShadow:"0 20px 60px rgba(0,0,0,0.25)", animation:"obUp .4s cubic-bezier(.2,.8,.2,1) both" }}>
             <MascotImg mood="excited" size={70} />
-            <div style={{ fontSize:22, fontWeight:900, color:"#2D3436", margin:"8px 0 8px" }}>Filma när ni spelar</div>
+            <div style={{ fontSize:22, fontWeight:900, color:"#2D3436", margin:"8px 0 8px" }}>Föreviga framstegen</div>
             <p style={{ fontSize:15, fontWeight:700, color:"#636E72", lineHeight:1.45, margin:"0 0 20px", textWrap:"pretty" }}>
-              Framkameran filmar ditt barn medan ni spelar. Du ser bilden hela tiden, och videon sparas bara i din telefon.</p>
+              Spela in medan ni spelar och spara stunden i kamerarullen. Bara du ser videon.</p>
             <button onClick={go} style={{ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
-              background:"#2D3436", color:"white", padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>Starta kameran</button>
+              background:"#2D3436", color:"white", padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>Starta inspelningen</button>
             <button onClick={() => setAsk(false)} style={{ marginTop:10, background:"none", border:"none", color:"#95A5A6", fontWeight:800,
               fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:8 }}>Inte nu</button>
           </div>
@@ -5712,7 +5712,7 @@ function App() {
   window.LjRec = (function () {
     var subs = [], state = { rec: false, sec: 0 };
     function emit() { subs.forEach(function (f) { try { f(state); } catch (e) {} }); }
-    var W = 1080, H = 1920, bubble = null, preview = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0;
+    var W = 1080, H = 1920, bubble = null, preview = null, hidden = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0;
     var logo = new Image();
     function hexOrRgb(str) { var m = /(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i.exec(str || ""); return m ? m[1] : null; }
     function visible(c) { return c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c); }
@@ -5838,10 +5838,13 @@ function App() {
       logo.src = (window.MASCOT && MASCOT.happy) || "";
       return navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: true }).then(function (stream) {
         cam = stream;
-        var v = document.createElement("video"); v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.srcObject = stream; v.play();
+        // iPhone spelar bara upp video automatiskt om muted/autoplay/playsinline finns som attribut.
+        var mk = function () { var e = document.createElement("video"); e.muted = true; e.defaultMuted = true; e.playsInline = true; e.autoplay = true;
+          e.setAttribute("muted", ""); e.setAttribute("playsinline", ""); e.setAttribute("autoplay", ""); e.srcObject = stream;
+          var kick = function () { e.play().catch(function () {}); }; e.addEventListener("loadedmetadata", kick); kick(); return e; };
+        var v = mk(); v.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0"; document.body.appendChild(v); hidden = v;
         // Live-bild som i Snapchat: kameran syns bakom spelet medan man filmar.
-        preview = document.createElement("video"); preview.id = "lj-preview"; preview.muted = true; preview.playsInline = true; preview.setAttribute("playsinline", "");
-        preview.srcObject = stream; document.body.insertBefore(preview, document.body.firstChild); preview.play().catch(function () {});
+        preview = mk(); preview.id = "lj-preview"; document.body.insertBefore(preview, document.body.firstChild);
         document.documentElement.classList.add("lj-rec");
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
@@ -5868,7 +5871,7 @@ function App() {
       if (!state.rec) return;
       clearInterval(clock); if (mr && mr.state !== "inactive") mr.stop();
       setTimeout(function () { window.__ljRecDest = null; }, 300);
-      document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; }
+      document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
       setTimeout(function () { clearInterval(timer); if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }, 300);
       state = { rec: false, sec: 0 }; emit();
     }
