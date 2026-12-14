@@ -159,23 +159,31 @@ const _SFX = {
 };
 
 // Under kamerainspelning går appens egna ljud även rakt in i videon (mikrofonens ekosläckning tar annars bort dem).
-function recTap(audioEl) {
+// iPhone släpper inte <audio>-ljud in i en inspelning, så under inspelning spelas de via ljudmotorn i stället.
+const _recBufs = {};
+function recPlay(dataUrl, volume) {
+  if (!window.__ljRecDest || !dataUrl) return false;
   try {
-    if (!window.__ljRecDest) return;
-    const ctx = getAudioContext();
+    const ctx = getAudioContext(), dest = window.__ljRecDest;
     if (ctx.state !== "running") ctx.resume().catch(() => {});
-    const node = ctx.createMediaElementSource(audioEl);
-    node.connect(ctx.destination); node.connect(window.__ljRecDest);
-  } catch (e) {}
+    const go = (buf) => { if (!window.__ljRecDest) return; const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buf; g.gain.value = volume == null ? 1 : volume; src.connect(g); g.connect(ctx.destination); g.connect(dest); src.start(0); };
+    if (_recBufs[dataUrl]) { go(_recBufs[dataUrl]); return true; }
+    const b64 = dataUrl.split(",")[1], bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    ctx.decodeAudioData(bytes.buffer, (buf) => { _recBufs[dataUrl] = buf; go(buf); }, () => {});
+    return true;
+  } catch (e) { return false; }
 }
+function recTap() {}
 
 function playSfx(name, volume = 0.5) {
   try {
     const src = _SFX[name];
     if (!src) return;
+    if (recPlay(src, Math.min(1, Math.max(0, volume)))) return;
     const a = new Audio(src);
     a.volume = Math.min(1, Math.max(0, volume));
-    recTap(a);
     a.play().catch(() => {});
   } catch(e) {}
 }
@@ -695,7 +703,7 @@ const AUDIO_GAIN = 4.0; // Volume multiplier (1.0 = normal, 4.0 = 4x louder)
 // Äldre iOS: ett tyst <audio>-element som spelas i loop flyttar sidan till samma läge.
 let _silentKeeper = null;
 function enablePlaybackInSilentMode() {
-  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  try { if (navigator.audioSession && !window.__ljRecording) navigator.audioSession.type = "playback"; } catch (e) {}
   if (_silentKeeper) return;
   try {
     // 0,1 s tyst WAV
@@ -766,9 +774,7 @@ async function playWordLetters(word) {
   for (let i = 0; i < letters.length; i++) {
     const dataUrl = getRecording(letters[i], "letters");
     if (dataUrl) {
-      const audio = new Audio(dataUrl);
-      recTap(audio);
-      audio.play().catch(() => {});
+      if (!recPlay(dataUrl, 1)) { const audio = new Audio(dataUrl); audio.play().catch(() => {}); }
       await new Promise(r => setTimeout(r, 500));
     }
   }
@@ -3167,6 +3173,9 @@ function RecButton() {
   const go = () => {
     setAsk(false);
     try { localStorage.setItem("ljudit_rec_intro", "1"); } catch(e) {}
+    // iPhone: läget "bara uppspelning" ger tyst mikrofon. Byt till uppspelning + inspelning inne i trycket.
+    window.__ljRecording = true;
+    try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch(e) {}
     try { const c = window.__ljGetCtx && window.__ljGetCtx(); if (c && c.state !== "running") c.resume(); } catch(e) {}
     window.LjRec.start().catch((e) => {
       const n = (e && e.name) || "", m = (e && e.message) || "";
@@ -5733,7 +5742,7 @@ function App() {
   window.LjRec = (function () {
     var subs = [], state = { rec: false, sec: 0 };
     function emit() { subs.forEach(function (f) { try { f(state); } catch (e) {} }); }
-    var W = 1080, H = 1920, pending = null, cancel = false, bubble = null, preview = null, hidden = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0;
+    var W = 1080, H = 1920, micSrc = null, pending = null, cancel = false, bubble = null, preview = null, hidden = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0;
     var logo = new Image();
     function hexOrRgb(str) { var m = /(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i.exec(str || ""); return m ? m[1] : null; }
     function visible(c) { return c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c); }
@@ -5827,12 +5836,7 @@ function App() {
       }
       var gt = g.createLinearGradient(0, 0, 0, 300); gt.addColorStop(0, "rgba(0,0,0,0.18)"); gt.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gt; g.fillRect(0, 0, W, 360);
       var gb = g.createLinearGradient(0, H - 700, 0, H); gb.addColorStop(0, "rgba(0,0,0,0)"); gb.addColorStop(1, "rgba(0,0,0,0.25)"); g.fillStyle = gb; g.fillRect(0, H - 700, W, 700);
-      // Loggan
-      g.save(); g.globalAlpha = 0.8; g.shadowColor = "rgba(0,0,0,0.3)"; g.shadowBlur = 8;
-      g.textBaseline = "middle"; g.textAlign = "start"; g.fillStyle = "#fff"; g.font = "800 34px Nunito, system-ui, sans-serif";
-      var tw = g.measureText("Ljudit").width, lw = 44, x0 = (W - lw - 8 - tw) / 2;
-      if (logo.complete && logo.naturalWidth) g.drawImage(logo, x0, 64, lw, lw);
-      g.fillText("Ljudit", x0 + lw + 8, 88); g.restore();
+
       // Spelets val, i nedre delen av bilden
       var now = performance.now();
       if (now - lastScan > 150) { scan(); lastScan = now; }
@@ -5860,10 +5864,16 @@ function App() {
         });
 
       }
-      g.save(); g.globalAlpha = 0.7; g.shadowColor = "rgba(0,0,0,0.3)"; g.shadowBlur = 8; g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "700 28px Nunito, system-ui, sans-serif"; g.fillText("ljudit.nu", W / 2, H - 70); g.restore();
+      // Märket: ikonen och adressen tillsammans, nere till vänster.
+      g.save(); g.globalAlpha = 0.85; g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 10;
+      g.textBaseline = "middle"; g.textAlign = "start"; g.fillStyle = "#fff"; g.font = "800 34px Nunito, system-ui, sans-serif";
+      var lw = 56, ly = H - 120;
+      if (logo.complete && logo.naturalWidth) g.drawImage(logo, 48, ly - lw / 2, lw, lw);
+      g.fillText("ljudit.nu", 48 + lw + 10, ly); g.restore();
     }
     function onTap(e) {
       if (!state.rec) return;
+      try { var c = window.__ljGetCtx && window.__ljGetCtx(); if (c && c.state !== "running") c.resume(); } catch (er) {}
       var el = e.target && e.target.closest ? e.target : null, hit = null;
       items.forEach(function (it) { if (el && (it.el === el || it.el.contains(el))) hit = it.el; });
       if (performance.now() - lastScan > 300) { scan(); lastScan = performance.now(); } var m = layout(); // läget när trycket kom
@@ -5912,7 +5922,7 @@ function App() {
       if (pending) return pending;
       cancel = false;
       // Ekoreduceringen stängs av, annars filtrerar telefonen bort appens egna ljud ur mikrofonen.
-      var mic = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
+      var mic = true;
       pending = md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: mic })
         .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: true }); })
         .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user" }, audio: true }); })
@@ -5932,10 +5942,16 @@ function App() {
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
         var out = cv.captureStream(30);
-        // Ljudet: mikrofonen går rakt in i videon. iPhone pausar appens ljudmotor när kameran startar,
-        // så ljud som blandades där blev tyst och fick videon att hoppa. Appens ljud kommer med via mikrofonen.
-        window.__ljRecDest = null;
-        stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
+        // Ljudet: mikrofonen och appens egna ljud blandas i samma spår. Ljudmotorn väcks igen vid varje tryck,
+        // eftersom iPhone kan pausa den när kameran startar.
+        try {
+          var ctx = window.__ljGetCtx ? window.__ljGetCtx() : new (window.AudioContext || window.webkitAudioContext)();
+          if (ctx.state !== "running") ctx.resume().catch(function () {});
+          var dest = ctx.createMediaStreamDestination();
+          if (stream.getAudioTracks().length) { micSrc = ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())); micSrc.connect(dest); }
+          window.__ljRecDest = dest;
+          dest.stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
+        } catch (e) { window.__ljRecDest = null; stream.getAudioTracks().forEach(function (t) { out.addTrack(t); }); }
         var types = ["video/mp4;codecs=avc3,mp4a", "video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
         var type = types.filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || "";
         mr = new MediaRecorder(out, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {}); chunks = [];
@@ -5945,7 +5961,7 @@ function App() {
         mr.start(1000); t0 = Date.now(); state = { rec: true, sec: 0 }; emit();
         clock = setInterval(function () { state = { rec: true, sec: Math.floor((Date.now() - t0) / 1000) }; emit(); if (state.sec >= 180) stop(); }, 500);
         } catch (err) { // städa så att kameran inte blir låst till nästa försök
-          clearInterval(timer); clearInterval(clock); window.__ljRecDest = null;
+          clearInterval(timer); clearInterval(clock); window.__ljRecDest = null; endSession();
           document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
           stream.getTracks().forEach(function (t) { t.stop(); }); cam = null; state = { rec: false, sec: 0 }; emit();
           throw err;
@@ -5954,6 +5970,7 @@ function App() {
       pending.then(function () { pending = null; }, function () { pending = null; });
       return pending;
     }
+    function endSession() { window.__ljRecording = false; try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
     // Returnerar true om en video sparas. Under en sekund sparas inget.
     function stop() {
       if (pending && !state.rec) { cancel = true; return false; }
@@ -5961,7 +5978,7 @@ function App() {
       var keep = Date.now() - t0 >= 1000;
       if (mr && !keep) mr.__skip = true;
       clearInterval(clock); if (mr && mr.state !== "inactive") mr.stop();
-      setTimeout(function () { window.__ljRecDest = null; }, 300);
+      setTimeout(function () { window.__ljRecDest = null; if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; } endSession(); }, 300);
       document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
       setTimeout(function () { clearInterval(timer); if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }, 300);
       state = { rec: false, sec: 0 }; emit();
