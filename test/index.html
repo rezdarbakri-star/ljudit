@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261214135138">
+<meta name="lj-build" content="20261214135550">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1888,14 +1888,12 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
   }, [onComplete]);
 
   const pairHelp = useHelpOnce("pair", completed);
-  // Varje omgång: först ljudet, sedan korten. Barnet hinner höra innan något nytt syns.
-  const [shown, setShown] = useState(false);
+  // Som "Hitta:" i introduktionen: det man ska hitta står överst, korten är framme direkt och ljudet spelas med.
+  const shown = true;
   useEffect(() => {
     if (!target) return;
-    setShown(false);
-    const a = setTimeout(() => playSound(target), 250);
-    const b = setTimeout(() => setShown(true), 1300);
-    return () => { clearTimeout(a); clearTimeout(b); };
+    const a = setTimeout(() => playSound(target), 350);
+    return () => clearTimeout(a);
   }, [target, introRound.key]);
   useEffect(() => { // påminnelse om ingen har svarat
     if (!shown || !target || (feedback && feedback.correct)) return;
@@ -1909,7 +1907,11 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
       <CelebrationOverlay active={showCelebration} onDone={handleCelebrationDone} />
       <GameFrame
         top={<ProgressBar current={completed} total={total} color={level.color} />}
-        help={pairHelp ? <div data-lj-c="bubble"><MascotBubble mood="happy" size={40}>Fråga ditt barn: vilken bokstav säger så här?</MascotBubble></div> : null}
+        help={target ? (
+          <div key={"p" + introRound.key} onClick={() => playSound(target)} style={{ cursor:"pointer", fontSize:18, fontWeight:800, padding:"8px 22px", borderRadius:999,
+            color: feedback && feedback.correct ? "white" : "#E17055", background: feedback && feedback.correct ? "#00B894" : "#FFF3E0", transition:"all .2s ease" }}>
+            {feedback && feedback.correct ? "✅ Rätt!" : <>Hitta: <strong>{target}{target.toLowerCase()}</strong> 🔊</>}
+          </div>) : null}
         slotH={cardsSlotH(count)}
         cards={
         !shown ? <div data-lj-cards="1" style={{ height:cardsSlotH(count) }} /> :
