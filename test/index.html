@@ -1330,6 +1330,10 @@ function ParentTips({ level, onClose }) {
    LETTER CARD COMPONENT
    ───────────────────────────────────────────── */
 
+// Ny runda = nytt kortset: nyckeln byts när listan byts, så korten glider in i stället för att bytas rakt av.
+let __ljRoundSeq = 0;
+function useRoundKey(arr) { return useMemo(() => ++__ljRoundSeq, [arr]); }
+
 function LetterCard({ letter, onClick, size = "large", state = "default", disabled = false }) {
   const sizes = {
     large: { width: 120, height: 140, fontSize: 48, subSize: 28 },
@@ -1465,6 +1469,7 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
   const [phase, setPhase] = useState(tutorial ? "meet" : "play");
   const [round, setRound] = useState(0);
   const [options, setOptions] = useState([]);
+  const introRoundKey = useRoundKey(options);
   const [feedback, setFeedback] = useState(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const nextRoundRef = useRef(null);
@@ -1534,7 +1539,7 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
   // ── TUTORIAL: MEET ──
   if (phase === "meet") {
     return (
-      <div style={{
+      <div key="meet" style={{
         display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
         minHeight:"calc(100dvh - 80px)", padding:"24px 20px 20px", textAlign:"center",
       }}>
@@ -1561,7 +1566,7 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
   // ── TUTORIAL: LISTEN ──
   if (phase === "listen") {
     return (
-      <div style={{
+      <div key="listen" style={{
         display:"flex", flexDirection:"column", alignItems:"center",
         height:"calc(100dvh - 80px)", padding:"24px 20px 0", textAlign:"center",
       }}>
@@ -1600,7 +1605,7 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
 
   // ── PLAY ──
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0" }}>
+    <div key="play" style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0" }}>
       <CelebrationOverlay active={showCelebration} onDone={handleCelebrationDone} />
       <ProgressBar current={round} total={INTRO_ROUNDS} color={level.color} />
       <div style={{ marginTop:8 }}>
@@ -1608,7 +1613,7 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
       </div>
 
       <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
-        <div style={{ display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center" }}>
+        <div key={introRoundKey} data-lj-cards="1" style={{ display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center" }}>
           {options.map((item, idx) => {
             const isTarget = item.type === "letter" && item.value === focus;
             const fbState = feedback?.idx === idx
@@ -1658,6 +1663,7 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
   const { focus, lettersOnly = false } = level;
   const [round, setRound] = useState(0);
   const [grid, setGrid] = useState([]);
+  const seekRoundKey = useRoundKey(grid);
   const [feedback, setFeedback] = useState(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [found, setFound] = useState(false);
@@ -1758,7 +1764,7 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
 
       {/* Grid of cards */}
       <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", padding:"12px 0" }}>
-        <div style={{
+        <div key={seekRoundKey} data-lj-cards="1" style={{
           display:"grid",
           gridTemplateColumns:`repeat(${cols}, ${cardW}px)`,
           gap:10,
@@ -1837,6 +1843,7 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
   const [pool, setPool] = useState(() => buildRoundPool(letters));
   const [target, setTarget] = useState(null);
   const [options, setOptions] = useState([]);
+  const introRoundKey = useRoundKey(options);
   const [feedback, setFeedback] = useState(null); // { letter, correct }
   const [completed, setCompleted] = useState(0);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -1901,7 +1908,7 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
 
       {/* Letter cards - centered in available space */}
       <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
-        <div style={{ display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center" }}>
+        <div key={introRoundKey} data-lj-cards="1" style={{ display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center" }}>
           {options.map(letter => (
             <LetterCard
               key={letter}
@@ -1975,7 +1982,7 @@ function SingleLetterGame({ level, onComplete, onBack }) {
 
       {/* Letter card - centered */}
       <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:12 }}>
-        <LetterCard letter={current} size="large" onClick={() => playSound(current)} />
+        <div key={current} data-lj-cards="1"><LetterCard letter={current} size="large" onClick={() => playSound(current)} /></div>
         {showAnswer && (
           <div style={{
             padding:"12px 24px", borderRadius:14,
@@ -3218,6 +3225,103 @@ function RecButton() {
               background:"#2D3436", color:"white", padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>Starta inspelningen</button>
             <button onClick={() => setAsk(false)} style={{ marginTop:10, background:"none", border:"none", color:"#95A5A6", fontWeight:800,
               fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:8 }}>Inte nu</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Betalväggen: visas när barnet klarat S och ska vidare. Föräldraspärr före köpet, Återställ köp och villkor enligt Apples krav. */
+function PaywallScreen({ level, onClose, onUnlocked }) {
+  const [plan, setPlan] = useState("year");
+  const [prods, setProds] = useState([]);
+  const [gate, setGate] = useState(null);   // föräldraspärren: { a, b, opts }
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const test = Pay.testMode() && !Pay.hasNative();
+  useEffect(() => {
+    Track.ev("paywall_shown", { level: level ? level.id : null });
+    Pay.products().then(setProds);
+  }, []);
+  const prod = (p) => prods.find(x => x.id === Pay.PRODUCTS[p]);
+  const trial = (prod(plan) && prod(plan).trial) || null;
+  const price = (p) => prod(p) ? prod(p).displayPrice + (p === "year" ? " per år" : " per månad") : (test ? "Pris från App Store" : "");
+  const askParent = () => {
+    const a = 3 + Math.floor(Math.random() * 6), b = 4 + Math.floor(Math.random() * 5), r = a + b;
+    const opts = [r, r + 1, r - 2, r + 3].sort(() => Math.random() - 0.5);
+    setMsg(""); setGate({ a, b, r, opts });
+  };
+  const answer = async (v) => {
+    if (v !== gate.r) { Track.ev("parent_gate_fail", {}); setGate(null); setMsg("Fel svar. Be en vuxen försöka igen."); return; }
+    setGate(null); setBusy(true); Track.ev("purchase_start", { plan });
+    try {
+      const ok = await Pay.buy(Pay.PRODUCTS[plan]);
+      if (ok) { Track.ev("purchase_done", { plan, test }); onUnlocked(); }
+      else { Track.ev("purchase_cancel", { plan }); setBusy(false); }
+    } catch(e) {
+      Track.ev("purchase_error", { plan, err: String((e && e.message) || e).slice(0, 60) }); setBusy(false);
+      setMsg(e && e.message === "app-only" ? "Köpet görs i Ljudit-appen från App Store." : "Köpet gick inte igenom. Försök igen.");
+    }
+  };
+  const restore = async () => {
+    setBusy(true); setMsg("");
+    try { const ok = await Pay.restore(); Track.ev("restore", { ok }); setBusy(false); if (ok) onUnlocked(); else setMsg("Vi hittade inget köp att återställa."); }
+    catch(e) { setBusy(false); setMsg(e && e.message === "app-only" ? "Köp återställs i Ljudit-appen från App Store." : "Det gick inte att återställa. Försök igen."); }
+  };
+  const close = () => { Track.ev("paywall_close", { level: level ? level.id : null }); onClose(); };
+  const F = "'Nunito',sans-serif";
+  const planBtn = (p, label) => {
+    const on = plan === p;
+    return (
+      <button onClick={() => setPlan(p)} style={{ flex:1, textAlign:"left", fontFamily:F, borderRadius:20, padding:"14px 16px", cursor:"pointer",
+        border: on ? "3px solid #2D3436" : "3px solid #E6EAEE", background: on ? "#F7F9FA" : "white", transition:"border-color .2s" }}>
+        <div style={{ fontSize:16, fontWeight:900, color:"#2D3436" }}>{label}</div>
+        <div style={{ fontSize:13, fontWeight:700, color:"#636E72", marginTop:2, minHeight:18 }}>{price(p)}</div>
+      </button>
+    );
+  };
+  return (
+    <div style={{ minHeight:"100dvh", display:"flex", flexDirection:"column", fontFamily:F, boxSizing:"border-box",
+      padding:"calc(14px + env(safe-area-inset-top, 0px)) 20px calc(18px + env(safe-area-inset-bottom, 0px))", maxWidth:480, margin:"0 auto" }}>
+      <div style={{ display:"flex", justifyContent:"flex-end" }}>
+        <button onClick={close} aria-label="Stäng" style={{ width:40, height:40, borderRadius:20, border:"none", background:"white", color:"#636E72",
+          fontSize:18, fontWeight:900, cursor:"pointer", boxShadow:"0 4px 12px rgba(45,52,54,0.08)" }}>✕</button>
+      </div>
+      <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", textAlign:"center", gap:10, padding:"6px 0 14px" }}>
+        <MascotImg mood="love" size={96} style={{ animation:"bounceIn 0.6s ease" }} />
+        <div style={{ fontSize:28, fontWeight:900, color:"#2D3436", lineHeight:1.15, textWrap:"balance", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .1s both" }}>Ni kan S! Lås upp resten av bokstäverna</div>
+        <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:8, textAlign:"left", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .25s both" }}>
+          {["Alla bokstäver, en i taget i samma lek", "Framstegen sparas på kontot", "Säg upp när du vill i App Store"].map(t => (
+            <div key={t} style={{ fontSize:15, fontWeight:800, color:"#2D3436", display:"flex", gap:10, alignItems:"center" }}>
+              <span style={{ width:22, height:22, borderRadius:11, background:"#00B894", color:"white", fontSize:13, display:"inline-flex", alignItems:"center", justifyContent:"center", flex:"none" }}>✓</span>{t}</div>
+          ))}
+        </div>
+      </div>
+      <div style={{ animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .4s both" }}>
+        <div style={{ display:"flex", gap:10, marginBottom:12 }}>{planBtn("year", "Årsvis")}{planBtn("month", "Månadsvis")}</div>
+        {msg && <div style={{ fontSize:14, fontWeight:800, color:"#E17055", textAlign:"center", marginBottom:10 }}>{msg}</div>}
+        <button disabled={busy} onClick={askParent} style={{ width:"100%", fontFamily:F, fontWeight:900, fontSize:18, borderRadius:999, border:"none",
+          background:"#2D3436", color:"white", padding:"17px 20px", cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1, boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>
+          {busy ? "Ett ögonblick …" : (trial ? "Prova gratis i " + trial : (test || !prods.length ? "Prova gratis" : "Fortsätt"))}</button>
+        {test && <div style={{ fontSize:12, fontWeight:800, color:"#00B894", textAlign:"center", marginTop:8 }}>Testläge: inga pengar dras</div>}
+        <div style={{ fontSize:11, fontWeight:600, color:"#95A5A6", textAlign:"center", lineHeight:1.45, margin:"10px 4px 0" }}>
+          Prenumerationen förnyas automatiskt och dras från ditt Apple-konto efter provperioden, tills du säger upp den i App Store-inställningarna senast 24 timmar före periodens slut.</div>
+        <div style={{ display:"flex", justifyContent:"center", gap:16, marginTop:8, fontSize:12, fontWeight:800 }}>
+          <button onClick={restore} disabled={busy} style={{ background:"none", border:"none", color:"#636E72", fontWeight:800, fontSize:12, fontFamily:F, cursor:"pointer", padding:4 }}>Återställ köp</button>
+          <a href="https://ljudit.nu/villkor.html" target="_blank" rel="noopener" style={{ color:"#636E72", padding:4 }}>Villkor</a>
+          <a href="https://ljudit.nu/integritet.html" target="_blank" rel="noopener" style={{ color:"#636E72", padding:4 }}>Integritet</a>
+        </div>
+      </div>
+      {gate && (
+        <div onClick={() => setGate(null)} style={{ position:"fixed", inset:0, background:"rgba(45,52,54,0.6)", zIndex:3000, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background:"white", borderRadius:28, padding:"24px 20px 18px", maxWidth:340, width:"100%", textAlign:"center", animation:"obUp .35s cubic-bezier(.2,.8,.2,1) both" }}>
+            <div style={{ fontSize:13, fontWeight:900, color:"#95A5A6", letterSpacing:".06em", textTransform:"uppercase" }}>För vuxna</div>
+            <div style={{ fontSize:24, fontWeight:900, color:"#2D3436", margin:"8px 0 16px" }}>Hur mycket är {gate.a} + {gate.b}?</div>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+              {gate.opts.map(o => <button key={o} onClick={() => answer(o)} style={{ fontFamily:F, fontWeight:900, fontSize:22, borderRadius:18, border:"3px solid #E6EAEE", background:"white", color:"#2D3436", padding:"14px 0", cursor:"pointer" }}>{o}</button>)}
+            </div>
+            <button onClick={() => setGate(null)} style={{ marginTop:12, background:"none", border:"none", color:"#95A5A6", fontWeight:800, fontSize:15, cursor:"pointer", fontFamily:F, padding:8 }}>Avbryt</button>
           </div>
         </div>
       )}
@@ -5032,6 +5136,22 @@ function ShareSheet({ video, onClose }) {
    MITT KONTO – konto, statistik och diplom. Nås från kartans topp.
    ───────────────────────────────────────────── */
 function localDays() { try { return JSON.parse(localStorage.getItem("ljudit_days") || "[]"); } catch(e) { return []; } }
+function ProRow({ row }) {
+  const [pro, setPro] = useState(Pay.isPro());
+  const [note, setNote] = useState("");
+  useEffect(() => Pay.sub(setPro), []);
+  const restore = () => Pay.restore().then(ok => setNote(ok ? "Köpet är återställt." : "Inget köp hittades."), e => setNote(e && e.message === "app-only" ? "Görs i appen från App Store." : "Försök igen."));
+  return (
+    <div style={{ ...row, borderTop:"none", flexWrap:"wrap" }}>
+      <span>Ljudit Pro: {pro ? "aktiv" : "inte aktiv"}</span>
+      {pro && Pay.testMode() && !Pay.hasNative()
+        ? <button onClick={() => Pay.testReset()} style={{ background:"none", border:"none", color:"#E17055", fontWeight:800, cursor:"pointer", fontFamily:"inherit", fontSize:14 }}>Testläge: lås igen</button>
+        : !pro && <button onClick={restore} style={{ background:"none", border:"none", color:"#636E72", fontWeight:800, cursor:"pointer", fontFamily:"inherit", fontSize:14 }}>Återställ köp</button>}
+      {note && <div style={{ width:"100%", fontSize:13, color:"#636E72", paddingBottom:8 }}>{note}</div>}
+    </div>
+  );
+}
+
 function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLogout, onChangeLevel, onHelp }) {
   const [days, setDays] = useState(() => new Set(localDays()));
   const [confirmOut, setConfirmOut] = useState(false);
@@ -5148,6 +5268,7 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
         {/* Inställningar */}
         <div style={h}>Inställningar</div>
         <div style={{ ...card, padding:"2px 14px" }}>
+          <ProRow row={row} />
           <button onClick={onHelp} style={{ ...row, borderTop:"none" }}>Hur fungerar appen? <span style={{ color:"#B2BEC3" }}>›</span></button>
           <a href="https://ljudit.nu/villkor.html" target="_blank" rel="noopener" style={{ ...row, textDecoration:"none" }}>Villkor <span style={{ color:"#B2BEC3" }}>↗</span></a>
           <a href="https://ljudit.nu/integritet.html" target="_blank" rel="noopener" style={{ ...row, textDecoration:"none" }}>Integritetspolicy <span style={{ color:"#B2BEC3" }}>↗</span></a>
@@ -5169,6 +5290,48 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
     </div>
   );
 }
+
+/* ─────────────────────────────────────────────
+   BETALNING – prenumeration via Apples köpsystem (beslut 14 dec 2026).
+   Gratis: bokstaven S. Resten kräver Ljudit Pro (provperiod, sedan års- eller månadspris).
+   I iPhone-appen pratar vi med pluginet LjuditStore (StoreKit). Apple är facit; telefonens minne är bara en kopia.
+   På testadressen och localhost går köpet att prova utan pengar (testläge).
+   ───────────────────────────────────────────── */
+const FREE_FOCUS = "S";
+const isFreeLevel = (l) => !!l && l.focus === FREE_FOCUS;
+const Pay = (() => {
+  const KEY = "ljudit_pro";
+  const PRODUCTS = { year: "nu.ljudit.pro.year", month: "nu.ljudit.pro.month" };
+  const native = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LjuditStore) || null;
+  const testMode = () => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /^\/test(\/|$)/.test(location.pathname);
+  let pro = false; try { pro = localStorage.getItem(KEY) === "1"; } catch(e) {}
+  let subs = [];
+  const set = (v) => { pro = !!v; try { localStorage.setItem(KEY, pro ? "1" : "0"); } catch(e) {} subs.forEach(f => { try { f(pro); } catch(e) {} }); };
+  const api = {
+    PRODUCTS, testMode, hasNative: () => !!native(),
+    isPro: () => pro,
+    sub(f) { subs.push(f); return () => { subs = subs.filter(x => x !== f); }; },
+    // Vid start: fråga Apple vad som faktiskt gäller (provperiod, aktiv, uppsagd och utgången).
+    async refresh() { const n = native(); if (!n) return pro; try { const r = await n.entitlements(); set(!!(r && r.active)); } catch(e) {} return pro; },
+    // [{ id, displayPrice, period: "year"|"month", trial: "7 dagar" | null }]
+    async products() { const n = native(); if (!n) return []; try { const r = await n.getProducts({ ids: [PRODUCTS.year, PRODUCTS.month] }); return (r && r.products) || []; } catch(e) { return []; } },
+    async buy(id) {
+      const n = native();
+      if (n) { const r = await n.purchase({ id }); if (r && r.active) set(true); return !!(r && r.active); }
+      if (testMode()) { set(true); return true; }
+      throw new Error("app-only");
+    },
+    async restore() {
+      const n = native();
+      if (n) { const r = await n.restore(); set(!!(r && r.active)); return pro; }
+      if (testMode()) return pro;
+      throw new Error("app-only");
+    },
+    testReset() { if (testMode()) set(false); },
+  };
+  return api;
+})();
+if (typeof window !== "undefined") { window.LjPay = Pay; Pay.refresh(); }
 
 /* ─────────────────────────────────────────────
    TRACKER – sparar var användaren är och var hen slutar.
@@ -5268,9 +5431,11 @@ function App() {
   const accountLoginRef = useRef(false);
   const needsAccount = () => typeof firebase !== "undefined" && !registeredRef.current && completedRef.current.size >= 1;
 
+  const paywallLevelRef = useRef(null);
   const startLevel = useCallback((level) => {
     const replay = completedRef.current.has(level.id);
     if (!replay && needsAccount()) { setCurrentLevel(level); setScreen("saveAccount"); return; }
+    if (!isFreeLevel(level) && !Pay.isPro()) { paywallLevelRef.current = level; setScreen("paywall"); return; }
     setCurrentLevel(level);
     setScreen("playing");
   }, []);
@@ -5283,6 +5448,7 @@ function App() {
     playSfx("loading", 0.2);
     setTimeout(() => {
       const next = getNextActiveLevel(completedRef.current, minLevelIdRef.current);
+      if (next && !isFreeLevel(next) && !Pay.isPro()) { paywallLevelRef.current = next; setScreen("paywall"); return; }
       if (next) {
         setCurrentLevel(next);
         setScreen("playing");
@@ -5513,6 +5679,20 @@ function App() {
           100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
         }
         @keyframes ljFade { from { opacity:0; } to { opacity:1; } }
+        /* Mjuka övergångar i hela appen: varje ny skärm, varje ny del i spelet och varje nytt kortset glider in.
+           translate och scale används (inte transform), så att de inte krockar med kortens egna tryck-effekter. */
+        @keyframes ljIn { from { opacity:0; translate:0 16px; } to { opacity:1; translate:0 0; } }
+        @keyframes ljCard { 0% { opacity:0; scale:.7; translate:0 18px; } 65% { opacity:1; scale:1.05; translate:0 0; } 100% { opacity:1; scale:1; translate:0 0; } }
+        @media (prefers-reduced-motion: no-preference) {
+          [data-lj-screen] > *:not(style):not([data-lj-topbar]) { animation: ljIn .45s cubic-bezier(.2,.8,.2,1) backwards; }
+          [data-lj-play] > * { animation: ljIn .45s cubic-bezier(.2,.8,.2,1) backwards; }
+          [data-lj-cards] > * { animation: ljCard .5s cubic-bezier(.2,.8,.2,1) backwards; }
+          [data-lj-cards] > *:nth-child(2) { animation-delay: .07s; }
+          [data-lj-cards] > *:nth-child(3) { animation-delay: .14s; }
+          [data-lj-cards] > *:nth-child(4) { animation-delay: .21s; }
+          [data-lj-cards] > *:nth-child(5) { animation-delay: .26s; }
+          [data-lj-cards] > *:nth-child(n+6) { animation-delay: .3s; }
+        }
         @keyframes ljSheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
         @keyframes bounceIn {
           0% { transform: scale(0); }
@@ -5707,7 +5887,7 @@ function App() {
         />
       )}
       {screen === "playing" && (
-        <div style={{ touchAction:"manipulation", overscrollBehavior:"none", overflow:"auto", height:"calc(100dvh - 60px)" }}>
+        <div data-lj-play="1" style={{ touchAction:"manipulation", overscrollBehavior:"none", overflow:"auto", height:"calc(100dvh - 60px)" }}>
           {renderGame()}
         </div>
       )}
@@ -5720,6 +5900,14 @@ function App() {
       )}
 
       <RecDoneSheet onDone={(auto) => { if (auto) setScreen("home"); }} />
+
+      {screen === "paywall" && (
+        <PaywallScreen
+          level={paywallLevelRef.current}
+          onClose={() => { paywallLevelRef.current = null; setScreen("home"); }}
+          onUnlocked={() => { const l = paywallLevelRef.current; paywallLevelRef.current = null; if (l) { setCurrentLevel(l); setScreen("playing"); } else setScreen("home"); }}
+        />
+      )}
 
       {screen === "saveAccount" && (
         <SaveAccountScreen
