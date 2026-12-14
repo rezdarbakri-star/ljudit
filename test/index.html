@@ -3159,11 +3159,17 @@ function RecButton() {
   const [msg, setMsg] = useState("");
   const [ask, setAsk] = useState(false);
   useEffect(() => window.LjRec ? window.LjRec.sub(setSt) : undefined, []);
-  const flash = (t) => { setMsg(t); setTimeout(() => setMsg(""), 3500); };
+  const flash = (t) => { setMsg(t); setTimeout(() => setMsg(""), t.length > 40 ? 8000 : 3500); };
   const go = () => {
     setAsk(false);
     try { localStorage.setItem("ljudit_rec_intro", "1"); } catch(e) {}
-    window.LjRec.start().catch(() => flash("Kameran gick inte att starta."));
+    window.LjRec.start().catch((e) => {
+      const n = (e && e.name) || "", m = (e && e.message) || "";
+      if (n === "NotAllowedError") flash("Kameran är blockerad. Tryck på aA i adressfältet, välj Webbplatsinställningar och tillåt Kamera.");
+      else if (n === "NotReadableError" || n === "AbortError") flash("Kameran används av en annan app eller flik. Stäng den och försök igen.");
+      else if (m === "unsupported") flash("Den här webbläsaren kan inte spela in. Prova Safari.");
+      else flash("Kameran gick inte att starta (" + (n || m || "okänt fel") + ").");
+    });
   };
   const toggle = () => {
     if (!window.LjRec) return;
@@ -3183,7 +3189,7 @@ function RecButton() {
         {st.rec && <span>{mm}</span>}
       </button>
       {msg && <div style={{ position:"absolute", right:0, top:52, background:"#2D3436", color:"white", borderRadius:14, padding:"8px 12px",
-        fontSize:13, fontWeight:700, whiteSpace:"nowrap", boxShadow:"0 8px 20px rgba(0,0,0,0.2)", animation:"obUp .3s ease both" }}>{msg}</div>}
+        fontSize:13, fontWeight:700, whiteSpace: msg.length > 40 ? "normal" : "nowrap", width: msg.length > 40 ? 240 : "auto", lineHeight:1.4, zIndex:50, boxShadow:"0 8px 20px rgba(0,0,0,0.2)", animation:"obUp .3s ease both" }}>{msg}</div>}
       {ask && (
         <div onClick={() => setAsk(false)} style={{ position:"fixed", inset:0, background:"rgba(45,52,54,0.55)", zIndex:1000,
           display:"flex", alignItems:"center", justifyContent:"center", padding:20, fontFamily:"'Nunito',sans-serif" }}>
@@ -5843,8 +5849,14 @@ function App() {
       if (state.rec) return Promise.resolve();
       if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return Promise.reject(new Error("unsupported"));
       logo.src = (window.MASCOT && MASCOT.happy) || "";
-      return navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: true }).then(function (stream) {
+      var md = navigator.mediaDevices;
+      // Försök med kamera + mikrofon, sedan enklare krav, sist bara kameran.
+      return md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: true })
+        .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user" }, audio: true }); })
+        .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: true }); })
+        .then(function (stream) {
         cam = stream;
+        try {
         // iPhone spelar bara upp video automatiskt om muted/autoplay/playsinline finns som attribut.
         var mk = function () { var e = document.createElement("video"); e.muted = true; e.defaultMuted = true; e.playsInline = true; e.autoplay = true;
           e.setAttribute("muted", ""); e.setAttribute("playsinline", ""); e.setAttribute("autoplay", ""); e.srcObject = stream;
@@ -5872,6 +5884,12 @@ function App() {
         mr.onstop = function () { save(new Blob(chunks, { type: mr.mimeType || "video/mp4" })); };
         mr.start(1000); t0 = Date.now(); state = { rec: true, sec: 0 }; emit();
         clock = setInterval(function () { state = { rec: true, sec: Math.floor((Date.now() - t0) / 1000) }; emit(); if (state.sec >= 180) stop(); }, 500);
+        } catch (err) { // städa så att kameran inte blir låst till nästa försök
+          clearInterval(timer); clearInterval(clock); window.__ljRecDest = null;
+          document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
+          stream.getTracks().forEach(function (t) { t.stop(); }); cam = null; state = { rec: false, sec: 0 }; emit();
+          throw err;
+        }
       });
     }
     function stop() {
