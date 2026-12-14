@@ -3296,7 +3296,7 @@ function PaywallScreen({ level, onClose, onUnlocked }) {
       </div>
       <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", textAlign:"center", gap:10, padding:"6px 0 14px" }}>
         <MascotImg mood="love" size={96} style={{ animation:"bounceIn 0.6s ease" }} />
-        <div style={{ fontSize:28, fontWeight:900, color:"#2D3436", lineHeight:1.15, textWrap:"balance", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .1s both" }}>Ni kan S! Lås upp resten av bokstäverna</div>
+        <div style={{ fontSize:28, fontWeight:900, color:"#2D3436", lineHeight:1.15, textWrap:"balance", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .1s both" }}>Ni är igång! Lås upp alla bokstäver</div>
         <div style={{ display:"flex", flexDirection:"column", gap:8, marginTop:8, textAlign:"left", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .25s both" }}>
           {["Alla bokstäver, en i taget i samma lek", "Framstegen sparas på kontot", "Säg upp när du vill i App Store"].map(t => (
             <div key={t} style={{ fontSize:15, fontWeight:800, color:"#2D3436", display:"flex", gap:10, alignItems:"center" }}>
@@ -5299,12 +5299,14 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
 
 /* ─────────────────────────────────────────────
    BETALNING – prenumeration via Apples köpsystem (beslut 14 dec 2026).
-   Gratis: bokstaven S. Resten kräver Ljudit Pro (provperiod, sedan års- eller månadspris).
+   Gratis: de två första spelen. Resten kräver Ljudit Pro (provperiod, sedan års- eller månadspris).
    I iPhone-appen pratar vi med pluginet LjuditStore (StoreKit). Apple är facit; telefonens minne är bara en kopia.
    På testadressen och localhost går köpet att prova utan pengar (testläge).
    ───────────────────────────────────────────── */
-const FREE_FOCUS = "S";
-const isFreeLevel = (l) => !!l && l.focus === FREE_FOCUS;
+// Gratis: de två första spelen (Lär dig S och S bland 3). Kontot kommer efter det första, betalväggen efter det andra,
+// direkt efter belöningen "Bra jobbat!" (ägarens beslut 14 dec 2026).
+const FREE_LEVEL_IDS = new Set([4, 5]);
+const isFreeLevel = (l) => !!l && FREE_LEVEL_IDS.has(l.id);
 const Pay = (() => {
   const KEY = "ljudit_pro";
   const PRODUCTS = { year: "nu.ljudit.pro.year", month: "nu.ljudit.pro.month" };
@@ -6062,7 +6064,7 @@ function App() {
       if (!items.length) return null;
       var bx = Infinity, by = Infinity, ex = -Infinity, ey = -Infinity;
       items.forEach(function (it) { bx = Math.min(bx, it.x); by = Math.min(by, it.y); ex = Math.max(ex, it.x + it.w); ey = Math.max(ey, it.y + it.h); });
-      var R = { x: 140, y: H - 860, w: W - 280, h: 720 }, sc = Math.min(R.w / (ex - bx), R.h / (ey - by), 5);
+      var R = { x: 140, y: H - 860, w: W - 280, h: 720 }, sc = Math.min(R.w / (ex - bx), R.h / (ey - by), 3.2); // tak: få knappar (introt) blir annars jättestora
       var ox = R.x + (R.w - (ex - bx) * sc) / 2 - bx * sc, oy = R.y + (R.h - (ey - by) * sc) / 2 - by * sc;
       var f = function (x, y) { return [ox + x * sc, oy + y * sc]; }; f.sc = sc; return f;
     }
@@ -6166,8 +6168,8 @@ function App() {
       // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
       "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not(style){transform:scale(.7);transform-origin:50% 100%;transition:transform .35s ease}" +
       // Korten samlas längst ner, precis ovanför Lyssna, där tummen når och ansiktet inte är.
-      "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div{justify-content:flex-end!important;padding-bottom:12px!important}" +
-      "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div>div{flex-grow:0!important}" +
+      "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div:has([data-lj-cards]){justify-content:flex-end!important;padding-bottom:12px!important}" +
+      "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div:has([data-lj-cards])>div{flex-grow:0!important}" +
       "html.lj-rec [data-lj-bubblerow]{display:none!important}" +
       // Firandet: kameran syns igenom, som överallt annars under inspelning.
       "html.lj-rec [data-lj-celeb]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:scale(.5);transform-origin:50% 90%}" +
