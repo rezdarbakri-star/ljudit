@@ -5780,7 +5780,9 @@ function App() {
               fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:18, cursor:"pointer", flex:"none",
               boxShadow:"0 6px 16px rgba(45,52,54,0.12)" }}>←</button>
             <div style={{ flex:1, minWidth:0, display:"flex", justifyContent:"center" }}>
-              <span style={{ fontWeight:800, fontSize:12, letterSpacing:"0.1em", textTransform:"uppercase", color:"white",
+              <span data-lj-mark="1" style={{ alignItems:"center", gap:4, color:"#fff", fontWeight:800, fontSize:14, opacity:.9, textShadow:"0 1px 4px rgba(0,0,0,.35)" }}>
+                {MASCOT && MASCOT.happy && <img src={MASCOT.happy} alt="" style={{ width:21, height:21 }} />}ljudit.nu</span>
+              <span data-lj-title="1" style={{ fontWeight:800, fontSize:12, letterSpacing:"0.1em", textTransform:"uppercase", color:"white",
                 background: currentLevel.color || "#4ECDC4", padding:"6px 14px", borderRadius:999, whiteSpace:"nowrap",
                 overflow:"hidden", textOverflow:"ellipsis", maxWidth:"100%", animation:"obUp .45s cubic-bezier(.2,.8,.2,1) both" }}>
                 {currentLevel.focus ? "Bokstaven " + currentLevel.focus : currentLevel.name}</span>
@@ -6085,14 +6087,10 @@ function App() {
       it.runs.forEach(function (r) { var q = map(r.x, r.top + r.h / 2); g.fillStyle = r.col; g.font = r.font.replace(/[\d.]+px/, (r.fs * sc) + "px") + " Nunito, system-ui, sans-serif"; g.fillText(r.s, q[0], q[1]); });
       g.restore();
     }
-    // Var spelets val hamnar i videon: nedre delen, uppförstorade.
+    // Videon är en kopia av skärmen: samma format, och spelets val på exakt samma plats som man ser dem.
     function layout() {
-      if (!items.length) return null;
-      var bx = Infinity, by = Infinity, ex = -Infinity, ey = -Infinity;
-      items.forEach(function (it) { bx = Math.min(bx, it.x); by = Math.min(by, it.y); ex = Math.max(ex, it.x + it.w); ey = Math.max(ey, it.y + it.h); });
-      var R = { x: 140, y: H - 860, w: W - 280, h: 720 }, sc = Math.min(R.w / (ex - bx), R.h / (ey - by), 3.2); // tak: få knappar (introt) blir annars jättestora
-      var ox = R.x + (R.w - (ex - bx) * sc) / 2 - bx * sc, oy = R.y + (R.h - (ey - by) * sc) / 2 - by * sc;
-      var f = function (x, y) { return [ox + x * sc, oy + y * sc]; }; f.sc = sc; return f;
+      var sc = W / innerWidth, oy = (H - innerHeight * sc) / 2;
+      var f = function (x, y) { return [x * sc, oy + y * sc]; }; f.sc = sc; return f;
     }
     // Firandet ritas över hela bilden, på samma plats som på skärmen.
     function drawCeleb(g, celeb, conf) {
@@ -6122,8 +6120,9 @@ function App() {
         var s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
         g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); g.restore();
       }
-      var gt = g.createLinearGradient(0, 0, 0, 300); gt.addColorStop(0, "rgba(0,0,0,0.18)"); gt.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gt; g.fillRect(0, 0, W, 360);
-      var gb = g.createLinearGradient(0, H - 700, 0, H); gb.addColorStop(0, "rgba(0,0,0,0)"); gb.addColorStop(1, "rgba(0,0,0,0.25)"); g.fillStyle = gb; g.fillRect(0, H - 700, W, 700);
+      // Samma mörka toning överst som skärmens topprad har.
+      var tbe = document.querySelector("[data-lj-topbar]"), gh = tbe ? tbe.getBoundingClientRect().bottom * (W / innerWidth) : 200;
+      var gt = g.createLinearGradient(0, 0, 0, gh); gt.addColorStop(0, "rgba(0,0,0,0.28)"); gt.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gt; g.fillRect(0, 0, W, gh);
 
       // Spelets val, i nedre delen av bilden
       var now = performance.now();
@@ -6153,12 +6152,13 @@ function App() {
         });
 
       }
-      // Märket: ikonen och adressen tillsammans, nere till vänster.
-      g.save(); g.globalAlpha = 0.85; g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 10;
-      g.textBaseline = "middle"; g.textAlign = "start"; g.fillStyle = "#fff"; g.font = "800 34px Nunito, system-ui, sans-serif";
-      var lw = 56, ly = H - 120;
-      if (logo.complete && logo.naturalWidth) g.drawImage(logo, 48, ly - lw / 2, lw, lw);
-      g.fillText("ljudit.nu", 48 + lw + 10, ly); g.restore();
+      // Märket: ikonen och adressen, överst i mitten där spelets namnskylt sitter (knapparna i toppen är inte med i videon).
+      g.save(); g.globalAlpha = 0.9; g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 10;
+      g.textBaseline = "middle"; g.textAlign = "start"; g.fillStyle = "#fff"; g.font = "800 40px Nunito, system-ui, sans-serif";
+      var tb = document.querySelector("[data-lj-topbar]"), tr = tb && tb.getBoundingClientRect(), M = layout();
+      var lw = 60, tw = g.measureText("ljudit.nu").width, ly = tr ? M(0, tr.top + tr.height / 2)[1] : 120, lx = (W - (lw + 12 + tw)) / 2;
+      if (logo.complete && logo.naturalWidth) g.drawImage(logo, lx, ly - lw / 2, lw, lw);
+      g.fillText("ljudit.nu", lx + lw + 12, ly); g.restore();
     }
     // Slutbilden: kameran tonas ner och maskoten, "Bra jobbat!" och ljudit.nu tonas in. Videon slutar lugnt i stället för mitt i ett byte.
     function drawEnd(g, now) {
@@ -6201,7 +6201,10 @@ function App() {
       "html.lj-rec [data-lj-celeb]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:scale(.5);transform-origin:50% 90%}" +
       "html.lj-rec [data-lj-celebmsg]{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.5)}" +
       "html.lj-rec body:has([data-lj-celeb]) [data-lj-screen=playing]>*:not([data-lj-topbar]):not(style){opacity:0;transition:opacity .2s}" +
-      "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}";
+      "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}" +
+      // Det som syns i spegeln är det som hamnar i videon: namnskylten byts mot märket ljudit.nu, precis som i videon.
+      "[data-lj-mark]{display:none!important}html.lj-rec [data-lj-topbar] [data-lj-mark]{display:inline-flex!important}" +
+      "html.lj-rec [data-lj-topbar] [data-lj-title]{display:none}";
     document.head.appendChild(css);
 
     function save(blob) {
@@ -6264,6 +6267,7 @@ function App() {
         mic = micStream;
         try {
         var v = hidden;
+        H = Math.min(2400, Math.max(1440, Math.round(W * innerHeight / innerWidth / 2) * 2)); // samma format som skärmen
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
         var out = cv.captureStream(30);
