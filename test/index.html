@@ -3362,7 +3362,7 @@ function RecDoneSheet({ onDone }) {
   if (st.ending || st.ready) autoRef.current = st.ready ? st.ready.auto : !!st.auto;
   const blob = st.ready && st.ready.blob;
   useEffect(() => { if (!blob) return; const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
-  if (!st.ending && !blob) return null;
+  if (!st.ending && !blob && !st.failed) return null;
   const close = () => { const a = autoRef.current; setMsg(""); setSure(false); window.LjRec.clear(); onDone(a); };
   const doSave = () => window.LjRec.save(blob).then(() => { setMsg("Videon är sparad."); setTimeout(close, 1200); }, () => setMsg("Det gick inte att spara. Prova Dela och välj Spara video."));
   const doShare = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") setMsg("Det gick inte att dela här."); });
@@ -3374,12 +3374,18 @@ function RecDoneSheet({ onDone }) {
       fontFamily:"'Nunito',sans-serif", animation:"ljFade .25s ease both" }}>
       <div style={{ background:"white", borderRadius:"28px 28px 0 0", width:"100%", maxWidth:440, padding:"20px 20px calc(20px + env(safe-area-inset-bottom, 0px))",
         boxSizing:"border-box", textAlign:"center", animation:"ljSheetUp .4s cubic-bezier(.2,.8,.2,1) both" }}>
-        <div style={{ height:"min(46dvh, 420px)", aspectRatio:"9 / 16", margin:"0 auto 16px", borderRadius:20, overflow:"hidden", background:"#2D3436",
+        <div style={{ height:"min(46dvh, 420px)", aspectRatio: innerWidth + " / " + innerHeight, margin:"0 auto 16px", borderRadius:20, overflow:"hidden", background:"#2D3436",
           display:"flex", alignItems:"center", justifyContent:"center", maxWidth:"100%" }}>
           {url ? <video src={url} autoPlay muted loop playsInline style={{ width:"100%", height:"100%", objectFit:"cover" }} />
                : <MascotImg mood="happy" size={80} style={{ animation:"bounceIn 0.6s ease" }} />}
         </div>
-        <div style={{ fontSize:22, fontWeight:900, color:"#2D3436", marginBottom:14 }}>{blob ? "Din video är klar" : "Videon blir klar …"}</div>
+        <div style={{ fontSize:22, fontWeight:900, color:"#2D3436", marginBottom:14 }}>{blob ? "Din video är klar" : st.failed ? "Videon gick inte att spara" : "Videon blir klar …"}</div>
+        {st.failed && !blob && (
+          <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+            <div style={{ fontSize:15, fontWeight:700, color:"#636E72", lineHeight:1.45 }}>Telefonen lämnade ingen film den här gången. Prova att spela in igen.</div>
+            <button onClick={close} style={btn("#2D3436", "white")}>OK</button>
+          </div>
+        )}
         {msg && <div style={{ fontSize:15, fontWeight:800, color:"#00B894", marginBottom:12 }}>{msg}</div>}
         {blob && !sure && (
           <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
@@ -6261,8 +6267,16 @@ function App() {
       logo.src = (window.MASCOT && MASCOT.happy) || "";
       var md = navigator.mediaDevices;
       pending = live().then(function () {
-        // Mikrofonen öppnas först nu, när man trycker på spela in.
-        return md.getUserMedia({ audio: true }).catch(function () { return null; });
+        // Mikrofonen öppnas först nu, när man trycker på spela in. Kamera och mikrofon begärs tillsammans i en ström,
+        // eftersom iPhone kan stänga av kameran om mikrofonen begärs för sig. Den nya strömmen tar över spegeln.
+        var V = { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } };
+        return md.getUserMedia({ video: V, audio: true }).then(function (both) {
+          var old = cam; cam = both;
+          if (hidden) { hidden.srcObject = both; hidden.play().catch(function () {}); }
+          if (preview) { preview.srcObject = both; preview.play().catch(function () {}); }
+          if (old && old !== both) old.getTracks().forEach(function (t) { t.stop(); });
+          return new MediaStream(both.getAudioTracks());
+        }).catch(function () { return md.getUserMedia({ audio: true }).catch(function () { return null; }); });
       }).then(function (micStream) {
         mic = micStream;
         try {
@@ -6297,7 +6311,8 @@ function App() {
         mr = new MediaRecorder(out, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {}); chunks = [];
         mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
         var thisMr = mr;
-        mr.onstop = function () { if (thisMr.__skip || !chunks.length) return; ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto }; set({ rec: false, sec: 0, ending: false, ready: ready }); };
+        mr.onerror = function () { if (!thisMr.__skip) set({ rec: false, sec: 0, ending: false, failed: true }); };
+        mr.onstop = function () { if (thisMr.__skip) return; if (!chunks.length) { set({ rec: false, sec: 0, ending: false, failed: true }); return; } ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto }; set({ rec: false, sec: 0, ending: false, ready: ready }); };
         document.documentElement.classList.add("lj-recording");
         mr.start(1000); t0 = Date.now(); set({ rec: true, sec: 0, ready: null, ending: false });
         clock = setInterval(function () { set({ sec: Math.floor((Date.now() - t0) / 1000) }); if (state.sec >= 180) finish(""); }, 500);
@@ -6342,6 +6357,7 @@ function App() {
       document.documentElement.classList.remove("lj-recording");
       if (closeAfter) { document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } }
       set({ rec: false, sec: 0, ending: true, auto: !!auto });
+      setTimeout(function () { if (state.ending && !ready) set({ ending: false, failed: true }); }, 8000); // vakt: menyn får aldrig fastna
       setTimeout(function () {
         if (mr && mr.state !== "inactive") mr.stop();
         setTimeout(function () { endAudio(); clearInterval(timer); endAt = 0; if (closeAfter) close(); }, 300);
@@ -6354,7 +6370,7 @@ function App() {
       return Promise.reject(new Error("noshare"));
     }
     function canShare(blob) { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([blob], "ljudit.mp4", { type: blob.type })] })); } catch (e) { return false; } }
-    function clear() { ready = null; set({ rec: false, sec: 0, ready: null, ending: false, auto: false }); }
+    function clear() { ready = null; set({ rec: false, sec: 0, ready: null, ending: false, failed: false, auto: false }); }
     return { live: live, close: close, start: start, stop: stop, finish: finish, save: save, share: share, canShare: canShare, clear: clear, recording: function () { return state.rec && !endAt; }, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
   })();
   </script>
