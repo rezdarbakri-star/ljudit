@@ -167,7 +167,7 @@ function recPlay(dataUrl, volume) {
     const ctx = getAudioContext(), dest = window.__ljRecDest;
     if (ctx.state !== "running") ctx.resume().catch(() => {});
     const go = (buf) => { if (!window.__ljRecDest) return; const src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = buf; g.gain.value = volume == null ? 1 : volume; src.connect(g); g.connect(ctx.destination); g.connect(dest); src.start(0); };
+      src.buffer = buf; g.gain.value = volume == null ? 1 : volume; src.connect(g); g.connect(ctx.destination); g.connect(dest); src.start(0); if (window.__ljDuck) window.__ljDuck(buf.duration); };
     if (_recBufs[dataUrl]) { go(_recBufs[dataUrl]); return true; }
     const b64 = dataUrl.split(",")[1], bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -811,6 +811,7 @@ async function playSound(key, type = "letters") {
     gainNode.connect(ctx.destination);
     if (window.__ljRecDest) gainNode.connect(window.__ljRecDest);
     source.start(0);
+    if (window.__ljRecDest && window.__ljDuck) window.__ljDuck(audioBuffer.duration);
   } catch (err) {
     console.warn("playSound error:", key, err.message);
   }
@@ -6223,7 +6224,19 @@ function App() {
           var ctx = window.__ljGetCtx ? window.__ljGetCtx() : new (window.AudioContext || window.webkitAudioContext)();
           if (ctx.state !== "running") ctx.resume().catch(function () {});
           var dest = ctx.createMediaStreamDestination();
-          if (stream.getAudioTracks().length) { micSrc = ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())); micSrc.connect(dest); }
+          if (stream.getAudioTracks().length) {
+            micSrc = ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+            // Appens ljud läggs in direkt i videon. Mikrofonen hör samma ljud ur högtalaren en stund senare,
+            // vilket gav dubbla ljud. Därför sänks mikrofonen medan appens ljud spelar, och lite efter (rummets eko).
+            var micGain = ctx.createGain(); micGain.gain.value = 1; micSrc.connect(micGain); micGain.connect(dest);
+            var duckUntil = 0;
+            window.__ljDuck = function (dur) {
+              var t = ctx.currentTime, end = t + (dur || 0.5) + 0.3, gg = micGain.gain;
+              if (end <= duckUntil) return; duckUntil = end;
+              gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); gg.linearRampToValueAtTime(0.06, t + 0.03);
+              gg.setValueAtTime(0.06, end); gg.linearRampToValueAtTime(1, end + 0.15);
+            };
+          }
           window.__ljRecDest = dest;
           dest.stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
         } catch (e) { window.__ljRecDest = null; stream.getAudioTracks().forEach(function (t) { out.addTrack(t); }); }
@@ -6253,7 +6266,7 @@ function App() {
       var keep = Date.now() - t0 >= 1000;
       if (mr && !keep) mr.__skip = true;
       clearInterval(clock); if (mr && mr.state !== "inactive") mr.stop();
-      setTimeout(function () { window.__ljRecDest = null; if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; } endSession(); }, 300);
+      setTimeout(function () { window.__ljRecDest = null; window.__ljDuck = null; if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; } endSession(); }, 300);
       document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
       setTimeout(function () { clearInterval(timer); if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }, 300);
       state = { rec: false, sec: 0 }; emit();
@@ -6271,7 +6284,7 @@ function App() {
       state = { rec: false, sec: 0, ending: true, auto: !!auto }; emit();
       setTimeout(function () {
         if (mr && mr.state !== "inactive") mr.stop();
-        setTimeout(function () { window.__ljRecDest = null; if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; } endSession(); }, 300);
+        setTimeout(function () { window.__ljRecDest = null; window.__ljDuck = null; if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; } endSession(); }, 300);
         setTimeout(function () { clearInterval(timer); endAt = 0; if (hidden) { hidden.remove(); hidden = null; } if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }, 300);
       }, 1400);
       return true;
