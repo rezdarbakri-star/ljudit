@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261214123627">
+<meta name="lj-build" content="20261214123828">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1356,9 +1356,9 @@ function useHelpOnce(id, step) {
   return show && step === 0;
 }
 // Ljudet kommer av sig självt när korten visas, och en gång till om ingen har svarat efter en stund. Ingen Lyssna-knapp.
-function useAutoSound(key, roundKey, done, type = "letters") {
+function useAutoSound(key, roundKey, done, type = "letters", silent = false) {
   useEffect(() => {
-    if (!key || done) return;
+    if (!key || done || silent) return; // silent: ljudet hördes nyss (introt), spela det inte igen
     const a = setTimeout(() => playSound(key, type), 750), b = setTimeout(() => playSound(key, type), 7750);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, [key, roundKey, done]);
@@ -1585,7 +1585,8 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
   const playHelp = useHelpOnce("intro", round);
   // Bokstaven presenteras: ljudet spelas av sig självt när kortet kommer fram.
   useEffect(() => { if (phase !== "meet") return; const t = setTimeout(() => playSound(focus), 900); return () => clearTimeout(t); }, [phase, focus]);
-  useAutoSound(phase === "play" ? focus : null, introRound.key, !!(feedback && feedback.correct));
+  // Första omgången efter introt: ljudet har just spelats, så det spelas inte igen när man trycker Spela.
+  useAutoSound(phase === "play" ? focus : null, introRound.key, !!(feedback && feedback.correct), "letters", round === 0);
   const grad = (t) => <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>{t}</span>;
 
   // ── TUTORIAL: MEET ── bokstaven och ljudet, sedan Spela. Samma ram som spelet, så kortet står kvar på sin plats.
