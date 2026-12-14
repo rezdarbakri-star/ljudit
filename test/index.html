@@ -163,6 +163,7 @@ function recTap(audioEl) {
   try {
     if (!window.__ljRecDest) return;
     const ctx = getAudioContext();
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
     const node = ctx.createMediaElementSource(audioEl);
     node.connect(ctx.destination); node.connect(window.__ljRecDest);
   } catch (e) {}
@@ -782,7 +783,7 @@ async function playSound(key, type = "letters") {
   if (!dataUrl) return;
   try {
     const ctx = getAudioContext();
-    if (ctx.state === "suspended") await ctx.resume();
+    if (ctx.state !== "running") { try { await ctx.resume(); } catch(e) {} }
 
     const cacheKey = type + ":" + key;
     let audioBuffer = _decodedBuffers[cacheKey];
@@ -3166,6 +3167,7 @@ function RecButton() {
   const go = () => {
     setAsk(false);
     try { localStorage.setItem("ljudit_rec_intro", "1"); } catch(e) {}
+    try { const c = window.__ljGetCtx && window.__ljGetCtx(); if (c && c.state !== "running") c.resume(); } catch(e) {}
     window.LjRec.start().catch((e) => {
       const n = (e && e.name) || "", m = (e && e.message) || "";
       if (n === "NotAllowedError") flash("Kameran är blockerad. Tryck på aA i adressfältet, välj Webbplatsinställningar och tillåt Kamera.");
@@ -5865,7 +5867,9 @@ function App() {
       logo.src = (window.MASCOT && MASCOT.happy) || "";
       var md = navigator.mediaDevices;
       // Försök med kamera + mikrofon, sedan enklare krav, sist bara kameran.
-      return md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: true })
+      // Ekosläckningen av: annars filtrerar iPhone bort appens egna ljud ur mikrofonen.
+      var mic = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      return md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: mic })
         .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user" }, audio: true }); })
         .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: true }); })
         .then(function (stream) {
@@ -5885,8 +5889,9 @@ function App() {
         // Ljudet: mikrofonen och appens egna ljud blandas i samma spår.
         try {
           var ctx = window.__ljGetCtx ? window.__ljGetCtx() : new (window.AudioContext || window.webkitAudioContext)();
-          if (ctx.state === "suspended") ctx.resume();
+          if (ctx.state !== "running") ctx.resume().catch(function () {});
           var dest = ctx.createMediaStreamDestination();
+          ctx.onstatechange = function () { if (state.rec && ctx.state !== "running") ctx.resume().catch(function () {}); };
           if (stream.getAudioTracks().length) ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(dest);
           window.__ljRecDest = dest;
           dest.stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
