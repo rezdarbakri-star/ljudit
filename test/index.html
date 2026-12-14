@@ -3188,7 +3188,7 @@ function RecButton() {
   const toggle = () => {
     if (!window.LjRec) return;
     if (window.LjRec.busy && window.LjRec.busy() && !st.rec) return; // kameran håller på att starta
-    if (st.rec) { flash(window.LjRec.stop() ? "Videon är sparad." : "För kort, ingen video sparades."); return; }
+    if (st.rec) { if (!window.LjRec.finish("")) flash("För kort, ingen video sparades."); return; }
     let seen = false; try { seen = !!localStorage.getItem("ljudit_rec_intro"); } catch(e) {}
     if (seen) go(); else setAsk(true);
   };
@@ -3221,6 +3221,55 @@ function RecButton() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/* Efter inspelningen: förhandsvisning och Spara / Dela. Stängs till startsidan när nivån tog slut. */
+function RecDoneSheet({ onDone }) {
+  const [st, setSt] = useState({});
+  const [url, setUrl] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [sure, setSure] = useState(false);
+  const autoRef = useRef(false);
+  useEffect(() => window.LjRec ? window.LjRec.sub(setSt) : undefined, []);
+  if (st.ending || st.ready) autoRef.current = st.ready ? st.ready.auto : !!st.auto;
+  const blob = st.ready && st.ready.blob;
+  useEffect(() => { if (!blob) return; const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
+  if (!st.ending && !blob) return null;
+  const close = () => { const a = autoRef.current; setMsg(""); setSure(false); window.LjRec.clear(); onDone(a); };
+  const doSave = () => window.LjRec.save(blob).then(() => { setMsg("Videon är sparad."); setTimeout(close, 1200); }, () => setMsg("Det gick inte att spara. Prova Dela och välj Spara video."));
+  const doShare = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") setMsg("Det gick inte att dela här."); });
+  const share = blob && window.LjRec.canShare(blob);
+  const btn = (bg, fg) => ({ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+    background:bg, color:fg, padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.12)" });
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(45,52,54,0.6)", zIndex:2000, display:"flex", alignItems:"flex-end", justifyContent:"center",
+      fontFamily:"'Nunito',sans-serif", animation:"ljFade .25s ease both" }}>
+      <div style={{ background:"white", borderRadius:"28px 28px 0 0", width:"100%", maxWidth:440, padding:"20px 20px calc(20px + env(safe-area-inset-bottom, 0px))",
+        boxSizing:"border-box", textAlign:"center", animation:"ljSheetUp .4s cubic-bezier(.2,.8,.2,1) both" }}>
+        <div style={{ height:"min(46dvh, 420px)", aspectRatio:"9 / 16", margin:"0 auto 16px", borderRadius:20, overflow:"hidden", background:"#2D3436",
+          display:"flex", alignItems:"center", justifyContent:"center", maxWidth:"100%" }}>
+          {url ? <video src={url} autoPlay muted loop playsInline style={{ width:"100%", height:"100%", objectFit:"cover" }} />
+               : <MascotImg mood="happy" size={80} style={{ animation:"bounceIn 0.6s ease" }} />}
+        </div>
+        <div style={{ fontSize:22, fontWeight:900, color:"#2D3436", marginBottom:14 }}>{blob ? "Din video är klar" : "Videon blir klar …"}</div>
+        {msg && <div style={{ fontSize:15, fontWeight:800, color:"#00B894", marginBottom:12 }}>{msg}</div>}
+        {blob && !sure && (
+          <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+            <button onClick={doSave} style={btn("#2D3436", "white")}>Spara i Bilder</button>
+            {share && <button onClick={doShare} style={btn("white", "#2D3436")}>Dela</button>}
+            <button onClick={() => setSure(true)} style={{ background:"none", border:"none", color:"#95A5A6", fontWeight:800, fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:8 }}>Släng videon</button>
+          </div>
+        )}
+        {blob && sure && (
+          <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+            <div style={{ fontSize:15, fontWeight:700, color:"#636E72" }}>Videon försvinner för gott.</div>
+            <button onClick={close} style={btn("#E17055", "white")}>Ja, släng den</button>
+            <button onClick={() => setSure(false)} style={btn("white", "#2D3436")}>Behåll</button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -5364,6 +5413,11 @@ function App() {
     }
   }, [screen, currentLevel?.id]);
 
+  // Inspelningen följer bara en nivå: lämnar man spelet (klar eller tillbaka) avslutas den med slutbild och menyn.
+  useEffect(() => {
+    if (screen !== "playing" && window.LjRec && window.LjRec.recording && window.LjRec.recording()) window.LjRec.finish(screen === "complete" ? "Bra jobbat!" : "", true);
+  }, [screen]);
+
   const handleComplete = () => {
     if (levelStartRef.current) {
       const ls = levelStartRef.current; levelStartRef.current = null;
@@ -5458,6 +5512,8 @@ function App() {
           0% { transform: translateY(0) rotate(0deg); opacity: 1; }
           100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
         }
+        @keyframes ljFade { from { opacity:0; } to { opacity:1; } }
+        @keyframes ljSheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
         @keyframes bounceIn {
           0% { transform: scale(0); }
           50% { transform: scale(1.2); }
@@ -5663,6 +5719,8 @@ function App() {
         />
       )}
 
+      <RecDoneSheet onDone={(auto) => { if (auto) setScreen("home"); }} />
+
       {screen === "saveAccount" && (
         <SaveAccountScreen
           startLogin={accountLoginRef.current}
@@ -5742,7 +5800,7 @@ function App() {
   window.LjRec = (function () {
     var subs = [], state = { rec: false, sec: 0 };
     function emit() { subs.forEach(function (f) { try { f(state); } catch (e) {} }); }
-    var W = 1080, H = 1920, micSrc = null, pending = null, cancel = false, bubble = null, preview = null, hidden = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0;
+    var W = 1080, H = 1920, micSrc = null, pending = null, cancel = false, bubble = null, preview = null, hidden = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0, endAt = 0, endTitle = "", ready = null;
     var logo = new Image();
     function hexOrRgb(str) { var m = /(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i.exec(str || ""); return m ? m[1] : null; }
     function visible(c) { return c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c); }
@@ -5839,6 +5897,7 @@ function App() {
 
       // Spelets val, i nedre delen av bilden
       var now = performance.now();
+      if (endAt) { drawEnd(g, now); return; }
       if (now - lastScan > 150) { scan(); lastScan = now; }
       if (false && bubble) { // instruktionen visas inte i videon
         var bs = Math.min((W - 140) / bubble.w, 2.6), bxx = (W - bubble.w * bs) / 2, byy = 1000 - bubble.h * bs;
@@ -5871,8 +5930,20 @@ function App() {
       if (logo.complete && logo.naturalWidth) g.drawImage(logo, 48, ly - lw / 2, lw, lw);
       g.fillText("ljudit.nu", 48 + lw + 10, ly); g.restore();
     }
+    // Slutbilden: kameran tonas ner och maskoten, "Bra jobbat!" och ljudit.nu tonas in. Videon slutar lugnt i stället för mitt i ett byte.
+    function drawEnd(g, now) {
+      var a = Math.min(1, (now - endAt) / 500), e = 1 - Math.pow(1 - a, 3);
+      g.fillStyle = "rgba(45,52,54," + (0.62 * e) + ")"; g.fillRect(0, 0, W, H);
+      g.save(); g.globalAlpha = e; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
+      g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 20;
+      var ms = 300 * (0.85 + 0.15 * e), my = H / 2 - 260;
+      if (logo.complete && logo.naturalWidth) g.drawImage(logo, (W - ms) / 2, my - ms / 2, ms, ms);
+      g.font = "900 104px Nunito, system-ui, sans-serif"; if (endTitle) g.fillText(endTitle, W / 2, H / 2 + 20);
+      g.font = "800 46px Nunito, system-ui, sans-serif"; g.globalAlpha = e * 0.85; g.fillText("ljudit.nu", W / 2, H / 2 + 130);
+      g.restore();
+    }
     function onTap(e) {
-      if (!state.rec) return;
+      if (!state.rec || endAt) return;
       try { var c = window.__ljGetCtx && window.__ljGetCtx(); if (c && c.state !== "running") c.resume(); } catch (er) {}
       var el = e.target && e.target.closest ? e.target : null, hit = null;
       items.forEach(function (it) { if (el && (it.el === el || it.el.contains(el))) hit = it.el; });
@@ -5880,7 +5951,7 @@ function App() {
       taps.push({ x: e.clientX, y: e.clientY, t: performance.now(), el: hit, p: m ? m(e.clientX, e.clientY) : null });
     }
     document.addEventListener("pointerdown", onTap, true);
-    document.addEventListener("visibilitychange", function () { if (document.hidden && state.rec) stop(); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden && state.rec) finish(""); });
     // iPhone: knappar ska svara på första trycket, utan väntan på dubbeltryck-zoom.
     var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}"; document.head.appendChild(tcss);
     var css = document.createElement("style");
@@ -5908,10 +5979,10 @@ function App() {
       var name = "ljudit-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + (/mp4/.test(blob.type) ? ".mp4" : ".webm");
       var Media = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Media;
       if (Media && Media.saveVideo) { // iOS-appen: rakt in i Bilder
-        var fr = new FileReader(); fr.onload = function () { Media.saveVideo({ path: fr.result }).catch(function () {}); }; fr.readAsDataURL(blob); return;
+        return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { Media.saveVideo({ path: fr.result }).then(res, rej); }; fr.onerror = rej; fr.readAsDataURL(blob); });
       }
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
-      document.body.appendChild(a); a.click(); a.remove();
+      document.body.appendChild(a); a.click(); a.remove(); return Promise.resolve();
     }
     function start() {
       if (state.rec) return Promise.resolve();
@@ -5957,9 +6028,9 @@ function App() {
         mr = new MediaRecorder(out, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {}); chunks = [];
         mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
         var thisMr = mr;
-        mr.onstop = function () { if (thisMr.__skip || !chunks.length) return; save(new Blob(chunks, { type: thisMr.mimeType || "video/mp4" })); };
+        mr.onstop = function () { if (thisMr.__skip || !chunks.length) return; ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto }; state = { rec: false, sec: 0, ready: ready }; emit(); };
         mr.start(1000); t0 = Date.now(); state = { rec: true, sec: 0 }; emit();
-        clock = setInterval(function () { state = { rec: true, sec: Math.floor((Date.now() - t0) / 1000) }; emit(); if (state.sec >= 180) stop(); }, 500);
+        clock = setInterval(function () { state = { rec: true, sec: Math.floor((Date.now() - t0) / 1000) }; emit(); if (state.sec >= 180) finish(""); }, 500);
         } catch (err) { // städa så att kameran inte blir låst till nästa försök
           clearInterval(timer); clearInterval(clock); window.__ljRecDest = null; endSession();
           document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
@@ -5974,7 +6045,7 @@ function App() {
     // Returnerar true om en video sparas. Under en sekund sparas inget.
     function stop() {
       if (pending && !state.rec) { cancel = true; return false; }
-      if (!state.rec) return false;
+      if (!state.rec || endAt) return false;
       var keep = Date.now() - t0 >= 1000;
       if (mr && !keep) mr.__skip = true;
       clearInterval(clock); if (mr && mr.state !== "inactive") mr.stop();
@@ -5984,7 +6055,31 @@ function App() {
       state = { rec: false, sec: 0 }; emit();
       return keep;
     }
-    return { start: start, stop: stop, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
+    // Avsluta med slutbild: skärmen blir vanlig direkt, videon får 1,4 s slutbild, sedan visas menyn Spara/Dela.
+    // auto = nivån tog slut (då går appen till startsidan efter menyn).
+    function finish(title, auto) {
+      if (pending && !state.rec) { cancel = true; return false; }
+      if (!state.rec || endAt) return false;
+      if (Date.now() - t0 < 1000) return stop();
+      endAt = performance.now(); endTitle = title == null ? "Bra jobbat!" : title; if (mr) mr.__auto = !!auto;
+      clearInterval(clock);
+      document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; }
+      state = { rec: false, sec: 0, ending: true, auto: !!auto }; emit();
+      setTimeout(function () {
+        if (mr && mr.state !== "inactive") mr.stop();
+        setTimeout(function () { window.__ljRecDest = null; if (micSrc) { try { micSrc.disconnect(); } catch (e) {} micSrc = null; } endSession(); }, 300);
+        setTimeout(function () { clearInterval(timer); endAt = 0; if (hidden) { hidden.remove(); hidden = null; } if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }, 300);
+      }, 1400);
+      return true;
+    }
+    function share(blob) {
+      var f = new File([blob], "ljudit" + (/mp4/.test(blob.type) ? ".mp4" : ".webm"), { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] });
+      return Promise.reject(new Error("noshare"));
+    }
+    function canShare(blob) { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([blob], "ljudit.mp4", { type: blob.type })] })); } catch (e) { return false; } }
+    function clear() { ready = null; state = { rec: false, sec: 0 }; emit(); }
+    return { start: start, stop: stop, finish: finish, save: save, share: share, canShare: canShare, clear: clear, recording: function () { return state.rec && !endAt; }, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
   })();
   </script>
 </body>
