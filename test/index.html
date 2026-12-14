@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261214124220">
+<meta name="lj-build" content="20261214134618">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3153,7 +3153,7 @@ function RecButton() {
     if (e && e.name === "NotAllowedError") setCamPref("0");
     flash(camMsg(e));
   });
-  useEffect(() => {
+  useLayoutEffect(() => { // före första bilden, så att laddningsskärmen ligger där innan spelet hinner synas
     const pref = camPref();
     if (pref === "1") startLive(); else if (pref == null) setAsk(true);
     const vis = () => { if (!document.hidden && camPref() === "1") startLive(); };
@@ -6215,13 +6215,40 @@ function App() {
       var kick = function () { e.play().catch(function () {}); }; e.addEventListener("loadedmetadata", kick); kick(); return e; }
     function set(patch) { var n = {}; for (var k in state) n[k] = state[k]; for (var j in patch) n[j] = patch[j]; state = n; emit(); }
     // Kameran som spegel: på så fort spelet startar, bara bild (ingen mikrofon) tills man spelar in.
-    var camPending = null, mic = null;
+    var camPending = null, mic = null, curtain = null;
+    // Laddningsskärm in i kameraläget: täcker spelet tills kamerans första bild finns, tonar sedan ut.
+    // Då syns aldrig spelet först i vanligt läge och hoppar om när kameran kommer.
+    function curtainOn() {
+      if (curtain) return;
+      curtain = document.createElement("div"); curtain.id = "lj-curtain";
+      curtain.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(120% 80% at 50% 40%,#3a4446 0%,#1f2526 100%);opacity:1;transition:opacity .45s ease";
+      curtain.innerHTML = '<img alt="" style="width:96px;height:auto;animation:ljCurtain 1.4s ease-in-out infinite">' +
+        '<div style="font:800 17px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.85);letter-spacing:.2px">Kameran startar …</div>' +
+        '<style>@keyframes ljCurtain{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.04)}}</style>';
+      curtain.querySelector("img").src = logo.src || (window.MASCOT && MASCOT.happy) || "";
+      document.body.appendChild(curtain);
+      var mine = curtain; setTimeout(function () { if (curtain === mine) curtainOff(true); }, 6000); // fastnar aldrig
+    }
+    function curtainOff(fade) {
+      var c = curtain; curtain = null; if (!c) return;
+      if (!fade) { c.remove(); return; }
+      requestAnimationFrame(function () { c.style.opacity = "0"; setTimeout(function () { c.remove(); }, 500); });
+    }
+    function firstFrame(v) { // väntar tills videon faktiskt visar bild, högst 1,5 s
+      return new Promise(function (res) {
+        var done = false, ok = function () { if (!done) { done = true; res(); } };
+        if (v.readyState >= 2 && !v.paused) return ok();
+        v.addEventListener("playing", ok, { once: true }); v.addEventListener("loadeddata", function () { setTimeout(ok, 120); }, { once: true });
+        setTimeout(ok, 1500);
+      });
+    }
     function live() {
       if (cam) return Promise.resolve(cam);
       if (camPending) return camPending;
       var md = navigator.mediaDevices;
       if (!(md && md.getUserMedia)) return Promise.reject(new Error("unsupported"));
       cancel = false;
+      curtainOn();
       var V = { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } };
       camPending = md.getUserMedia({ video: V })
         .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user" } }); })
@@ -6231,16 +6258,21 @@ function App() {
           cam = stream;
           hidden = mk(stream); hidden.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0"; document.body.appendChild(hidden);
           preview = mk(stream); preview.id = "lj-preview"; document.body.insertBefore(preview, document.body.firstChild);
-          document.documentElement.classList.add("lj-rec");
-          set({ live: true });
-          return stream;
+          return firstFrame(preview).then(function () {
+            if (cancel || cam !== stream) throw new Error("cancelled");
+            document.documentElement.classList.add("lj-rec");
+            set({ live: true });
+            curtainOff(true);
+            return stream;
+          });
         });
-      camPending.then(function () { camPending = null; }, function () { camPending = null; });
+      camPending.then(function () { camPending = null; }, function () { camPending = null; curtainOff(true); });
       return camPending;
     }
     function close() {
       if (state.rec || endAt) return;
       if (camPending) cancel = true;
+      curtainOff(false);
       document.documentElement.classList.remove("lj-rec", "lj-recording");
       if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
       if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null;
