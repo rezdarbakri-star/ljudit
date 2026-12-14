@@ -1284,7 +1284,7 @@ function ParentTips({ level, onClose }) {
   const cur = pages[pg];
 
   return (
-    <div style={{
+    <div data-lj-overlay="1" style={{
       position:"fixed", inset:0, background:"rgba(45,52,54,0.55)",
       display:"flex", alignItems:"center", justifyContent:"center",
       zIndex:1000, padding:20, fontFamily:"'Nunito',sans-serif",
@@ -3370,7 +3370,7 @@ function RecDoneSheet({ onDone }) {
   const btn = (bg, fg) => ({ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
     background:bg, color:fg, padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.12)" });
   return (
-    <div style={{ position:"fixed", inset:0, background:"rgba(45,52,54,0.6)", zIndex:2000, display:"flex", alignItems:"flex-end", justifyContent:"center",
+    <div data-lj-overlay="1" style={{ position:"fixed", inset:0, background:"rgba(45,52,54,0.6)", zIndex:2000, display:"flex", alignItems:"flex-end", justifyContent:"center",
       fontFamily:"'Nunito',sans-serif", animation:"ljFade .25s ease both" }}>
       <div style={{ background:"white", borderRadius:"28px 28px 0 0", width:"100%", maxWidth:440, padding:"20px 20px calc(20px + env(safe-area-inset-bottom, 0px))",
         boxSizing:"border-box", textAlign:"center", animation:"ljSheetUp .4s cubic-bezier(.2,.8,.2,1) both" }}>
@@ -6192,7 +6192,7 @@ function App() {
       "html.lj-rec [data-lj-hide]{visibility:hidden!important}" +
       // Ansiktet får den övre delen fri: spelet flyttas ner på en panel, och instruktionsrutorna göms.
       // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
-      "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not(style){transform:scale(.7);transform-origin:50% 100%;transition:transform .35s ease}" +
+      "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style){transform:scale(.7);transform-origin:50% 100%;transition:transform .35s ease}" +
       // Korten samlas längst ner, precis ovanför Lyssna, där tummen når och ansiktet inte är.
       "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div:has([data-lj-cards]){justify-content:flex-end!important;padding-bottom:12px!important}" +
       "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div:has([data-lj-cards])>div{flex-grow:0!important}" +
@@ -6200,7 +6200,7 @@ function App() {
       // Firandet: kameran syns igenom, som överallt annars under inspelning.
       "html.lj-rec [data-lj-celeb]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:scale(.5);transform-origin:50% 90%}" +
       "html.lj-rec [data-lj-celebmsg]{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.5)}" +
-      "html.lj-rec body:has([data-lj-celeb]) [data-lj-screen=playing]>*:not([data-lj-topbar]):not(style){opacity:0;transition:opacity .2s}" +
+      "html.lj-rec body:has([data-lj-celeb]) [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style){opacity:0;transition:opacity .2s}" +
       "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}" +
       // Det som syns i spegeln är det som hamnar i videon: namnskylten byts mot märket ljudit.nu, precis som i videon.
       "[data-lj-mark]{display:none!important}html.lj-rec [data-lj-topbar] [data-lj-mark]{display:inline-flex!important}" +
