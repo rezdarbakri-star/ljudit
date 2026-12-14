@@ -1332,7 +1332,13 @@ function ParentTips({ level, onClose }) {
 
 // Ny runda = nytt kortset: nyckeln byts när listan byts, så korten glider in i stället för att bytas rakt av.
 let __ljRoundSeq = 0;
-function useRoundKey(arr) { return useMemo(() => ++__ljRoundSeq, [arr]); }
+function useRoundKey(arr) {
+  const first = useRef(null);
+  const k = useMemo(() => ++__ljRoundSeq, [arr]);
+  if (first.current == null && arr && arr.length) first.current = k;
+  return { key: k, style: { "--c0": k === first.current ? ".3s" : "0s" } }; // första kortsetet väntar in pratbubblan, som i introt
+}
+
 
 function LetterCard({ letter, onClick, size = "large", state = "default", disabled = false }) {
   const sizes = {
@@ -1469,7 +1475,7 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
   const [phase, setPhase] = useState(tutorial ? "meet" : "play");
   const [round, setRound] = useState(0);
   const [options, setOptions] = useState([]);
-  const introRoundKey = useRoundKey(options);
+  const introRound = useRoundKey(options);
   const [feedback, setFeedback] = useState(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const nextRoundRef = useRef(null);
@@ -1608,12 +1614,12 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
     <div key="play" style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0" }}>
       <CelebrationOverlay active={showCelebration} onDone={handleCelebrationDone} />
       <ProgressBar current={round} total={INTRO_ROUNDS} color={level.color} />
-      <div style={{ marginTop:8 }}>
+      <div data-lj-c="bubble" style={{ marginTop:8 }}>
         <MascotBubble mood="happy" size={36}>Fråga ditt barn: var är "{phonetic}"?<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>Säg ljudet högt!</span></MascotBubble>
       </div>
 
       <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
-        <div key={introRoundKey} data-lj-cards="1" style={{ display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center" }}>
+        <div key={introRound.key} data-lj-cards="1" style={{ ...introRound.style, display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center" }}>
           {options.map((item, idx) => {
             const isTarget = item.type === "letter" && item.value === focus;
             const fbState = feedback?.idx === idx
@@ -1643,7 +1649,7 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
         </div>
       </div>
 
-      <div style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:8, padding:"10px 0 20px" }}>
+      <div data-lj-c="cta" style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:8, padding:"10px 0 20px" }}>
         <SoundButton soundKey={focus} type="letters" label="Lyssna" large color={level.color} />
       </div>
     </div>
@@ -1663,7 +1669,7 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
   const { focus, lettersOnly = false } = level;
   const [round, setRound] = useState(0);
   const [grid, setGrid] = useState([]);
-  const seekRoundKey = useRoundKey(grid);
+  const seekRound = useRoundKey(grid);
   const [feedback, setFeedback] = useState(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [found, setFound] = useState(false);
@@ -1758,13 +1764,13 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0" }}>
       <CelebrationOverlay active={showCelebration} onDone={handleCelebrationDone} />
       <ProgressBar current={round} total={SEEK_ROUNDS} color={level.color} />
-      <div style={{ marginTop:4 }}>
+      <div data-lj-c="bubble" style={{ marginTop:4 }}>
         <MascotBubble mood="happy" size={36}>Fråga ditt barn: var gömmer sig "{phonetic}"?<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>Säg ljudet!</span></MascotBubble>
       </div>
 
       {/* Grid of cards */}
       <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", padding:"12px 0" }}>
-        <div key={seekRoundKey} data-lj-cards="1" style={{
+        <div key={seekRound.key} data-lj-cards="1" style={{ ...seekRound.style,
           display:"grid",
           gridTemplateColumns:`repeat(${cols}, ${cardW}px)`,
           gap:10,
@@ -1816,7 +1822,7 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
       </div>
 
       {/* Sound button - thumb zone */}
-      <div style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:8, padding:"10px 0 20px" }}>
+      <div data-lj-c="cta" style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:8, padding:"10px 0 20px" }}>
         <SoundButton soundKey={focus} type="letters" label="Lyssna" large color={level.color} />
       </div>
     </div>
@@ -1843,7 +1849,7 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
   const [pool, setPool] = useState(() => buildRoundPool(letters));
   const [target, setTarget] = useState(null);
   const [options, setOptions] = useState([]);
-  const introRoundKey = useRoundKey(options);
+  const introRound = useRoundKey(options);
   const [feedback, setFeedback] = useState(null); // { letter, correct }
   const [completed, setCompleted] = useState(0);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -1908,7 +1914,7 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
 
       {/* Letter cards - centered in available space */}
       <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
-        <div key={introRoundKey} data-lj-cards="1" style={{ display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center" }}>
+        <div key={introRound.key} data-lj-cards="1" style={{ ...introRound.style, display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center" }}>
           {options.map(letter => (
             <LetterCard
               key={letter}
@@ -1927,7 +1933,7 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
       </div>
 
       {/* Sound button - thumb zone at bottom */}
-      <div style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:8, padding:"10px 0 20px" }}>
+      <div data-lj-c="cta" style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:8, padding:"10px 0 20px" }}>
         <MascotBubble mood="happy" size={36}>Fråga ditt barn:<br/>vilken bokstav säger så här?</MascotBubble>
         <SoundButton soundKey={target} type="letters" label="Lyssna" large color={level.color} />
       </div>
@@ -1978,7 +1984,7 @@ function SingleLetterGame({ level, onComplete, onBack }) {
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0" }}>
       <CelebrationOverlay active={showCelebration} onDone={handleCelebrationDone} />
       <ProgressBar current={completed} total={total} color={level.color} />
-      <MascotBubble mood="happy" size={36}>Fråga ditt barn:<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>vad säger den här bokstaven?</span></MascotBubble>
+      <div data-lj-c="bubble"><MascotBubble mood="happy" size={36}>Fråga ditt barn:<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>vad säger den här bokstaven?</span></MascotBubble></div>
 
       {/* Letter card - centered */}
       <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:12 }}>
@@ -1995,7 +2001,7 @@ function SingleLetterGame({ level, onComplete, onBack }) {
       </div>
 
       {/* Thumb zone - sound + parent controls */}
-      <div style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:12, padding:"10px 0 20px", width:"100%" }}>
+      <div data-lj-c="cta" style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:12, padding:"10px 0 20px", width:"100%" }}>
         <SoundButton soundKey={current} type="letters" label="Hör ljudet" color="#636E72" />
         <div style={{ fontSize:13, color:"#B2BEC3" }}>Förälder: Svarade barnet rätt?</div>
         <div style={{ display:"flex", gap:16 }}>
@@ -3298,10 +3304,10 @@ function PaywallScreen({ level, onClose, onUnlocked }) {
           ))}
         </div>
       </div>
-      <div style={{ animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .4s both" }}>
-        <div style={{ display:"flex", gap:10, marginBottom:12 }}>{planBtn("year", "Årsvis")}{planBtn("month", "Månadsvis")}</div>
+      <div>
+        <div data-lj-c="up" style={{ display:"flex", gap:10, marginBottom:12, "--d":".4s" }}>{planBtn("year", "Årsvis")}{planBtn("month", "Månadsvis")}</div>
         {msg && <div style={{ fontSize:14, fontWeight:800, color:"#E17055", textAlign:"center", marginBottom:10 }}>{msg}</div>}
-        <button disabled={busy} onClick={askParent} style={{ width:"100%", fontFamily:F, fontWeight:900, fontSize:18, borderRadius:999, border:"none",
+        <button data-lj-c="cta" disabled={busy} onClick={askParent} style={{ "--d":".6s", width:"100%", fontFamily:F, fontWeight:900, fontSize:18, borderRadius:999, border:"none",
           background:"#2D3436", color:"white", padding:"17px 20px", cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1, boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>
           {busy ? "Ett ögonblick …" : (trial ? "Prova gratis i " + trial : (test || !prods.length ? "Prova gratis" : "Fortsätt"))}</button>
         {test && <div style={{ fontSize:12, fontWeight:800, color:"#00B894", textAlign:"center", marginTop:8 }}>Testläge: inga pengar dras</div>}
@@ -3394,7 +3400,7 @@ function LevelCompleteScreen({ level, onNext, onMenu }) {
           Ni klarade <strong style={{ color:"#2D3436" }}>{level.name} – {level.sub}</strong>!
         </div>
       </div>
-      <div style={{ display:"flex", gap:10, animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .5s both" }}>
+      <div data-lj-c="cta" style={{ display:"flex", gap:10, "--d":".55s" }}>
         <button onClick={onMenu} aria-label="Till kartan" style={{
           fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
           background:"white", color:"#2D3436", padding:"15px 22px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.10)" }}>←</button>
@@ -4478,7 +4484,7 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
       {cur && (
         <div style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:12, padding:"14px 20px calc(18px + env(safe-area-inset-bottom, 0px))",
           background:"linear-gradient(0deg, #F7F9FB 70%, rgba(247,249,251,0))", display:"flex", justifyContent:"center" }}>
-          <button {...tap(() => onPlay(cur))} style={{ width:"100%", maxWidth:340, padding:"16px 20px", borderRadius:20, border:"none",
+          <button data-lj-c="cta" {...tap(() => onPlay(cur))} style={{ "--d":".5s", width:"100%", maxWidth:340, padding:"16px 20px", borderRadius:20, border:"none",
             background:cur.color, color:"white", fontSize:18, fontWeight:800, cursor:"pointer",
             boxShadow:`0 8px 26px ${hexA(cur.color, 0.4)}`, fontFamily:"inherit" }}>
             {completedLevels.size ? "Fortsätt" : "Börja!"} ▶
@@ -5681,17 +5687,25 @@ function App() {
         @keyframes ljFade { from { opacity:0; } to { opacity:1; } }
         /* Mjuka övergångar i hela appen: varje ny skärm, varje ny del i spelet och varje nytt kortset glider in.
            translate och scale används (inte transform), så att de inte krockar med kortens egna tryck-effekter. */
-        @keyframes ljIn { from { opacity:0; translate:0 16px; } to { opacity:1; translate:0 0; } }
-        @keyframes ljCard { 0% { opacity:0; scale:.7; translate:0 18px; } 65% { opacity:1; scale:1.05; translate:0 0; } 100% { opacity:1; scale:1; translate:0 0; } }
+        /* Introts koreografi i hela appen: pratbubblan poppar först, korten studsar in ett i taget, knappen sist.
+           Samma rörelser och kurvor som introt (obBubble/obPop/obUp), men med translate/scale så att de inte krockar med korts egna tryck-effekter.
+           Skärmbytet i sig är bara en tonad övergång; rörelsen ligger i delarna. :where() gör att en komponents egen animation alltid vinner. */
+        @keyframes ljFadeIn { from { opacity:0; } to { opacity:1; } }
+        @keyframes ljUp { from { opacity:0; translate:0 14px; } to { opacity:1; translate:0 0; } }
+        @keyframes ljPop { 0% { opacity:0; scale:.4; } 60% { opacity:1; scale:1.12; } 80% { scale:.96; } 100% { opacity:1; scale:1; } }
+        @keyframes ljBubble { 0% { opacity:0; translate:0 18px; scale:.5; } 60% { opacity:1; translate:0 -4px; scale:1.1; } 100% { opacity:1; translate:0 0; scale:1; } }
         @media (prefers-reduced-motion: no-preference) {
-          [data-lj-screen] > *:not(style):not([data-lj-topbar]) { animation: ljIn .45s cubic-bezier(.2,.8,.2,1) backwards; }
-          [data-lj-play] > * { animation: ljIn .45s cubic-bezier(.2,.8,.2,1) backwards; }
-          [data-lj-cards] > * { animation: ljCard .5s cubic-bezier(.2,.8,.2,1) backwards; }
-          [data-lj-cards] > *:nth-child(2) { animation-delay: .07s; }
-          [data-lj-cards] > *:nth-child(3) { animation-delay: .14s; }
-          [data-lj-cards] > *:nth-child(4) { animation-delay: .21s; }
-          [data-lj-cards] > *:nth-child(5) { animation-delay: .26s; }
-          [data-lj-cards] > *:nth-child(n+6) { animation-delay: .3s; }
+          :where([data-lj-screen] > *:not(style):not([data-lj-topbar])) { animation: ljFadeIn .3s ease-out backwards; }
+          :where([data-lj-play] > *) { animation: ljFadeIn .3s ease-out backwards; }
+          [data-lj-c=bubble] { animation: ljBubble .55s cubic-bezier(.34,1.56,.64,1) .05s backwards; }
+          [data-lj-c=up] { animation: ljUp .5s cubic-bezier(.2,.8,.2,1) var(--d, .15s) backwards; }
+          [data-lj-c=cta] { animation: ljPop .6s cubic-bezier(.34,1.56,.64,1) var(--d, .75s) backwards; }
+          [data-lj-cards] > * { animation: ljPop .55s cubic-bezier(.34,1.56,.64,1) var(--c0, 0s) backwards; }
+          [data-lj-cards] > *:nth-child(2) { animation-delay: calc(var(--c0, 0s) + .1s); }
+          [data-lj-cards] > *:nth-child(3) { animation-delay: calc(var(--c0, 0s) + .2s); }
+          [data-lj-cards] > *:nth-child(4) { animation-delay: calc(var(--c0, 0s) + .27s); }
+          [data-lj-cards] > *:nth-child(5) { animation-delay: calc(var(--c0, 0s) + .33s); }
+          [data-lj-cards] > *:nth-child(n+6) { animation-delay: calc(var(--c0, 0s) + .38s); }
         }
         @keyframes ljSheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
         @keyframes bounceIn {
