@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261214123828">
+<meta name="lj-build" content="20261214124017">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3318,10 +3318,9 @@ function RecDoneSheet({ onDone }) {
   useEffect(() => { if (!blob) return; const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
   if (!st.ending && !blob && !st.failed) return null;
   const close = () => { const a = autoRef.current; setMsg(""); setSure(false); window.LjRec.clear(); onDone(a); };
-  const doSave = () => window.LjRec.save(blob).then(() => { setMsg("Videon är sparad."); setTimeout(close, 1200); }, (e) => { if (!e || e.name !== "AbortError") setMsg("Det gick inte att spara. Försök igen."); });
+  const doSave = () => window.LjRec.save(blob).then(() => { setMsg("Videon är sparad."); setTimeout(close, 1200); }, () => setMsg("Det gick inte att spara. Prova Dela och välj Spara video."));
   const doShare = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") setMsg("Det gick inte att dela här."); });
-  const native = !!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Media && window.Capacitor.Plugins.Media.saveVideo);
-  const share = blob && native && window.LjRec.canShare(blob); // på webben sköter Spara-knappen delningsmenyn själv
+  const share = blob && window.LjRec.canShare(blob);
   const btn = (bg, fg) => ({ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
     background:bg, color:fg, padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.12)" });
   return (
@@ -6205,12 +6204,6 @@ function App() {
       if (Media && Media.saveVideo) { // iOS-appen: rakt in i Bilder
         return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { Media.saveVideo({ path: fr.result }).then(res, rej); }; fr.onerror = rej; fr.readAsDataURL(blob); });
       }
-      // Webben (Safari) får inte lägga något direkt i Bilder. Delningsmenyn är närmast: där står "Spara video" överst,
-      // och den lägger videon i kamerarullen. Bara om den saknas laddas filen ner (hamnar då i Filer).
-      try {
-        var f = new File([blob], name, { type: blob.type });
-        if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] });
-      } catch (e) {}
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
       document.body.appendChild(a); a.click(); a.remove(); return Promise.resolve();
     }
