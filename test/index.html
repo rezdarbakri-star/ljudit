@@ -5887,7 +5887,7 @@ function App() {
       "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div>div{flex-grow:0!important}" +
       "html.lj-rec [data-lj-bubblerow]{display:none!important}" +
       // Firandet: kameran syns igenom, som överallt annars under inspelning.
-      "html.lj-rec [data-lj-celeb]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
+      "html.lj-rec [data-lj-celeb]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:scale(.5);transform-origin:50% 90%}" +
       "html.lj-rec [data-lj-celebmsg]{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.5)}" +
       "html.lj-rec body:has([data-lj-celeb]) [data-lj-screen=playing]>*:not([data-lj-topbar]):not(style){opacity:0;transition:opacity .2s}" +
       "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}";
