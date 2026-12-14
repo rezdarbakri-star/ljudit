@@ -5776,14 +5776,13 @@ function App() {
     function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
     function draw(g, v) {
       // Samma uppdelning som på skärmen: ansiktet överst, spelet på en panel under.
-      var CH = Math.round(H * 0.42), PT = CH - 50;
       g.fillStyle = "#2D3436"; g.fillRect(0, 0, W, H);
-      if (v.videoWidth) { // spegelvänd som i en selfie, ansiktet i övre delen
-        var s = Math.max(W / v.videoWidth, CH / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
-        g.save(); g.beginPath(); g.rect(0, 0, W, CH); g.clip(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(v, (W - dw) / 2, (CH - dh) * 0.4, dw, dh); g.restore();
+      if (v.videoWidth) { // kameran fyller bilden, spegelvänd som i en selfie
+        var s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
+        g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh); g.restore();
       }
       var gt = g.createLinearGradient(0, 0, 0, 300); gt.addColorStop(0, "rgba(0,0,0,0.18)"); gt.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gt; g.fillRect(0, 0, W, 360);
-      g.save(); g.shadowColor = "rgba(0,0,0,0.2)"; g.shadowBlur = 40; g.shadowOffsetY = -10; g.fillStyle = "#F0F3F8"; rr(g, 0, PT, W, H - PT + 80, 64); g.fill(); g.restore();
+      var gb = g.createLinearGradient(0, H - 700, 0, H); gb.addColorStop(0, "rgba(0,0,0,0)"); gb.addColorStop(1, "rgba(0,0,0,0.25)"); g.fillStyle = gb; g.fillRect(0, H - 700, W, 700);
       // Loggan
       g.save(); g.globalAlpha = 0.8; g.shadowColor = "rgba(0,0,0,0.3)"; g.shadowBlur = 8;
       g.textBaseline = "middle"; g.textAlign = "start"; g.fillStyle = "#fff"; g.font = "800 34px Nunito, system-ui, sans-serif";
@@ -5800,7 +5799,7 @@ function App() {
       if (items.length) {
         var bx = Infinity, by = Infinity, ex = -Infinity, ey = -Infinity;
         items.forEach(function (it) { bx = Math.min(bx, it.x); by = Math.min(by, it.y); ex = Math.max(ex, it.x + it.w); ey = Math.max(ey, it.y + it.h); });
-        var R = { x: 90, y: PT + 110, w: W - 180, h: H - PT - 300 }, sc = Math.min(R.w / (ex - bx), R.h / (ey - by), 2.6);
+        var R = { x: 140, y: H - 860, w: W - 280, h: 720 }, sc = Math.min(R.w / (ex - bx), R.h / (ey - by), 5);
         var ox = R.x + (R.w - (ex - bx) * sc) / 2 - bx * sc, oy = R.y + (R.h - (ey - by) * sc) / 2 - by * sc;
         var map = function (x, y) { return [ox + x * sc, oy + y * sc]; };
         items.forEach(function (it) {
@@ -5811,11 +5810,11 @@ function App() {
         taps = taps.filter(function (t) { return now - t.t < 650; });
         taps.forEach(function (t) {
           var p = map(t.x, t.y), q = (now - t.t) / 650;
-          g.beginPath(); g.arc(p[0], p[1], 34 + q * 70, 0, Math.PI * 2); g.lineWidth = 9; g.strokeStyle = "rgba(45,52,54," + 0.55 * (1 - q) + ")"; g.stroke();
-          g.beginPath(); g.arc(p[0], p[1], 22, 0, Math.PI * 2); g.fillStyle = "rgba(45,52,54," + 0.3 * (1 - q) + ")"; g.fill();
+          g.beginPath(); g.arc(p[0], p[1], 34 + q * 70, 0, Math.PI * 2); g.lineWidth = 9; g.strokeStyle = "rgba(255,255,255," + (1 - q) + ")"; g.stroke();
+          g.beginPath(); g.arc(p[0], p[1], 22, 0, Math.PI * 2); g.fillStyle = "rgba(255,255,255," + 0.6 * (1 - q) + ")"; g.fill();
         });
       }
-      g.save(); g.globalAlpha = 0.6; g.textAlign = "center"; g.fillStyle = "#95A5A6"; g.font = "700 28px Nunito, system-ui, sans-serif"; g.fillText("ljudit.nu", W / 2, H - 70); g.restore();
+      g.save(); g.globalAlpha = 0.7; g.shadowColor = "rgba(0,0,0,0.3)"; g.shadowBlur = 8; g.textAlign = "center"; g.fillStyle = "#fff"; g.font = "700 28px Nunito, system-ui, sans-serif"; g.fillText("ljudit.nu", W / 2, H - 70); g.restore();
     }
     function onTap(e) {
       if (!state.rec) return;
@@ -5825,12 +5824,12 @@ function App() {
     }
     document.addEventListener("pointerdown", onTap, true);
     var css = document.createElement("style");
-    css.textContent = "#lj-preview{position:fixed;left:0;right:0;top:0;width:100%;height:calc(38vh + 28px);object-fit:cover;transform:scaleX(-1);z-index:0;background:#000}" +
+    css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#000}" +
       "html.lj-rec #root{position:relative;z-index:1}" +
       "html.lj-rec [data-lj-appbg],html.lj-rec [data-lj-topbar]{background:transparent!important}" +
       // Ansiktet får den övre delen fri: spelet flyttas ner på en panel, och instruktionsrutorna göms.
-      "html.lj-rec [data-lj-appbg]>*:not([data-lj-topbar]):not(style){transform:scale(.62);transform-origin:50% 100%;transition:transform .35s ease}" +
-      "html.lj-rec [data-lj-appbg]::before{content:'';position:fixed;left:0;right:0;top:38vh;bottom:0;background:#F0F3F8;border-radius:28px 28px 0 0;z-index:-1;box-shadow:0 -8px 30px rgba(0,0,0,.18)}" +
+      // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
+      "html.lj-rec [data-lj-appbg]>*:not([data-lj-topbar]):not(style){transform:scale(.5);transform-origin:50% 96%;transition:transform .35s ease}" +
       "html.lj-rec [data-lj-bubblerow]{display:none!important}" +
       "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}";
     document.head.appendChild(css);
