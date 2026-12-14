@@ -1116,7 +1116,7 @@ function ConfettiInner({ active }) {
   }));
 
   return (
-    <div style={{ position:"fixed", inset:0, pointerEvents:"none", zIndex:9999 }}>
+    <div data-lj-confetti="1" style={{ position:"fixed", inset:0, pointerEvents:"none", zIndex:9999 }}>
       {particles.map(p => (
         <div key={p.id} style={{
           position:"absolute",
@@ -1165,7 +1165,7 @@ function CelebrationOverlayInner({ active, onDone }) {
   if (!active) return null;
 
   return (
-    <div style={{
+    <div data-lj-celeb="1" style={{
       position: "fixed", inset: 0, zIndex: 10000,
       display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center",
@@ -1195,7 +1195,7 @@ function CelebrationOverlayInner({ active, onDone }) {
       </div>
 
       {/* Message */}
-      <div style={{
+      <div data-lj-celebmsg="1" style={{
         fontSize: 28, fontWeight: 900,
         color: "#2D3436",
         fontFamily: "'Nunito', sans-serif",
@@ -3178,7 +3178,8 @@ function RecButton() {
   };
   const toggle = () => {
     if (!window.LjRec) return;
-    if (st.rec) { window.LjRec.stop(); flash("Videon är sparad."); return; }
+    if (window.LjRec.busy && window.LjRec.busy() && !st.rec) return; // kameran håller på att starta
+    if (st.rec) { flash(window.LjRec.stop() ? "Videon är sparad." : "För kort, ingen video sparades."); return; }
     let seen = false; try { seen = !!localStorage.getItem("ljudit_rec_intro"); } catch(e) {}
     if (seen) go(); else setAsk(true);
   };
@@ -5732,7 +5733,7 @@ function App() {
   window.LjRec = (function () {
     var subs = [], state = { rec: false, sec: 0 };
     function emit() { subs.forEach(function (f) { try { f(state); } catch (e) {} }); }
-    var W = 1080, H = 1920, bubble = null, preview = null, hidden = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0;
+    var W = 1080, H = 1920, pending = null, cancel = false, bubble = null, preview = null, hidden = null, cam = null, mr = null, timer = null, clock = null, chunks = [], taps = [], items = [], lastScan = 0, t0 = 0;
     var logo = new Image();
     function hexOrRgb(str) { var m = /(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i.exec(str || ""); return m ? m[1] : null; }
     function visible(c) { return c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c); }
@@ -5796,6 +5797,26 @@ function App() {
       var ox = R.x + (R.w - (ex - bx) * sc) / 2 - bx * sc, oy = R.y + (R.h - (ey - by) * sc) / 2 - by * sc;
       var f = function (x, y) { return [ox + x * sc, oy + y * sc]; }; f.sc = sc; return f;
     }
+    // Firandet ritas över hela bilden, på samma plats som på skärmen.
+    function drawCeleb(g, celeb, conf) {
+      var k = W / innerWidth, oy = (H - innerHeight * k) / 2;
+      var P = function (r) { return { x: r.left * k, y: r.top * k + oy, w: r.width * k, h: r.height * k }; };
+      if (conf) [].slice.call(conf.children).forEach(function (d) { var cs = getComputedStyle(d), q = P(d.getBoundingClientRect());
+        if (q.y < -20 || +cs.opacity < 0.05) return; g.save(); g.globalAlpha = +cs.opacity; g.fillStyle = cs.backgroundColor; rr(g, q.x, q.y, q.w, q.h, parseFloat(cs.borderTopLeftRadius) ? q.w / 2 : 2); g.fill(); g.restore(); });
+      if (!celeb) return;
+      [].slice.call(celeb.children).forEach(function (el) {
+        var cs = getComputedStyle(el), op = +cs.opacity; if (op < 0.05) return;
+        var img = el.querySelector("img"), q;
+        g.save(); g.globalAlpha = op; g.shadowColor = "rgba(0,0,0,0.45)"; g.shadowBlur = 18;
+        if (img && img.complete && img.naturalWidth) { q = P(img.getBoundingClientRect()); g.drawImage(img, q.x, q.y, q.w, q.h); }
+        else if (el.textContent.trim()) {
+          q = P(el.getBoundingClientRect()); var fs = parseFloat(cs.fontSize) * (q.w / Math.max(1, el.offsetWidth * k)) * k;
+          g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = el.hasAttribute("data-lj-celebmsg") ? "#fff" : "#000";
+          g.font = (cs.fontWeight || "900") + " " + fs + "px Nunito, system-ui, sans-serif"; g.fillText(el.textContent.trim(), q.x + q.w / 2, q.y + q.h / 2);
+        }
+        g.restore();
+      });
+    }
     function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
     function draw(g, v) {
       // Samma uppdelning som på skärmen: ansiktet överst, spelet på en panel under.
@@ -5819,7 +5840,9 @@ function App() {
         var bs = Math.min((W - 140) / bubble.w, 2.6), bxx = (W - bubble.w * bs) / 2, byy = 1000 - bubble.h * bs;
         paint(g, bubble, function (x, y) { return [bxx + (x - bubble.x) * bs, byy + (y - bubble.y) * bs]; }, bs, 1);
       }
-      if (items.length) {
+      var celeb = document.querySelector("[data-lj-celeb]"), conf = document.querySelector("[data-lj-confetti]");
+      if (celeb || conf) drawCeleb(g, celeb, conf);
+      if (items.length && !celeb) {
         var map = layout(), sc = map.sc;
         items.forEach(function (it) {
           var hit = taps.some(function (t) { return t.el === it.el && now - t.t < 450; });
@@ -5863,6 +5886,10 @@ function App() {
       "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div{justify-content:flex-end!important;padding-bottom:12px!important}" +
       "html.lj-rec [data-lj-screen=playing]>div:not([data-lj-topbar])>div>div{flex-grow:0!important}" +
       "html.lj-rec [data-lj-bubblerow]{display:none!important}" +
+      // Firandet: kameran syns igenom, som överallt annars under inspelning.
+      "html.lj-rec [data-lj-celeb]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}" +
+      "html.lj-rec [data-lj-celebmsg]{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.5)}" +
+      "html.lj-rec body:has([data-lj-celeb]) [data-lj-screen=playing]>*:not([data-lj-topbar]):not(style){opacity:0;transition:opacity .2s}" +
       "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}";
     document.head.appendChild(css);
 
@@ -5882,10 +5909,16 @@ function App() {
       logo.src = (window.MASCOT && MASCOT.happy) || "";
       var md = navigator.mediaDevices;
       // Försök med kamera + mikrofon, sedan enklare krav, sist bara kameran.
-      return md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: true })
+      if (pending) return pending;
+      cancel = false;
+      // Ekoreduceringen stängs av, annars filtrerar telefonen bort appens egna ljud ur mikrofonen.
+      var mic = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
+      pending = md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: mic })
+        .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: true }); })
         .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user" }, audio: true }); })
         .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: true }); })
         .then(function (stream) {
+        if (cancel) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
         cam = stream;
         try {
         // iPhone spelar bara upp video automatiskt om muted/autoplay/playsinline finns som attribut.
@@ -5899,20 +5932,16 @@ function App() {
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
         var out = cv.captureStream(30);
-        // Ljudet: mikrofonen och appens egna ljud blandas i samma spår.
-        try {
-          var ctx = window.__ljGetCtx ? window.__ljGetCtx() : new (window.AudioContext || window.webkitAudioContext)();
-          if (ctx.state !== "running") ctx.resume().catch(function () {});
-          var dest = ctx.createMediaStreamDestination();
-          if (stream.getAudioTracks().length) ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(dest);
-          window.__ljRecDest = dest;
-          dest.stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
-        } catch (e) { stream.getAudioTracks().forEach(function (t) { out.addTrack(t); }); }
+        // Ljudet: mikrofonen går rakt in i videon. iPhone pausar appens ljudmotor när kameran startar,
+        // så ljud som blandades där blev tyst och fick videon att hoppa. Appens ljud kommer med via mikrofonen.
+        window.__ljRecDest = null;
+        stream.getAudioTracks().forEach(function (t) { out.addTrack(t); });
         var types = ["video/mp4;codecs=avc3,mp4a", "video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
         var type = types.filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || "";
         mr = new MediaRecorder(out, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {}); chunks = [];
         mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
-        mr.onstop = function () { save(new Blob(chunks, { type: mr.mimeType || "video/mp4" })); };
+        var thisMr = mr;
+        mr.onstop = function () { if (thisMr.__skip || !chunks.length) return; save(new Blob(chunks, { type: thisMr.mimeType || "video/mp4" })); };
         mr.start(1000); t0 = Date.now(); state = { rec: true, sec: 0 }; emit();
         clock = setInterval(function () { state = { rec: true, sec: Math.floor((Date.now() - t0) / 1000) }; emit(); if (state.sec >= 180) stop(); }, 500);
         } catch (err) { // städa så att kameran inte blir låst till nästa försök
@@ -5922,16 +5951,23 @@ function App() {
           throw err;
         }
       });
+      pending.then(function () { pending = null; }, function () { pending = null; });
+      return pending;
     }
+    // Returnerar true om en video sparas. Under en sekund sparas inget.
     function stop() {
-      if (!state.rec) return;
+      if (pending && !state.rec) { cancel = true; return false; }
+      if (!state.rec) return false;
+      var keep = Date.now() - t0 >= 1000;
+      if (mr && !keep) mr.__skip = true;
       clearInterval(clock); if (mr && mr.state !== "inactive") mr.stop();
       setTimeout(function () { window.__ljRecDest = null; }, 300);
       document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
       setTimeout(function () { clearInterval(timer); if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }, 300);
       state = { rec: false, sec: 0 }; emit();
+      return keep;
     }
-    return { start: start, stop: stop, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
+    return { start: start, stop: stop, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
   })();
   </script>
 </body>
