@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215143302">
+<meta name="lj-build" content="20261215143624">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1452,6 +1452,8 @@ function NavBar({ left, right, children }) {
     </div>
   );
 }
+// Knappraden längst ner tar bara plats när spelet har en knapp. I kameraläge utan knapp står korten nästan mot nederkanten,
+// så att ingen tom remsa täcker bilden.
 function GameFrame({ top, help, slotH, cards, action, actionH = NAV_H }) {
   return (
     <div data-lj-frame="1" style={{ "--lj-cards-h": (slotH || 0) + "px", display:"flex", flexDirection:"column", alignItems:"center", height:"100%", padding:"12px 16px 0", boxSizing:"border-box" }}>
@@ -1459,7 +1461,7 @@ function GameFrame({ top, help, slotH, cards, action, actionH = NAV_H }) {
       <div style={{ flex:1, minHeight:0 }} />
       <div data-lj-slot="help" style={{ height:64, flexShrink:0, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>{help}</div>
       <div data-lj-slot="cards" style={{ height:slotH, flexShrink:0, marginTop:16, display:"flex", alignItems:"center", justifyContent:"center" }}>{cards}</div>
-      <div data-lj-slot="action" style={{ height:actionH, flexShrink:0, alignSelf:"stretch", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, boxSizing:"content-box", paddingBottom:"env(safe-area-inset-bottom, 0px)" }}>{action}</div>
+      <div data-lj-slot="action" style={{ height: (!action && camOn()) ? 20 : actionH, flexShrink:0, alignSelf:"stretch", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, boxSizing:"content-box", paddingBottom:"env(safe-area-inset-bottom, 0px)" }}>{action}</div>
     </div>
   );
 }
