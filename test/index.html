@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215233049">
+<meta name="lj-build" content="20261215233337">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -6191,7 +6191,7 @@ function App() {
       // Spelet hålls innanför säkra marginaler i videon (ägarens ord 15 dec 2026: "Håll de va innanför safe margin"):
       // 120 px fritt på sidorna och 420 px nertill, där TikTok och Instagram lägger sina egna knappar och texter. Då tar spelet också mindre plats.
       // Ägarens ord 15 dec 2026 kväll: "Måste landas i det sparade såsom den uppfattades i självaste spelet".
-      // Därför flyttas och krymps spelet på SKÄRMEN när kameran är på (CSS: html.lj-rec ... transform), och videon är en ren kopia av skärmen.
+      // Spelet ligger där det alltid ligger på skärmen, och videon är en ren kopia av skärmen. De säkra marginalerna gäller inte längre.
       var sc = W / innerWidth;
       var f = function (x, y) { return [x * sc, H - (innerHeight - y) * sc]; }; f.sc = sc; return f;
     }
@@ -6291,7 +6291,7 @@ function App() {
     document.addEventListener("pointerdown", onTap, true);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) return; if (state.rec) finish("", false, true); else close(); });
     // iPhone: knappar ska svara på första trycket, utan väntan på dubbeltryck-zoom.
-    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}html.lj-hasrec [data-lj-nav]{padding-right:63px}html.lj-hasrec.lj-recording [data-lj-nav]{padding-right:96px}html.lj-rec [data-lj-nav]{padding-right:0!important}"; document.head.appendChild(tcss);
+    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}html.lj-hasrec [data-lj-nav]{padding-right:63px}html.lj-hasrec.lj-recording [data-lj-nav]{padding-right:96px}"; document.head.appendChild(tcss);
     var css = document.createElement("style");
     css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#F7F9FB;transition:opacity .4s ease}" +
       "html.lj-rec #root{position:relative;z-index:1}" +
@@ -6314,7 +6314,6 @@ function App() {
       "html.lj-rec [data-lj-celebmsg]{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.5)}" +
       "html.lj-rec body:has([data-lj-celeb]) [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style){opacity:0;transition:opacity .2s}" +
       "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}" +
-      "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style){transform:translateY(calc(-" + SAFE_B + " * 100vw / " + W + ")) scale(" + ((W - 2 * SAFE_X) / W).toFixed(4) + ");transform-origin:50% 100%}" +
       // Det som syns i spegeln är det som hamnar i videon: namnskylten byts mot märket ljudit.nu, precis som i videon.
       "[data-lj-mark]{display:none!important}html.lj-rec [data-lj-topbar] [data-lj-mark]{display:inline-flex!important}" +
       "html.lj-rec [data-lj-topbar] [data-lj-title]{display:none}";
