@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215131129">
+<meta name="lj-build" content="20261215131405">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -2112,7 +2112,7 @@ function WordReadGame({ level, onComplete }) {
       <Confetti active={showConfetti} />
       <GameFrame
         top={<ProgressBar current={completed} total={total} color={level.color} />}
-        help={<HelpOnce id="wordread" step={completed}><MascotBubble mood="happy" size={36}>Peka på ordet och fråga:<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>vad står det här?</span></MascotBubble></HelpOnce>}
+        help={<HelpOnce id="wordread" step={completed + (revealed ? 1 : 0)}><MascotBubble mood="happy" size={36}>Peka på ordet och fråga:<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>vad står det här?</span></MascotBubble></HelpOnce>}
         slotH={stageH}
         cards={
           <div data-lj-cards="1" style={{ width:cardsBoxW(), height:stageH, display:"flex", alignItems:"center", justifyContent:"center", gap:16 }}>
@@ -2484,7 +2484,7 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
       <Confetti active={showConfetti} />
       <GameFrame
         top={<ProgressBar current={completed} total={total} color={level.color} />}
-        help={<HelpOnce id="wordbuild" step={completed}><MascotBubble mood="happy" size={36}>Säg ordet för ditt barn<br/>och låt barnet <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>bygga det</span> med bokstäverna!</MascotBubble></HelpOnce>}
+        help={<HelpOnce id="wordbuild" step={completed + (revealed ? 1 : 0)}><MascotBubble mood="happy" size={36}>Säg ordet för ditt barn<br/>och låt barnet <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>bygga det</span> med bokstäverna!</MascotBubble></HelpOnce>}
         slotH={stageH}
         cards={revealed ? (
           <div data-lj-cards="1" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:16, height:stageH }}>
@@ -2593,7 +2593,7 @@ function BlendingGame({ level, onComplete, skipRoundRef }) {
       <Confetti active={showConfetti} />
       <GameFrame
         top={<ProgressBar current={completed} total={total} color={level.color} />}
-        help={<HelpOnce id="blend" step={completed}><MascotBubble mood="happy" size={36}>Dra bilen sakta<br/>medan ni <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>ljudar tillsammans!</span></MascotBubble></HelpOnce>}
+        help={<HelpOnce id="blend" step={completed + (revealed ? 1 : 0)}><MascotBubble mood="happy" size={36}>Dra bilen sakta<br/>medan ni <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>ljudar tillsammans!</span></MascotBubble></HelpOnce>}
         slotH={stageH}
         cards={
           <div style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", justifyContent:"flex-end", alignItems:"center", gap:10 }}>
