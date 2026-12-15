@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215130253">
+<meta name="lj-build" content="20261215130812">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1386,10 +1386,14 @@ const frameW = () => Math.min(typeof window !== "undefined" ? window.innerWidth 
 // Korten ligger alltid i samma yta (ägarens beslut 15 dec 2026): fler kort gör korten mindre, aldrig ytan större.
 const CARD_GAP = 14;
 const cardsBoxW = () => frameW() - 32;
-const cardsBoxH = () => Math.min(250, Math.round(cardsBoxW() * 0.62));
+const camOn = () => typeof window !== "undefined" && !!window.__ljCam;
+// Kameraläget från grunden (ägarens beslut 15 dec 2026): ansiktet har de övre två tredjedelarna. Spelet bor i den
+// nedre tredjedelen, under hakan: spelytan på bredden och knappraden längst ner, precis som utan kamera.
+const NAV_H = 92;
+const cardsBoxH = () => camOn() ? Math.max(150, Math.round(window.innerHeight / 3) - NAV_H) : Math.min(250, Math.round(cardsBoxW() * 0.62));
 const cardGrid = (n) => { n = Math.max(1, n || 1); let best = { cols: 1, w: 0 };
   for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols);
-    const w = Math.floor(Math.min(168, (cardsBoxW() - (cols - 1) * CARD_GAP) / cols, ((cardsBoxH() - (rows - 1) * CARD_GAP) / rows) / 1.15));
+    const w = Math.floor(Math.min(camOn() ? 124 : 168, (cardsBoxW() - (cols - 1) * CARD_GAP) / cols, ((cardsBoxH() - (rows - 1) * CARD_GAP) / rows) / 1.15));
     if (w > best.w) best = { cols, w }; }
   return best; };
 const cardW = (n) => cardGrid(n).w;
@@ -1428,14 +1432,28 @@ function SkyTint({ color }) {
   }, [color]);
   return null;
 }
-function GameFrame({ top, help, slotH, cards, action, actionH = 92 }) {
+// Knappraden längst ner: en bred huvudknapp i mitten och en rund plats på var sida, alltid symmetrisk.
+const navPrimary = { flex:1, minWidth:0, fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+  background:"#2D3436", color:"white", padding:"15px 18px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" };
+const navRound = { width:52, height:52, borderRadius:26, border:"none", background:"white", color:"#2D3436", fontSize:20, fontWeight:800,
+  fontFamily:"'Nunito',sans-serif", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.10)", display:"grid", placeItems:"center", padding:0 };
+function NavBar({ left, right, children }) {
+  return (
+    <div style={{ display:"flex", alignItems:"center", gap:10, width:"100%", maxWidth:420, boxSizing:"border-box" }}>
+      <div style={{ width:52, height:52, flexShrink:0 }}>{left}</div>
+      {children}
+      <div style={{ width:52, height:52, flexShrink:0 }}>{right}</div>
+    </div>
+  );
+}
+function GameFrame({ top, help, slotH, cards, action, actionH = NAV_H }) {
   return (
     <div data-lj-frame="1" style={{ "--lj-cards-h": (slotH || 0) + "px", display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0", boxSizing:"border-box" }}>
       {top}
       <div style={{ flex:1, minHeight:0 }} />
       <div data-lj-slot="help" style={{ height:64, flexShrink:0, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>{help}</div>
       <div data-lj-slot="cards" style={{ height:slotH, flexShrink:0, marginTop:16, display:"flex", alignItems:"center", justifyContent:"center" }}>{cards}</div>
-      <div data-lj-slot="action" style={{ height:actionH, flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, paddingBottom:"env(safe-area-inset-bottom, 0px)" }}>{action}</div>
+      <div data-lj-slot="action" style={{ height:actionH, flexShrink:0, alignSelf:"stretch", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, paddingBottom:"env(safe-area-inset-bottom, 0px)" }}>{action}</div>
     </div>
   );
 }
@@ -2088,70 +2106,27 @@ function WordReadGame({ level, onComplete }) {
 
   if (!current) return null;
 
+  const stageH = cardsSlotH();
   return (
-    <div style={{ display:"flex", flexDirection:"column", height:"calc(100dvh - 80px)", padding:"0 16px",
-      opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
-      {/* Top */}
-      <div style={{ flexShrink:0, paddingTop:12 }}>
-        <Confetti active={showConfetti} />
-        <ProgressBar current={completed} total={total} color={level.color} />
-        <HelpOnce id="wordread" step={completed}><MascotBubble mood="happy" size={36}>Peka på ordet och fråga:<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>vad står det här?</span></MascotBubble></HelpOnce>
-      </div>
-
-      {/* Top half – card centered */}
-      <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", minHeight:0 }}>
-        <div style={{
-          display:"flex", gap:4, padding:"20px 32px",
-          background:"white", borderRadius:24,
-          boxShadow:"0 8px 30px rgba(0,0,0,0.08)",
-        }}>
-          {fmtWord(current.word).split("").map((ch, i) => (
-            <span key={i} style={{
-              fontSize:52, fontWeight:800, color:"#2D3436",
-              fontFamily:"'Nunito', sans-serif",
-              letterSpacing:4,
-            }}>{ch}</span>
-          ))}
-        </div>
-      </div>
-
-      {/* Bottom half – emoji reveal zone (same size, card doesn't move) */}
-      <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", minHeight:0 }}>
-        {revealed && (
-          <div style={{ textAlign:"center", animation:"bounceIn 0.5s ease" }}>
-            <div style={{ fontSize:100, marginBottom:8 }}>{current.emoji}</div>
-            <div style={{ fontSize:24, fontWeight:800, color:"#2D3436" }}>{fmtWord(current.word)}!</div>
-          </div>
-        )}
-      </div>
-
-      {/* Bottom – action button anchored */}
-      <div style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:8, padding:"10px 0 20px" }}>
-        {!revealed ? (
-          <>
-            <div style={{ fontSize:13, color:"#B2BEC3" }}>
-              Förälder: Tryck när barnet har läst rätt
+    <div style={{ opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
+      <Confetti active={showConfetti} />
+      <GameFrame
+        top={<ProgressBar current={completed} total={total} color={level.color} />}
+        help={<HelpOnce id="wordread" step={completed}><MascotBubble mood="happy" size={36}>Peka på ordet och fråga:<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>vad står det här?</span></MascotBubble></HelpOnce>}
+        slotH={stageH}
+        cards={
+          <div data-lj-cards="1" style={{ width:cardsBoxW(), height:stageH, display:"flex", alignItems:"center", justifyContent:"center", gap:16 }}>
+            {revealed && <div style={{ fontSize: Math.min(88, stageH * 0.5), lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>}
+            <div style={{ display:"flex", gap:4, padding:"18px 30px", background:"white", borderRadius:24, boxShadow:"0 8px 30px rgba(0,0,0,0.08)" }}>
+              {fmtWord(current.word).split("").map((ch, i) => (
+                <span key={i} style={{ fontSize:52, fontWeight:800, color:"#2D3436", fontFamily:"'Nunito', sans-serif", letterSpacing:4 }}>{ch}</span>
+              ))}
             </div>
-            <button onClick={handleRead} style={{ fontFamily:"'Nunito',sans-serif",
-              padding:"18px 48px", borderRadius:999, border:"none",
-              background:"#2D3436",
-              color:"white", fontSize:18, fontWeight:800, cursor:"pointer",
-              boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-            }}>
-              Visa belöning!
-            </button>
-          </>
-        ) : (
-          <button onClick={handleNext} style={{ fontFamily:"'Nunito',sans-serif",
-            padding:"14px 40px", borderRadius:999, border:"none",
-            background:"#2D3436",
-            color:"white", fontSize:16, fontWeight:800, cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-          }}>
-            Nästa ord →
-          </button>
-        )}
-        <div style={{ fontSize:14, color:"#B2BEC3" }}>{completed} av {total} klara</div>
-      </div>
+          </div>}
+        action={<NavBar>{revealed
+          ? <button onClick={handleNext} style={navPrimary}>Nästa ord →</button>
+          : <button onClick={handleRead} style={navPrimary}>Rätt läst! Visa belöning</button>}</NavBar>}
+      />
     </div>
   );
 }
@@ -2502,110 +2477,57 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
 
   const totalTiles = tiles.length;
 
+  const stageH = cardsSlotH(), slotBox = camOn() ? 46 : 56, tileH = Math.max(56, Math.min(84, stageH - slotBox - 14));
+  const cols = totalTiles <= 5 ? totalTiles : Math.ceil(totalTiles / 2);
   return (
-    <div style={{ display:"flex", flexDirection:"column", height:"calc(100dvh - 80px)", padding:"0 16px",
-      opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
-      {/* ── 1. PROGRESS ── */}
-      <div style={{ flexShrink:0, paddingTop:8 }}>
-        <Confetti active={showConfetti} />
-        <ProgressBar current={completed} total={total} color={level.color} />
-      </div>
-
-      {/* ── 2. LJUDIT-FÄLT ── */}
-      <div style={{ flexShrink:0, padding:"6px 0" }}>
-        <HelpOnce id="wordbuild" step={completed}><MascotBubble mood="happy" size={36}>Säg ordet för ditt barn<br/>och låt barnet <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>bygga det</span> med bokstäverna!</MascotBubble></HelpOnce>
-      </div>
-
-      {/* ── 3. SKRIVFÄLT + KNAPPFÄLT – delar mittenytan ── */}
-      {revealed ? (
-        <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
-          <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:8, animation:"bounceIn 0.5s ease" }}>
-            <div style={{ fontSize:96 }}>{current.emoji}</div>
-            <div style={{ fontSize:36, fontWeight:800, color:"#2D3436" }}>{fmtWord(target)}!</div>
+    <div style={{ opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
+      <Confetti active={showConfetti} />
+      <GameFrame
+        top={<ProgressBar current={completed} total={total} color={level.color} />}
+        help={<HelpOnce id="wordbuild" step={completed}><MascotBubble mood="happy" size={36}>Säg ordet för ditt barn<br/>och låt barnet <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>bygga det</span> med bokstäverna!</MascotBubble></HelpOnce>}
+        slotH={stageH}
+        cards={revealed ? (
+          <div data-lj-cards="1" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:16, height:stageH }}>
+            <div style={{ fontSize: Math.min(96, stageH * 0.55), lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>
+            <div style={{ fontSize:38, fontWeight:900, color: camOn() ? "white" : "#2D3436", textShadow: camOn() ? "0 2px 14px rgba(0,0,0,.5)" : "none" }}>{fmtWord(target)}!</div>
           </div>
-        </div>
-      ) : (
-        <div style={{ flex:1, display:"flex", flexDirection:"column", minHeight:0 }}>
-          {/* Skrivfält – centrerat i övre delen */}
-          <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
-            <div style={{ display:"flex", gap:8 }}>
+        ) : (
+          <div style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", justifyContent:"flex-end", gap:14 }}>
+            <div style={{ display:"flex", gap:8, justifyContent:"center" }}>
               {fmtWord(target).split("").map((ch, i) => (
                 <div key={i} style={{
-                  width: Math.min(56, 300 / target.length), height: 64, borderRadius:14,
-                  border: feedback === "wrong" && i === placed.length
-                    ? "3px solid #E17055"
-                    : placed[i] ? "3px solid #00B894" : "3px dashed #DFE6E9",
+                  width: Math.min(slotBox, 300 / target.length), height: slotBox, borderRadius:14, boxSizing:"border-box",
+                  border: feedback === "wrong" && i === placed.length ? "3px solid #E17055" : placed[i] ? "3px solid #00B894" : "3px dashed #DFE6E9",
                   background: placed[i] ? "#E8F8F5" : "white",
                   display:"flex", alignItems:"center", justifyContent:"center",
-                  fontSize: Math.min(36, 220 / target.length), fontWeight:800,
-                  color:"#2D3436", fontFamily:"'Nunito', sans-serif",
-                  transition:"all 0.15s ease",
-                  boxShadow: placed[i] ? "0 2px 8px rgba(0,184,148,0.2)" : "none",
-                }}>
-                  {placed[i] ? fmtWord(target).charAt(i) : ""}
-                </div>
+                  fontSize: Math.min(32, 220 / target.length), fontWeight:800, color:"#2D3436", fontFamily:"'Nunito', sans-serif",
+                  transition:"all 0.15s ease", boxShadow: placed[i] ? "0 2px 8px rgba(0,184,148,0.2)" : "none",
+                }}>{placed[i] ? fmtWord(target).charAt(i) : ""}</div>
               ))}
             </div>
+            <div data-lj-cards="1" style={{ display:"grid", gridTemplateColumns:`repeat(${cols}, 1fr)`, gap:10, width:"100%" }}>
+              {tiles.map(tile => {
+                const used = usedIds.has(tile.id);
+                return (
+                  <button key={tile.id} onClick={() => handleTileTap(tile)} disabled={used} style={{
+                    width:"100%", height: cols === totalTiles ? tileH : Math.floor((tileH - 10) / 2) + 20, borderRadius:16, border:"none", cursor: used ? "default" : "pointer",
+                    background:"white", boxShadow:"0 4px 15px rgba(0,0,0,0.08)", fontWeight:900, color:"#2D3436", fontFamily:"'Nunito', sans-serif",
+                    transition:"all 0.15s ease", display:"flex", alignItems:"center", justifyContent:"center", gap:3, visibility: used ? "hidden" : "visible", padding:0,
+                  }}>
+                    <span style={{ fontSize:34 }}>{tile.letter}</span>
+                    <span style={{ fontSize:21, color:"#B2BEC3", fontWeight:600 }}>{tile.letter.toLowerCase()}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-
-          {/* Knappfält – tiles always in DOM, hidden when used */}
-          <div style={{ flexShrink:0, paddingBottom:6 }}>
-            <div style={{
-              display:"grid",
-              // På bredden i nedre tredjedelen, under hakan (ägarens beslut 15 dec 2026): en rad upp till fem bokstäver.
-              gridTemplateColumns: `repeat(${totalTiles <= 5 ? totalTiles : Math.ceil(totalTiles / 2)}, 1fr)`,
-              gap:10,
-              padding:"12px 10px",
-              background:"#F8F9FA", borderRadius:20, width:"100%", maxWidth:476, boxSizing:"border-box",
-              margin:"0 auto",
-            }}>
-                  {tiles.map(tile => {
-                    const used = usedIds.has(tile.id);
-                    return (
-                    <button key={tile.id} onClick={() => handleTileTap(tile)} disabled={used} style={{
-                      width:"100%",
-                      height: 80,
-                      borderRadius:14,
-                      border:"none", cursor: used ? "default" : "pointer",
-                      background: used ? "transparent" : "linear-gradient(135deg, #FFFFFF, #F0F0F0)",
-                      boxShadow: used ? "none" : "0 3px 10px rgba(0,0,0,0.1)",
-                      fontWeight:900, color:"#2D3436",
-                      fontFamily:"'Nunito', sans-serif",
-                      transition:"all 0.15s ease",
-                      display:"flex", alignItems:"center", justifyContent:"center", gap:3,
-                      visibility: used ? "hidden" : "visible",
-                    }}>
-                      <span style={{ fontSize:36 }}>{tile.letter}</span>
-                      <span style={{ fontSize:22, color:"#B2BEC3", fontWeight:600 }}>{tile.letter.toLowerCase()}</span>
-                    </button>
-                    );
-                  })}
-                </div>
-                <div style={{ textAlign:"center", marginTop:8, height:36 }}>
-                  {placed.length > 0 && (
-                    <button onClick={handleUndo} style={{
-                      padding:"8px 20px", borderRadius:12,
-                      border:"2px solid #DFE6E9", background:"white",
-                      fontSize:14, fontWeight:600, color:"#636E72", cursor:"pointer",
-                    }}>↩ Ångra</button>
-                  )}
-                </div>
-              </div>
-        </div>
-      )}
-
-      {/* ── 5. ACTIONFÄLT ── */}
-      <div style={{ flexShrink:0, display:"flex", justifyContent:"center", padding:"10px 0 20px" }}>
-        {revealed ? (
-          <button onClick={handleNext} style={{ fontFamily:"'Nunito',sans-serif",
-            padding:"16px 44px", borderRadius:999, border:"none",
-            background:"#2D3436",
-            color:"white", fontSize:16, fontWeight:800, cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-          }}>Nästa ord →</button>
-        ) : (
-          <SoundButton soundKey={target} type="words" label="Hör ordet" large color={level.color} />
         )}
-      </div>
+        action={revealed
+          ? <NavBar><button onClick={handleNext} style={navPrimary}>Nästa ord →</button></NavBar>
+          : <NavBar left={placed.length > 0 ? <button onClick={handleUndo} aria-label="Ångra" style={navRound}>↩</button> : null}>
+              <button onClick={() => playSound(target, "words")} style={navPrimary}>🔊 Hör ordet</button>
+            </NavBar>}
+      />
     </div>
   );
 }
@@ -2665,121 +2587,55 @@ function BlendingGame({ level, onComplete, skipRoundRef }) {
 
   const activeIdx = Math.min(letters.length - 1, Math.floor(carPos * letters.length));
 
+  const stageH = cardsSlotH();
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"20px 16px 0" }}>
+    <div>
       <Confetti active={showConfetti} />
-      <ProgressBar current={completed} total={total} color={level.color} />
-      <HelpOnce id="blend" step={completed}><MascotBubble mood="happy" size={36}>Dra bilen sakta<br/>medan ni <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>ljudar tillsammans!</span></MascotBubble></HelpOnce>
-
-      {/* Letters + car area - centered */}
-      <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
-        <div style={{ position:"relative", padding:"0 10px" }}>
-          {/* Car above letters */}
-          <div style={{ position:"relative", height:48, marginBottom:4 }}>
-            <div style={{
-              position:"absolute",
-              left: `calc(${carPos * 100}% - 20px)`,
-              top: 0,
-              fontSize: 40,
-              transition: isDragging ? "none" : "left 0.3s ease",
-              pointerEvents:"none",
-              filter:"drop-shadow(0 2px 4px rgba(0,0,0,0.2))",
-            }}>🚗</div>
-          </div>
-          {/* Road line */}
-          <div style={{ height:3, background:"#DFE6E9", borderRadius:2, marginBottom:8 }} />
-          {/* Letters row */}
-          <div style={{ display:"flex", gap:8, justifyContent:"center" }}>
-            {letters.map((ch, i) => {
-              const displayCh = i === 0 ? ch : ch.toLowerCase();
-              return (
-              <span key={i} style={{
-                fontSize: 48, fontWeight: 800,
-                color: i === activeIdx ? "#E17055" : "#2D3436",
-                transform: i === activeIdx ? "scale(1.3)" : "scale(1)",
-                transition: "all 0.15s ease",
-                fontFamily: "'Nunito', sans-serif",
-                minWidth: 44, textAlign:"center",
-                display:"inline-flex", alignItems:"baseline", gap:2,
-              }}>
-                <span>{ch}</span>
-                <span style={{ fontSize:32, fontWeight:600, color: i === activeIdx ? "#E1705588" : "#B2BEC3" }}>{ch.toLowerCase()}</span>
-              </span>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Emoji reward or reveal button */}
-      {revealed ? (
-        <div style={{ textAlign:"center", animation:"bounceIn 0.5s ease", marginBottom:12 }}>
-          <div style={{ fontSize:72 }}>{current.emoji}</div>
-          <div style={{ fontSize:20, fontWeight:800, color:"#2D3436", marginTop:4 }}>{fmtWord(current.word)}!</div>
-        </div>
-      ) : (
-        <div style={{ fontSize:48, marginBottom:12, opacity:0.15 }}>❓</div>
-      )}
-
-      {/* Drag track - thumb zone at bottom */}
-      <div style={{ width:"100%", maxWidth:340, position:"relative", padding:"10px 0", marginBottom:8 }}>
-        <div
-          ref={trackRef}
-          style={{
-            width:"100%", height:56, background:"#F0F0F0", borderRadius:28,
-            position:"relative", touchAction:"none", userSelect:"none",
-            boxShadow:"inset 0 2px 8px rgba(0,0,0,0.08)",
-          }}
-          onMouseDown={() => setIsDragging(true)}
-          onMouseMove={(e) => handleMove(e.clientX)}
-          onMouseUp={() => setIsDragging(false)}
-          onMouseLeave={() => setIsDragging(false)}
-          onTouchStart={() => setIsDragging(true)}
-          onTouchMove={(e) => handleMove(e.touches[0].clientX)}
-          onTouchEnd={() => setIsDragging(false)}
-        >
-          {/* Drag handle */}
-          <div style={{
-            position:"absolute",
-            left:`calc(${carPos * 100}% - 24px)`,
-            top:"50%", transform:"translateY(-50%)",
-            width:48, height:48, borderRadius:24,
-            background:"white", boxShadow:"0 2px 10px rgba(0,0,0,0.15)",
-            display:"flex", alignItems:"center", justifyContent:"center",
-            fontSize:20, pointerEvents:"none",
-            transition: isDragging ? "none" : "left 0.3s ease",
-          }}>↔</div>
-        </div>
-        <div style={{ fontSize:12, color:"#B2BEC3", textAlign:"center", marginTop:6, fontStyle:"italic" }}>
-          👆 Dra hit och dit för att ljuda ut!
-        </div>
-      </div>
-
-      {/* Action buttons - bottom */}
-      <div style={{ flexShrink:0, display:"flex", gap:8, padding:"10px 0 20px" }}>
-        {!revealed ? (
-          <>
-            <button onClick={() => { if (hasRecording(letters[activeIdx], "letters")) playSound(letters[activeIdx]); }} style={{
-              padding:"10px 20px", borderRadius:14, border:"2px solid #DFE6E9",
-              background:"white", fontSize:14, fontWeight:600, cursor:"pointer",
-              color:"#636E72", fontFamily:"'Nunito', sans-serif",
-            }}>
-              🔊 Hör bokstaven
-            </button>
-            <button onClick={handleReveal} style={{ fontFamily:"'Nunito',sans-serif",
-              padding:"10px 24px", borderRadius:999, border:"none",
-              background:"#2D3436",
-              color:"white", fontSize:14, fontWeight:800, cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-            }}>Visa belöning!</button>
-          </>
-        ) : (
-          <button onClick={handleNext} style={{ fontFamily:"'Nunito',sans-serif",
-            padding:"12px 36px", borderRadius:999, border:"none",
-            background:"#2D3436",
-            color:"white", fontSize:16, fontWeight:800, cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-          }}>Nästa ord →</button>
-        )}
-      </div>
+      <GameFrame
+        top={<ProgressBar current={completed} total={total} color={level.color} />}
+        help={<HelpOnce id="blend" step={completed}><MascotBubble mood="happy" size={36}>Dra bilen sakta<br/>medan ni <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>ljudar tillsammans!</span></MascotBubble></HelpOnce>}
+        slotH={stageH}
+        cards={
+          <div style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", justifyContent:"flex-end", alignItems:"center", gap:10 }}>
+            <div style={{ position:"relative", padding:"8px 18px 10px", background:"white", borderRadius:22, boxShadow:"0 8px 30px rgba(0,0,0,0.08)" }}>
+              <div style={{ position:"relative", height:36, marginBottom:2 }}>
+                <div style={{ position:"absolute", left:`calc(${carPos * 100}% - 18px)`, top:0, fontSize:32, lineHeight:1,
+                  transition: isDragging ? "none" : "left 0.3s ease", pointerEvents:"none", filter:"drop-shadow(0 2px 4px rgba(0,0,0,0.2))" }}>🚗</div>
+              </div>
+              <div style={{ height:3, background:"#DFE6E9", borderRadius:2, marginBottom:4 }} />
+              <div style={{ display:"flex", gap:8, justifyContent:"center" }}>
+                {letters.map((ch, i) => (
+                  <span key={i} style={{ fontSize:40, fontWeight:800, lineHeight:1.1, color: i === activeIdx ? "#E17055" : "#2D3436",
+                    transform: i === activeIdx ? "scale(1.25)" : "scale(1)", transition:"all 0.15s ease", fontFamily:"'Nunito', sans-serif",
+                    minWidth:44, textAlign:"center", display:"inline-flex", alignItems:"baseline", justifyContent:"center", gap:2 }}>
+                    <span>{ch}</span>
+                    <span style={{ fontSize:26, fontWeight:600, color: i === activeIdx ? "#E1705588" : "#B2BEC3" }}>{ch.toLowerCase()}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+            {revealed ? (
+              <div style={{ height:56, display:"flex", alignItems:"center", justifyContent:"center", gap:12, animation:"bounceIn 0.5s ease" }}>
+                <span style={{ fontSize:48, lineHeight:1 }}>{current.emoji}</span>
+                <span style={{ fontSize:30, fontWeight:900, color: camOn() ? "white" : "#2D3436", textShadow: camOn() ? "0 2px 14px rgba(0,0,0,.5)" : "none" }}>{fmtWord(current.word)}!</span>
+              </div>
+            ) : (
+              <div ref={trackRef} data-lj-cards="1"
+                style={{ width:"100%", maxWidth:360, height:56, background:"#E9EDF0", borderRadius:28, position:"relative", touchAction:"none", userSelect:"none", boxShadow:"inset 0 2px 8px rgba(0,0,0,0.08)" }}
+                onMouseDown={() => setIsDragging(true)} onMouseMove={(e) => handleMove(e.clientX)} onMouseUp={() => setIsDragging(false)} onMouseLeave={() => setIsDragging(false)}
+                onTouchStart={() => setIsDragging(true)} onTouchMove={(e) => handleMove(e.touches[0].clientX)} onTouchEnd={() => setIsDragging(false)}>
+                <div style={{ position:"absolute", left:`calc(24px + ${carPos} * (100% - 48px) - 24px)`, top:"50%", transform:"translateY(-50%)", width:48, height:48, borderRadius:24,
+                  background:"white", boxShadow:"0 2px 10px rgba(0,0,0,0.15)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, pointerEvents:"none",
+                  transition: isDragging ? "none" : "left 0.3s ease" }}>↔</div>
+              </div>
+            )}
+          </div>}
+        action={revealed
+          ? <NavBar><button onClick={handleNext} style={navPrimary}>Nästa ord →</button></NavBar>
+          : <NavBar left={<button onClick={() => { if (hasRecording(letters[activeIdx], "letters")) playSound(letters[activeIdx]); }} aria-label="Hör bokstaven" style={navRound}>🔊</button>}>
+              <button onClick={handleReveal} style={navPrimary}>Visa belöning!</button>
+            </NavBar>}
+      />
     </div>
   );
 }
@@ -4480,13 +4336,10 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
           const dark = w.color;
           return (
             <button key={w.key} className="isl" {...tap(w)} aria-label={w.name}
-              style={{ position:"absolute", left: ISL[i].x + "%", top: ISL[i].y, transform:"translate(-50%,-50%)", width:200, height:210,
+              style={{ position:"absolute", left: ISL[i].x + "%", top: ISL[i].y, transform:"translate(-50%,-50%)", width:200, height:186,
                 border:0, background:"none", padding:0, cursor:"pointer", fontFamily:"inherit", animationDelay:(i * 120) + "ms", zIndex:2 }}>
-              {/* Ön: en platta i världens färg (ingen brun jord, ägarens önskan 15 dec 2026) */}
-              <span aria-hidden="true" style={{ position:"absolute", left:10, right:10, bottom:44, height:70, borderRadius:"50%",
-                background:`radial-gradient(ellipse at 50% 25%, ${hexA("#FFFFFF", .45)}, rgba(255,255,255,0) 65%), ${dark}`, boxShadow:`0 10px 0 ${hexA(dark, .35)}, 0 24px 28px rgba(22,50,60,.14)` }} />
-              <span aria-hidden="true" style={{ position:"absolute", left:24, right:24, bottom:84, height:34, borderRadius:"50%",
-                background:`radial-gradient(ellipse at 50% 30%, ${hexA("#FFFFFF", .35)}, rgba(255,255,255,0) 70%)` }} />
+              {/* Ingen platta under (ägaren 15 dec 2026: den såg inte ut som en ö). Brickan svävar över en mjuk skugga på marken. */}
+              <span aria-hidden="true" style={{ position:"absolute", left:"50%", marginLeft:-46, bottom:52, width:92, height:16, borderRadius:"50%", background:"rgba(22,50,60,.16)", filter:"blur(5px)" }} />
               {/* Världsblocket svävar över ön */}
               <span className="float" style={{ position:"absolute", left:"50%", top:0, marginLeft:-52, width:104, height:104, animationDelay:(i * .6) + "s" }}>
                 <span className="blk" style={{ display:"grid", placeItems:"center", width:104, height:104, borderRadius:26,
@@ -5727,6 +5580,8 @@ function App() {
   const accountFromRef = useRef(null);
   const helpFromRef = useRef(null); // varifrån "Hur fungerar appen?" öppnades, så att × och Klart leder tillbaka dit
   const accountLoginRef = useRef(false);
+  const [, setCamLive] = useState(false);
+  useEffect(() => window.LjRec ? window.LjRec.sub((st) => { window.__ljCam = !!st.live; setCamLive(!!st.live); }) : undefined, []);
   const needsAccount = () => typeof firebase !== "undefined" && !registeredRef.current && completedRef.current.size >= 1;
 
   const paywallLevelRef = useRef(null);
@@ -6487,8 +6342,6 @@ function App() {
       // Kameraläget (ägarens beslut 15 dec 2026): korten ligger lågt, i nedre tredjedelen under hakan, och är mindre.
       // En tom knapprad tar ingen plats, så korten hamnar nära nederkanten.
       "html.lj-rec [data-lj-slot=action]:empty{height:calc(env(safe-area-inset-bottom,0px) + 20px)!important}" +
-      "html.lj-rec [data-lj-slot=cards]{transform:scale(.74);transform-origin:50% 100%}" +
-      "html.lj-rec [data-lj-slot=help]{transform:translateY(calc(var(--lj-cards-h,200px) * .26))}" +
       "html.lj-rec [data-lj-hide]{visibility:hidden!important}" +
       // Ansiktet får den övre delen fri: spelet flyttas ner på en panel, och instruktionsrutorna göms.
       // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
