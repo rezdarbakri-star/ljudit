@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215234120">
+<meta name="lj-build" content="20261215234359">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3025,11 +3025,11 @@ function RecButton() {
   return (
     // Nere till höger, där tummen når (ägarens ord 15 dec 2026: "den bör vara åtkomlig från fingret - typ till höger nedre hörnet").
     // Ligger i höjd med spelets knapp; knappraden lämnar plats åt den (html.lj-hasrec [data-lj-nav]).
-    <div data-lj-norec="1" style={{ position:"fixed", right:16, bottom:`calc(env(safe-area-inset-bottom, 0px) + ${(NAV_H - 53) / 2}px)`, zIndex:5 }}>
+    <div data-lj-norec="1" style={{ position:"fixed", right:16, bottom:`calc(env(safe-area-inset-bottom, 0px) + ${(NAV_H - 64) / 2}px)`, zIndex:5 }}>
       <button onClick={toggle} aria-label={st.rec ? "Stoppa inspelningen" : "Spela in med kameran"} style={{
-        height:56, minWidth:56, padding: st.rec ? "0 14px" : 0, borderRadius:999, border:"4px solid white", cursor:"pointer", whiteSpace:"nowrap", boxSizing:"border-box",
-        background: st.rec ? "rgba(45,52,54,0.55)" : "rgba(45,52,54,0.18)", color:"white", display:"flex", alignItems:"center", justifyContent:"center", gap:8,
-        fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:14, boxShadow:"0 4px 14px rgba(45,52,54,0.28)",
+        height:64, minWidth:64, padding: st.rec ? "0 14px" : 0, borderRadius:999, border:"5px solid white", cursor:"pointer", whiteSpace:"nowrap", boxSizing:"border-box",
+        background: st.rec ? "rgba(45,52,54,0.55)" : "transparent", color:"white", display:"flex", alignItems:"center", justifyContent:"center", gap:8,
+        fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:14, boxShadow:"0 0 0 1.5px rgba(45,52,54,0.22), inset 0 0 0 1.5px rgba(45,52,54,0.22), 0 4px 14px rgba(45,52,54,0.25)",
         transition:"background .25s, padding .25s" }}>
         {/* Vit ring som i Snapchat, inte röd (ägarens ord 15 dec 2026 kväll: "bör inte vara röd den bör va som snapshat- annars känns det intimidating"). Rött syns bara under inspelning. */}
         {st.rec && <span style={{ width:14, height:14, borderRadius:4, background:"#E5484D" }} />}
@@ -6291,7 +6291,7 @@ function App() {
     document.addEventListener("pointerdown", onTap, true);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) return; if (state.rec) finish("", false, true); else close(); });
     // iPhone: knappar ska svara på första trycket, utan väntan på dubbeltryck-zoom.
-    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}html.lj-hasrec [data-lj-nav]{padding-right:66px}html.lj-hasrec.lj-recording [data-lj-nav]{padding-right:96px}"; document.head.appendChild(tcss);
+    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}html.lj-hasrec [data-lj-nav]{padding-right:74px}html.lj-hasrec.lj-recording [data-lj-nav]{padding-right:104px}"; document.head.appendChild(tcss);
     var css = document.createElement("style");
     css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#F7F9FB;transition:opacity .4s ease}" +
       "html.lj-rec #root{position:relative;z-index:1}" +
