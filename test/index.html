@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215203737">
+<meta name="lj-build" content="20261215204051">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -616,11 +616,32 @@ const SKRIV_LEVELS = [
   { id:301, name:"Bygg SOL", sub:"SOL, RIS, ROS", type:"word-build", buildLevel:101, mapGroup:"s1", mapTitle:"Första orden", mapBadge:"☀️", icon:"🧩", color:"#FF9800" },
   { id:302, name:"Bygg fler ord", sub:"Och MOS", type:"word-build", buildLevel:102, mapGroup:"s1", mapTitle:"Första orden", mapBadge:"☀️", icon:"🧩", color:"#FB8C00" },
   { id:303, name:"Bygg alla ord", sub:"Med en extra bokstav", type:"word-build", buildLevel:103, mapGroup:"s2", mapTitle:"Hela trädet", mapBadge:"🌳", icon:"🧩", color:"#F57C00" },
+  // Utökning 15 dec 2026 (ägarens ord: "Kan du utöka lässpelet LÄNGRE? Hela vägen till sagor? Samma med skriv"): de ordnivåer som redan fanns, i stigande svårighet. Alla ord har inspelat ljud.
+  { id:304, name:"Korta ord", sub:"BOK, MUR, SUR", type:"word-build", buildLevel:1, mapGroup:"s3", mapTitle:"Fler korta ord", mapBadge:"📖", icon:"🧩", color:"#EF6C00" },
+  { id:305, name:"Korta ord", sub:"Med en extra bokstav", type:"word-build", buildLevel:2, mapGroup:"s3", mapTitle:"Fler korta ord", mapBadge:"📖", icon:"🧩", color:"#EF6C00" },
+  { id:306, name:"Fyra bokstäver", sub:"GRIS, FISK, HUND", type:"word-build", buildLevel:3, mapGroup:"s4", mapTitle:"Längre ord", mapBadge:"🐷", icon:"🧩", color:"#E65100" },
+  { id:307, name:"Fyra bokstäver", sub:"Med två extra bokstäver", type:"word-build", buildLevel:4, mapGroup:"s4", mapTitle:"Längre ord", mapBadge:"🐷", icon:"🧩", color:"#E65100" },
+  { id:308, name:"Fem bokstäver", sub:"LEJON, GRODA, LAMPA", type:"word-build", buildLevel:5, mapGroup:"s5", mapTitle:"Långa ord", mapBadge:"🦁", icon:"🧩", color:"#D84315" },
+  { id:309, name:"Långa ord", sub:"ELEFANT, KROKODIL", type:"word-build", buildLevel:6, mapGroup:"s5", mapTitle:"Långa ord", mapBadge:"🦁", icon:"🧩", color:"#D84315" },
 ];
 const LAS_LEVELS = [
   { id:401, name:"Ljudbilen", sub:"Kör över ljuden", type:"blending", wordLevel:101, mapGroup:"l1", mapTitle:"Ljudbilen", mapBadge:"🚗", icon:"🚗", color:"#E84393" },
   { id:402, name:"Läs orden", sub:"SOL, RIS, ROS, MOS", type:"word-read", wordLevel:102, mapGroup:"l2", mapTitle:"Läs själv", mapBadge:"📖", icon:"📝", color:"#D63071" },
   { id:403, name:"Läs alla ord", sub:"Hela trädet", type:"word-read", wordLevel:103, mapGroup:"l2", mapTitle:"Läs själv", mapBadge:"📖", icon:"📝", color:"#C2185B" },
+  // Utökning 15 dec 2026: från korta ord via meningar fram till sagor. Innehållet är nivå 1–13 i WORD_LEVELS, som redan fanns.
+  { id:404, name:"Korta ord", sub:"BOK, MUR, SUR", type:"word-read", wordLevel:1, mapGroup:"l3", mapTitle:"Fler korta ord", mapBadge:"📝", icon:"📝", color:"#AD1457" },
+  { id:405, name:"Korta ord", sub:"HAJ, RÄV, BÅT", type:"word-read", wordLevel:2, mapGroup:"l3", mapTitle:"Fler korta ord", mapBadge:"📝", icon:"📝", color:"#AD1457" },
+  { id:406, name:"Fyra bokstäver", sub:"GRIS, FISK, HUND", type:"word-read", wordLevel:3, mapGroup:"l4", mapTitle:"Längre ord", mapBadge:"🐷", icon:"📝", color:"#8E24AA" },
+  { id:407, name:"Fyra bokstäver", sub:"HÄST, TRÄD, BRÖD", type:"word-read", wordLevel:4, mapGroup:"l4", mapTitle:"Längre ord", mapBadge:"🐷", icon:"📝", color:"#8E24AA" },
+  { id:408, name:"Fem bokstäver", sub:"LEJON, GRODA, LAMPA", type:"word-read", wordLevel:5, mapGroup:"l4", mapTitle:"Längre ord", mapBadge:"🐷", icon:"📝", color:"#8E24AA" },
+  { id:409, name:"Långa ord", sub:"ELEFANT, KROKODIL", type:"word-read", wordLevel:6, mapGroup:"l4", mapTitle:"Längre ord", mapBadge:"🐷", icon:"📝", color:"#8E24AA" },
+  { id:410, name:"Två ord", sub:"EN SOL, MER RIS", type:"sentence-read", wordLevel:7, mapGroup:"l5", mapTitle:"Meningar", mapBadge:"💬", icon:"💬", color:"#7B1FA2" },
+  { id:411, name:"Två ord", sub:"FIN ROS, GUL SOL", type:"sentence-read", wordLevel:8, mapGroup:"l5", mapTitle:"Meningar", mapBadge:"💬", icon:"💬", color:"#7B1FA2" },
+  { id:412, name:"Tre ord", sub:"EN FIN ROS", type:"sentence-read", wordLevel:9, mapGroup:"l5", mapTitle:"Meningar", mapBadge:"💬", icon:"💬", color:"#7B1FA2" },
+  { id:413, name:"Tre ord", sub:"LISA KAN LÄSA", type:"sentence-read", wordLevel:10, mapGroup:"l5", mapTitle:"Meningar", mapBadge:"💬", icon:"💬", color:"#7B1FA2" },
+  { id:414, name:"Småsagor", sub:"Två meningar", type:"story-read", wordLevel:11, mapGroup:"l6", mapTitle:"Sagor", mapBadge:"📚", icon:"📚", color:"#00897B" },
+  { id:415, name:"Småsagor", sub:"Tre meningar", type:"story-read", wordLevel:12, mapGroup:"l6", mapTitle:"Sagor", mapBadge:"📚", icon:"📚", color:"#00897B" },
+  { id:416, name:"Längre sagor", sub:"Fyra till fem meningar", type:"story-read", wordLevel:13, mapGroup:"l6", mapTitle:"Sagor", mapBadge:"📚", icon:"📚", color:"#00897B" },
 ];
 const WORLDS = [
   { key:"ljud",  name:"Ljudvärlden",  sub:"Lär dig bokstävernas ljud", badge:"S",  color:"#4ECDC4", levels: ACTIVE_LEVELS_SORTED },
