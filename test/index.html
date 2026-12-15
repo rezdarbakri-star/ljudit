@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215130812">
+<meta name="lj-build" content="20261215131129">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -5196,6 +5196,14 @@ function ShareSheet({ video, onClose }) {
 /* ─────────────────────────────────────────────
    DIPLOMKORTET – ritas som en bild (1080×1350, 4:5) som kan delas eller sparas i Bilder.
    ───────────────────────────────────────────── */
+// Vad diplomet betyder, så att den som ser bilden förstår (ägaren 15 dec 2026; texterna skrivna av ChatGPT).
+const DIPLOMA_DESC = {
+  "g:s1": "Kan nu lyssna på ett ord och bygga det med rätt bokstäver.",
+  "g:s2": "Kan nu bygga ord och välja bort bokstäver som inte hör dit.",
+  "g:l1": "Kan nu ljuda ihop flera bokstäver till ett helt ord.",
+  "g:l2": "Kan nu läsa sina första ord helt på egen hand!",
+};
+const diplomaDesc = (d) => DIPLOMA_DESC[d.key] || (d.key && d.key.indexOf("f:") === 0 ? "Kan nu känna igen bokstaven " + d.key.slice(2) + ", stor som liten, och vet hur den låter." : "");
 function drawDiploma(d) {
   return new Promise(async (resolve) => {
     try { if (document.fonts && document.fonts.load) { await document.fonts.load("900 80px Nunito"); await document.fonts.load("800 40px Nunito"); } } catch(e) {}
@@ -5223,10 +5231,19 @@ function drawDiploma(d) {
     g.fillStyle = d.color; g.beginPath(); g.arc(cx, cy, 112, 0, Math.PI * 2); g.fill();
     g.fillStyle = "#FFFFFF"; g.font = (d.badge.length === 1 ? "900 150px" : "120px") + " Nunito, system-ui, sans-serif"; g.textBaseline = "middle"; g.fillText(d.badge, cx, cy + (d.badge.length === 1 ? 8 : 4));
     g.textBaseline = "alphabetic";
-    g.fillStyle = "#2D3436"; g.font = "900 84px Nunito, system-ui, sans-serif"; g.fillText(d.title, W / 2, 935);
-    g.fillStyle = "#636E72"; g.font = "800 40px Nunito, system-ui, sans-serif"; g.fillText("Klarat i " + d.world + "!", W / 2, 1005);
     const dt = new Date(); const mon = ["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"][dt.getMonth()];
-    g.fillStyle = "#B2BEC3"; g.font = "800 34px Nunito, system-ui, sans-serif"; g.fillText(dt.getDate() + " " + mon + " " + dt.getFullYear(), W / 2, 1070);
+    const when = dt.getDate() + " " + mon + " " + dt.getFullYear(), desc = diplomaDesc(d);
+    g.fillStyle = "#2D3436"; g.font = "900 84px Nunito, system-ui, sans-serif"; g.fillText(d.title, W / 2, desc ? 915 : 935);
+    if (desc) {
+      // Raden som förklarar vad barnet kan nu (texterna skrivna av ChatGPT 15 dec 2026), bruten på högst två rader.
+      g.fillStyle = "#2D3436"; g.font = "800 38px Nunito, system-ui, sans-serif";
+      const words = desc.split(" "), lines = [""]; words.forEach(w => { const t = (lines[lines.length - 1] + " " + w).trim(); if (g.measureText(t).width > 720 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; });
+      lines.slice(0, 3).forEach((t, i) => g.fillText(t, W / 2, 985 + i * 50));
+      g.fillStyle = "#B2BEC3"; g.font = "800 32px Nunito, system-ui, sans-serif"; g.fillText(d.world + " · " + when, W / 2, 1140);
+    } else {
+      g.fillStyle = "#636E72"; g.font = "800 40px Nunito, system-ui, sans-serif"; g.fillText("Klarat i " + d.world + "!", W / 2, 1005);
+      g.fillStyle = "#B2BEC3"; g.font = "800 34px Nunito, system-ui, sans-serif"; g.fillText(when, W / 2, 1070);
+    }
     // Snigeln och avsändaren
     const fin = () => { g.fillStyle = "#FFFFFF"; g.font = "900 52px Nunito, system-ui, sans-serif"; g.fillText("ljudit.nu", W / 2 + 40, 1290); c.toBlob(b => resolve(b), "image/png"); };
     const m = new Image(); m.onload = () => { const mh = 110, mw = mh * m.naturalWidth / m.naturalHeight; g.drawImage(m, W / 2 - 170 - mw / 2 + 40, 1290 - mh + 22, mw, mh); fin(); };
