@@ -208,3 +208,9 @@ h1,h2,h3{text-wrap:balance;hyphens:manual;overflow-wrap:normal;word-break:normal
 .kl-shots img{width:100%;height:auto;border-radius:18px}
 @media(max-width:560px){.kl-shots{grid-template-columns:1fr 1fr}.kl-shots img:first-child{grid-column:1/-1}}
 @media(max-width:859px){.kl-hero{padding-top:20px}.kl-photo{max-width:230px;border-radius:22px}.kl-hero .kicker{margin-bottom:10px}.kl-hero .lead{font-size:1.05rem}.kl-price{margin-top:10px}.kl-hero .cta{margin:16px 0 10px}}
+.kl-q{display:grid;gap:16px;max-width:900px;margin:0 auto}
+@media(min-width:700px){.kl-q{grid-template-columns:1fr 1fr}}
+.kl-q .kl-item{background:#fff;box-shadow:var(--shadow)}
+.kl-peek{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:820px;margin:0 auto}
+.kl-peek img{width:100%;height:auto;border-radius:18px;box-shadow:var(--shadow)}
+@media(max-width:620px){.kl-peek{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -20px;padding:4px 20px 14px}.kl-peek img{flex:0 0 62%;width:62%;scroll-snap-align:center}}
