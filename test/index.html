@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216002625">
+<meta name="lj-build" content="20261216003526">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1501,13 +1501,13 @@ const navSecondary = { ...navPrimary, background:"white", color:"#2D3436", boxSh
 // Efter "Visa svaret" finns inget att trycka på: en liten mätare fylls och nästa kommer av sig självt
 // (ägarens ord 15 dec 2026: "Det måste vara antingen eller ... den ska bara rulla vidare, inte behöva klicka").
 const NEXT_MS = 2000;
-function NextLoader() {
+function NextLoader({ ms = NEXT_MS }) {
   const [on, setOn] = useState(false);
   useEffect(() => { const t = setTimeout(() => setOn(true), 30); return () => clearTimeout(t); }, []);
   return (
     <div aria-hidden="true" style={{ flex:1, height:53, display:"flex", alignItems:"center", justifyContent:"center" }}>
       <div style={{ width:120, height:8, borderRadius:999, background:"rgba(45,52,54,0.10)", overflow:"hidden" }}>
-        <div style={{ height:"100%", width: on ? "100%" : "0%", borderRadius:999, background:"var(--lj-accent, #4ECDC4)", transition:`width ${NEXT_MS - 60}ms linear` }} />
+        <div style={{ height:"100%", width: on ? "100%" : "0%", borderRadius:999, background:"var(--lj-accent, #4ECDC4)", transition:`width ${ms - 60}ms linear` }} />
       </div>
     </div>
   );
@@ -2432,6 +2432,9 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
   useEffect(() => { setAvailable(tiles); setPlaced([]); setUsedIds(new Set()); setRevealed(false); }, [tiles]);
   // Ordet hörs innan barnet ska bygga det (ägarens ord 15 dec 2026: "annars kommer folk börja gissa vad de ska skriva").
   useEffect(() => { if (!current) return; const t = setTimeout(() => playWords(current.words || [current.word]), 700); return () => clearTimeout(t); }, [current]);
+  // Skrivdelen rullar vidare av sig själv, precis som läsdelen (ägaren 16 dec 2026: läs och skriv ska bete sig lika). Två ord får längre tid, så att båda hinner höras.
+  const nextMs = NEXT_MS + ((current && current.words ? current.words.length : 1) - 1) * 1300;
+  useEffect(() => { if (!revealed) return; const t = setTimeout(() => handleNext(), nextMs); return () => clearTimeout(t); }, [revealed]);
 
   useEffect(() => {
     if (skipRoundRef) skipRoundRef.current = () => {
@@ -2539,7 +2542,7 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
           </div>
         )}
         action={revealed
-          ? <NavBar><button onClick={handleNext} style={navPrimary}>Nästa ord →</button></NavBar>
+          ? <NavBar><NextLoader ms={nextMs} /></NavBar>
           : <NavBar>
               <button onClick={() => playWords(parts)} style={navPrimary}>{parts.length > 1 ? "Hör orden" : "Hör ordet"}</button>
             </NavBar>}
@@ -6023,7 +6026,7 @@ function App() {
         />
       )}
       {screen === "playing" && (
-        <div data-lj-play="1" style={{ "--lj-accent": (currentLevel && currentLevel.color) || "#4ECDC4", touchAction:"manipulation", overscrollBehavior:"none", overflow:"hidden", flex:1, minHeight:0 }}>
+        <div data-lj-play="1" style={{ "--lj-accent": "#2D3436", touchAction:"manipulation", overscrollBehavior:"none", overflow:"hidden", flex:1, minHeight:0 }}>
           {renderGame()}
         </div>
       )}
@@ -6313,7 +6316,7 @@ function App() {
     document.addEventListener("pointerdown", onTap, true);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) return; if (state.rec) finish("", false, true); else close(); });
     // iPhone: knappar ska svara på första trycket, utan väntan på dubbeltryck-zoom.
-    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}html.lj-hasrec [data-lj-nav]{padding-right:74px}html.lj-hasrec [data-lj-play]{--lj-accent:#2D3436 !important}"; document.head.appendChild(tcss);
+    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}html.lj-hasrec [data-lj-nav]{padding-right:74px}"; document.head.appendChild(tcss);
     var css = document.createElement("style");
     css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#F7F9FB;transition:opacity .4s ease}" +
       "html.lj-rec #root{position:relative;z-index:1}" +
