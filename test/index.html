@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215235513">
+<meta name="lj-build" content="20261215235930">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -2981,7 +2981,12 @@ function RecButton() {
   const [st, setSt] = useState({ rec:false, sec:0 });
   const [msg, setMsg] = useState("");
   const [ask, setAsk] = useState(false);
+  const [armed, setArmed] = useState(false); // tryckt, men kameran är inte klar än: knappen visar redan inspelningsläget
   useEffect(() => window.LjRec ? window.LjRec.sub(setSt) : undefined, []);
+  useEffect(() => { if (!armed) return; if (st.rec) return; const t = setTimeout(() => setArmed(false), 5000); return () => clearTimeout(t); }, [armed, st.rec]);
+  const wasRec = useRef(false);
+  useEffect(() => { if (wasRec.current && !st.rec) setArmed(false); wasRec.current = st.rec; }, [st.rec]);
+  const on = st.rec || armed;
   const flash = (t) => { setMsg(t); setTimeout(() => setMsg(""), t.length > 40 ? 8000 : 3500); };
   const camMsg = (e) => {
     const n = (e && e.name) || "", m = (e && e.message) || "";
@@ -3013,7 +3018,8 @@ function RecButton() {
     window.__ljRecording = true;
     try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch(e) {}
     try { const c = window.__ljGetCtx && window.__ljGetCtx(); if (c && c.state !== "running") c.resume(); } catch(e) {}
-    window.LjRec.start().catch((e) => { if (e && e.message !== "cancelled") flash(camMsg(e)); });
+    setArmed(true);
+    window.LjRec.start().catch((e) => { setArmed(false); if (e && e.message !== "cancelled") flash(camMsg(e)); });
   };
   const toggle = () => {
     if (!window.LjRec) return;
@@ -3026,18 +3032,23 @@ function RecButton() {
     // Nere till höger, där tummen når (ägarens ord 15 dec 2026: "den bör vara åtkomlig från fingret - typ till höger nedre hörnet").
     // Ligger i höjd med spelets knapp; knappraden lämnar plats åt den (html.lj-hasrec [data-lj-nav]).
     <div data-lj-norec="1" style={{ position:"fixed", right:16, bottom:`calc(env(safe-area-inset-bottom, 0px) + ${(NAV_H - 64) / 2}px)`, zIndex:5 }}>
-      <button onClick={toggle} aria-label={st.rec ? "Stoppa inspelningen" : "Spela in med kameran"} style={{
-        height:64, minWidth:64, padding: st.rec ? "0 14px" : 0, borderRadius:999, border: st.rec ? "5px solid #E5484D" : "5px solid white", cursor:"pointer", whiteSpace:"nowrap", boxSizing:"border-box",
-        background: st.rec ? "#E5484D" : "transparent", animation: st.rec ? "ljRecPulse 1.6s ease-in-out infinite" : "none", color:"white", display:"flex", alignItems:"center", justifyContent:"center", gap:8,
-        fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:14, boxShadow:"0 0 0 1.5px rgba(45,52,54,0.22), inset 0 0 0 1.5px rgba(45,52,54,0.22), 0 4px 14px rgba(45,52,54,0.25)",
-        transition:"background .25s, border-color .25s, padding .25s" }}>
-        <style>{"@keyframes ljRecPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.55)}50%{box-shadow:0 0 0 10px rgba(229,72,77,0)}}"}</style>
-        {/* Vit ring som i Snapchat, inte röd (ägarens ord 15 dec 2026 kväll: "bör inte vara röd den bör va som snapshat- annars känns det intimidating"). Rött syns bara under inspelning. */}
-        {/* Vit ring med röd mitt, som iPhones videoknapp (ägarens ord 15 dec 2026: "inte videokamera. En röd knapp."). Vid tryck fylls hela knappen med rött (ägarens ord: "så fyller den röda hela så det blir helröd ... då ser man att nu spelar det in"), med vit stoppfyrkant och tiden. */}
-        <span style={{ width: st.rec ? 14 : 46, height: st.rec ? 14 : 46, borderRadius: st.rec ? 4 : 999, background: st.rec ? "white" : "#E5484D", transition:"all .25s", flex:"none" }} />
-        {st.rec && <span>{mm}</span>}
+      {/* Vit ring med röd mitt, som iPhones videoknapp. Vid tryck växer det röda mjukt ut över hela knappen och en vit stoppfyrkant tonar in.
+          Knappen har alltid samma storlek och tiden ligger ovanför den, så inget i spelet flyttar sig (ägarens ord 15 dec 2026: "Animeringen måste vara smooth över till inspelning").
+          Rörelsen börjar i trycket, inte när kameran är klar. */}
+      <style>{"@keyframes ljRecPulse{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.45);opacity:0}}"}</style>
+      <div aria-hidden="true" style={{ position:"absolute", right:0, bottom:76, width:64, display:"flex", justifyContent:"center", pointerEvents:"none",
+        opacity: st.rec ? 1 : 0, transform: st.rec ? "translateY(0)" : "translateY(6px)", transition:"opacity .3s ease, transform .3s ease" }}>
+        <span style={{ background:"rgba(45,52,54,0.6)", color:"white", borderRadius:999, padding:"4px 10px", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:13, fontVariantNumeric:"tabular-nums" }}>{mm}</span>
+      </div>
+      <button onClick={toggle} aria-label={on ? "Stoppa inspelningen" : "Spela in med kameran"} style={{
+        position:"relative", display:"block", width:64, height:64, padding:0, borderRadius:999, border:"5px solid white", cursor:"pointer", boxSizing:"border-box", background:"transparent",
+        boxShadow:"0 0 0 1.5px rgba(45,52,54,0.22), 0 4px 14px rgba(45,52,54,0.25)" }}>
+        {st.rec && <span style={{ position:"absolute", inset:-5, borderRadius:999, background:"#E5484D", animation:"ljRecPulse 1.6s ease-out infinite" }} />}
+        <span style={{ position:"absolute", inset:-5, borderRadius:999, background:"#E5484D", transform: on ? "scale(1)" : "scale(0.72)", transition:"transform .38s cubic-bezier(.2,.8,.2,1)" }} />
+        <span style={{ position:"absolute", left:"50%", top:"50%", width:20, height:20, margin:"-10px 0 0 -10px", borderRadius:5, background:"white",
+          opacity: on ? 1 : 0, transform: on ? "scale(1)" : "scale(0.4)", transition:"opacity .3s ease, transform .38s cubic-bezier(.2,.8,.2,1)" }} />
       </button>
-      {msg && <div style={{ position:"absolute", right:0, bottom:62, background:"#2D3436", color:"white", borderRadius:14, padding:"8px 12px",
+      {msg && <div style={{ position:"absolute", right:0, bottom:76, background:"#2D3436", color:"white", borderRadius:14, padding:"8px 12px",
         fontSize:13, fontWeight:700, whiteSpace: msg.length > 40 ? "normal" : "nowrap", width: msg.length > 40 ? 240 : "auto", lineHeight:1.4, zIndex:50, boxShadow:"0 8px 20px rgba(0,0,0,0.2)", animation:"obUp .3s ease both" }}>{msg}</div>}
       {ask && (
         <div onClick={() => setAsk(false)} style={{ position:"fixed", inset:0, background:"rgba(45,52,54,0.55)", zIndex:1000,
@@ -6293,7 +6304,7 @@ function App() {
     document.addEventListener("pointerdown", onTap, true);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) return; if (state.rec) finish("", false, true); else close(); });
     // iPhone: knappar ska svara på första trycket, utan väntan på dubbeltryck-zoom.
-    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}html.lj-hasrec [data-lj-nav]{padding-right:74px}html.lj-hasrec.lj-recording [data-lj-nav]{padding-right:104px}"; document.head.appendChild(tcss);
+    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}html.lj-hasrec [data-lj-nav]{padding-right:74px}"; document.head.appendChild(tcss);
     var css = document.createElement("style");
     css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#F7F9FB;transition:opacity .4s ease}" +
       "html.lj-rec #root{position:relative;z-index:1}" +
