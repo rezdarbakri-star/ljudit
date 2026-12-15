@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215193743">
+<meta name="lj-build" content="20261215194022">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1446,15 +1446,18 @@ function SkyTint({ color }) {
   return null;
 }
 // Knappraden längst ner: en bred huvudknapp i mitten och en rund plats på var sida, alltid symmetrisk.
-const navPrimary = { flex:1, minWidth:0, fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
-  background:"#2D3436", color:"white", padding:"15px 18px", cursor:"pointer", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" };
+// Samma knapp som kartans "Fortsätt": banans färg, rundade hörn, färgat sken (ägarens ord 15 dec 2026: "det är en fin neon
+// ljus knapp o sen inte"). Färgen kommer från --lj-accent, som spelskärmen sätter till banans färg.
+const navPrimary = { flex:1, minWidth:0, fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:18, borderRadius:20, border:"none",
+  background:"var(--lj-accent, #4ECDC4)", color:"white", padding:"16px 20px", cursor:"pointer", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis",
+  boxShadow:"0 8px 26px color-mix(in srgb, var(--lj-accent, #4ECDC4) 40%, transparent)" };
 // En knapp längst ner, samma form och plats i alla spel (ägarens ord 15 dec 2026: "Duolingo har en knapp längst ner som man
 // bara spammar ... Det måste ju vara enhetligt"). Inga runda sidoknappar, inga emojiknappar. Två svar (Fel/Rätt) är två
 // knappar i samma form, den ljusa till vänster.
 const navSecondary = { ...navPrimary, background:"white", color:"#2D3436", boxShadow:"0 8px 20px rgba(45,52,54,0.10)" };
 function NavBar({ children }) {
   return (
-    <div style={{ display:"flex", alignItems:"center", gap:10, width:"100%", maxWidth:420, boxSizing:"border-box" }}>
+    <div style={{ display:"flex", alignItems:"center", gap:10, width:"100%", maxWidth:340, boxSizing:"border-box" }}>
       {children}
     </div>
   );
@@ -4078,11 +4081,17 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
   // Öarna ligger i sicksack nerför kartan, som en överkarta.
   const ISL = [{ x:30, y:190 }, { x:70, y:430 }, { x:32, y:670 }];
   const H = 860;
+  // Kartan står still och fyller skärmen (ägarens ord 15 dec 2026: "Gillar inte att den glider runt och glappar").
+  // Ingen rullning: hela kartan skalas så att den är exakt så hög som fönstret.
+  const [vh, setVh] = useState(() => window.innerHeight);
+  useEffect(() => { const f = () => setVh(window.innerHeight); window.addEventListener("resize", f); window.addEventListener("orientationchange", f);
+    return () => { window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); }; }, []);
+  const fit = vh / H;
   const W0 = 400; const px = (p) => p / 100 * W0;
   const path = `M ${px(ISL[0].x)} ${ISL[0].y + 40} C ${px(ISL[0].x) + 40} ${ISL[0].y + 170}, ${px(ISL[1].x) - 60} ${ISL[1].y - 120}, ${px(ISL[1].x)} ${ISL[1].y + 40} C ${px(ISL[1].x) + 40} ${ISL[1].y + 170}, ${px(ISL[2].x) + 60} ${ISL[2].y - 120}, ${px(ISL[2].x)} ${ISL[2].y + 40}`;
   const zw = zoom ? WORLDS.findIndex(w => w.key === zoom) : -1;
   return (
-    <div className="ljow" style={{ position:"fixed", inset:0, overflowY:"auto", overflowX:"hidden",
+    <div className="ljow" style={{ position:"fixed", inset:0, overflow:"hidden", overscrollBehavior:"none", touchAction:"none",
       background:"linear-gradient(180deg, #8FD8F2 0%, #BDEBF7 28%, #E4F6F4 55%, #F1ECFF 100%)" }}>
       <SkyTint color="#8FD8F2" />
       <style>{`
@@ -4109,14 +4118,14 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
       `}</style>
 
       {/* Moln och sol */}
-      <div aria-hidden="true" style={{ position:"absolute", inset:0, height:H, pointerEvents:"none", overflow:"hidden" }}>
+      <div aria-hidden="true" style={{ position:"absolute", inset:0, pointerEvents:"none", overflow:"hidden" }}>
         <div style={{ position:"absolute", right:26, top:84, width:70, height:70, borderRadius:"50%", background:"radial-gradient(circle, #FFF6B8 0%, #FFE066 60%, rgba(255,224,102,0) 72%)" }} />
         {[{ t:120, w:90, h:30, d:38, o:-8 }, { t:260, w:70, h:24, d:46, o:-26 }, { t:520, w:110, h:34, d:52, o:-14 }, { t:760, w:80, h:26, d:44, o:-34 }].map((c, i) => (
           <span key={i} className="cloud" style={{ top:c.t, width:c.w, height:c.h, animationDuration: c.d + "s", animationDelay: c.o + "s" }} />
         ))}
       </div>
 
-      <div style={{ position:"sticky", top:0, zIndex:10, display:"flex", alignItems:"center", justifyContent:"space-between",
+      <div style={{ position:"absolute", top:0, left:0, right:0, zIndex:10, display:"flex", alignItems:"center", justifyContent:"space-between",
         padding:"calc(10px + env(safe-area-inset-top, 0px)) 16px 10px" }}>
         <div style={{ display:"flex", alignItems:"center", gap:10, height:48, boxSizing:"border-box", background:"rgba(255,255,255,.85)", borderRadius:999, padding:"0 18px 0 10px", boxShadow:"0 4px 14px rgba(22,50,60,.10)" }}>
           <span style={{ display:"grid", placeItems:"center", width:32, height:36 }}><MascotImg mood="happy" size={30} style={{ display:"block", maxHeight:34, width:"auto" }} /></span>
@@ -4131,7 +4140,9 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
         </div>
       </div>
 
-      <div className="zoomer" style={{ position:"relative", maxWidth:420, margin:"-56px auto 0", height:H,
+      <div style={{ position:"absolute", top:0, left:"50%", width: Math.min(420, Math.ceil(window.innerWidth / fit)), height:H, marginLeft: -Math.min(420, Math.ceil(window.innerWidth / fit)) / 2,
+        transform:`scale(${fit})`, transformOrigin:"top center" }}>
+      <div className="zoomer" style={{ position:"relative", height:H,
         transformOrigin: zw >= 0 ? `${ISL[zw].x}% ${ISL[zw].y}px` : "50% 50%", transform: zoom ? "scale(3.4)" : "none", opacity: zoom ? 0 : 1 }}>
         {/* Kullar i bakgrunden */}
         <svg viewBox={`0 0 ${W0} ${H}`} preserveAspectRatio="none" aria-hidden="true" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }}>
@@ -4181,6 +4192,7 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
             </button>
           );
         })}
+      </div>
       </div>
     </div>
   );
@@ -5901,7 +5913,7 @@ function App() {
         />
       )}
       {screen === "playing" && (
-        <div data-lj-play="1" style={{ touchAction:"manipulation", overscrollBehavior:"none", overflow:"hidden", flex:1, minHeight:0 }}>
+        <div data-lj-play="1" style={{ "--lj-accent": (currentLevel && currentLevel.color) || "#4ECDC4", touchAction:"manipulation", overscrollBehavior:"none", overflow:"hidden", flex:1, minHeight:0 }}>
           {renderGame()}
         </div>
       )}
