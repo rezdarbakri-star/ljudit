@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215205316">
+<meta name="lj-build" content="20261215205542">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -6310,6 +6310,20 @@ function App() {
       if (!fade) { c.remove(); return; }
       requestAnimationFrame(function () { c.style.opacity = "0"; setTimeout(function () { c.remove(); }, 500); });
     }
+    // Väntar på nya bilder ur en ström som just bytts: några riktiga bildrutor och en kort stund till, så att exponeringen hunnit ställa in sig. Högst 2,5 s.
+    function newFrames(v) {
+      return new Promise(function (res) {
+        var done = false, ok = function () { if (!done) { done = true; res(); } };
+        setTimeout(ok, 2500);
+        if (!v) return ok();
+        // Strömmen är bytt när videons tid har börjat om och går framåt igen med bild.
+        var t0 = v.currentTime, seen = -1, iv = setInterval(function () {
+          var t = v.currentTime; if (!v.videoWidth || v.readyState < 2) { seen = -1; return; }
+          if (seen < 0) { seen = t; return; }
+          if (t > seen + 0.1 || t < t0) { clearInterval(iv); setTimeout(ok, 250); }
+        }, 50); setTimeout(function () { clearInterval(iv); }, 2600);
+      });
+    }
     function firstFrame(v) { // väntar tills videon faktiskt visar bild, högst 1,5 s
       return new Promise(function (res) {
         var done = false, ok = function () { if (!done) { done = true; res(); } };
@@ -6371,7 +6385,8 @@ function App() {
           if (hidden) { hidden.srcObject = both; hidden.play().catch(function () {}); }
           if (preview) { preview.srcObject = both; preview.play().catch(function () {}); }
           if (old && old !== both) old.getTracks().forEach(function (t) { t.stop(); });
-          return new MediaStream(both.getAudioTracks());
+          // Inspelningen börjar först när den nya kameraströmmen ger bild. Annars blir första sekunden svart (ägarens ord 15 dec 2026: "Första sekunden är svart i videon (fel)").
+          return newFrames(hidden || preview).then(function () { return new MediaStream(both.getAudioTracks()); });
         }).catch(function () { return md.getUserMedia({ audio: true }).catch(function () { return null; }); });
       }).then(function (micStream) {
         mic = micStream;
