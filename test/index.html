@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216000405">
+<meta name="lj-build" content="20261216001212">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -2512,14 +2512,14 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
         slotH={stageH}
         cards={revealed ? (
           <div data-lj-cards="1" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:16, height:stageH }}>
-            <div style={{ fontSize: Math.min(parts.length > 1 ? 72 : 96, stageH * 0.55), lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>
-            <div style={{ fontSize: parts.length > 1 ? 30 : 38, fontWeight:900, color: camOn() ? "white" : "#2D3436", textShadow: camOn() ? "0 2px 14px rgba(0,0,0,.5)" : "none" }}>{shown}!</div>
+            <div data-lj-show="bare" style={{ fontSize: Math.min(parts.length > 1 ? 72 : 96, stageH * 0.55), lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>
+            <div data-lj-show="bare" style={{ fontSize: parts.length > 1 ? 30 : 38, fontWeight:900, color: camOn() ? "white" : "#2D3436", textShadow: camOn() ? "0 2px 14px rgba(0,0,0,.5)" : "none" }}>{shown}!</div>
           </div>
         ) : (
           <div style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", justifyContent:"flex-end", gap:14 }}>
             <div style={{ display:"flex", gap:8, justifyContent:"center" }}>
               {fmtWord(target).split("").map((ch, i) => (
-                <div key={i} style={{
+                <div key={i} data-lj-show="1" style={{
                   width: Math.min(slotBox, (300 - starts.size * 12) / target.length), height: slotBox, borderRadius:14, boxSizing:"border-box", marginLeft: starts.has(i) ? 12 : 0,
                   border: feedback === "wrong" && i === placed.length ? "3px solid #E17055" : placed[i] ? "3px solid #00B894" : "3px dashed #DFE6E9",
                   background: placed[i] ? "#E8F8F5" : "white",
@@ -6464,7 +6464,10 @@ function App() {
         try {
         var v = hidden;
         H = Math.min(2400, Math.max(1440, Math.round(W * innerHeight / innerWidth / 2) * 2)); // samma format som skärmen
-        var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
+        // Videon kodas 720 bred. I 1080 hann telefonen inte med: bilden släpade efter, gick i slow motion och slutet kom aldrig med
+        // (uppmätt i ägarens video 16 dec 2026: tryckringen på 0,9 s tog 3 s, 73 unika rutor av 229, ingen slutslinga).
+        var Q = 2 / 3, cv = document.createElement("canvas"); cv.width = Math.round(W * Q / 2) * 2; cv.height = Math.round(H * Q / 2) * 2; var g = cv.getContext("2d");
+        g.scale(cv.width / W, cv.height / H);
         try { draw(g, v); } catch (e0) {} // första bildrutan finns innan inspelaren kopplas på
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
         var out = cv.captureStream(30);
@@ -6486,7 +6489,7 @@ function App() {
         } catch (e) { window.__ljRecDest = null; if (mic) mic.getAudioTracks().forEach(function (t) { out.addTrack(t); }); }
         var types = ["video/mp4;codecs=avc3,mp4a", "video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
         var type = types.filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0] || "";
-        mr = new MediaRecorder(out, type ? { mimeType: type, videoBitsPerSecond: 8e6 } : {}); chunks = [];
+        mr = new MediaRecorder(out, type ? { mimeType: type, videoBitsPerSecond: 5e6 } : {}); chunks = [];
         mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
         var thisMr = mr;
         mr.onerror = function () { if (!thisMr.__skip) set({ rec: false, sec: 0, ending: false, failed: true }); };
