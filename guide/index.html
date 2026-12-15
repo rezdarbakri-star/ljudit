@@ -71,6 +71,8 @@
   .tile{width:clamp(62px,17.5vw,80px);aspect-ratio:3/4;border-radius:17px;background:#fff;
     box-shadow:0 10px 24px rgba(45,52,54,.13);display:flex;flex-direction:column;align-items:center;
     justify-content:center;gap:3px;animation:pop .5s cubic-bezier(.3,1.5,.5,1) backwards}
+  .order{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 20px}
+  .order span{width:38px;height:48px;border-radius:11px;background:#fff;box-shadow:0 6px 14px rgba(45,52,54,.12);display:flex;align-items:center;justify-content:center;font-family:Fraunces,Georgia,serif;font-weight:900;font-size:22px}
   .toy{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:clamp(62px,17.5vw,80px)}
   .toy span{font-size:38px;line-height:1}.toy i{font-style:normal;font-weight:800;font-size:13px;color:var(--tint,#4ECDC4)}
   .toy small{font-size:10px;font-weight:700;line-height:1.15;text-align:center;opacity:.6}
@@ -290,25 +292,21 @@
   <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen S,</span> <span class="f">byt till <strong>O-kortet</strong>.</span></span></li><li><span class="st"><span class="f">Visa leksaksdjuret och O-kortet</span> <span class="f">och fråga på samma sätt</span> <span class="f">som med S.</span></span></li><li><span class="st"><span class="f">Gör samma lekar</span> <span class="f">och följ samma tips.</span></span></li></ol>
 </section>
 
-<section class="card" data-label="Lägg till L" style="--tint:#2ECC71">
-  <span class="eyebrow">Bygg vidare</span>
-  <h2><span class="f">Lägg till L</span></h2>
-  <div class="tiles">
-    <div class="toy" aria-label="Ert eget leksaksdjur, till exempel en ko"><span>🐄</span><i>mu</i><small>eget leksaksdjur</small></div>
-    <button class="tile" data-s="L" type="button" aria-label="Lyssna på ljudet L"><span class="spk" aria-hidden="true">♪</span><b>L</b><i>lll</i></button>
-  </div>
-  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen</span> <span class="f">S och O,</span> <span class="f">byt till <strong>L-kortet</strong>.</span></span></li><li><span class="st"><span class="f">Visa leksaksdjuret och L-kortet</span> <span class="f">och fråga på samma sätt</span> <span class="f">som med S.</span></span></li><li><span class="st"><span class="f">Gör samma lekar</span> <span class="f">och följ samma tips.</span></span></li></ol>
-</section>
-
-<section class="card" data-label="S, O och L tillsammans" style="--tint:#E67E22">
-  <span class="eyebrow">Bygg vidare</span>
-  <h2><span class="f">Blanda S, O och L</span></h2>
+<section class="card" data-label="S och O tillsammans" style="--tint:#E67E22">
+  <span class="eyebrow">Två kort</span>
+  <h2><span class="f">S och O</span> <span class="f">tillsammans</span></h2>
   <div class="tiles">
     <button class="tile" data-s="S" type="button" aria-label="Lyssna på ljudet S"><span class="spk" aria-hidden="true">♪</span><b>S</b><i>sss</i></button>
     <button class="tile" data-s="O" type="button" aria-label="Lyssna på ljudet O"><span class="spk" aria-hidden="true">♪</span><b>O</b><i>ooo</i></button>
-    <button class="tile" data-s="L" type="button" aria-label="Lyssna på ljudet L"><span class="spk" aria-hidden="true">♪</span><b>L</b><i>lll</i></button>
   </div>
-  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen L,</span> <span class="f">blanda <strong>alla tre korten</strong>.</span></span></li><li><span class="st"><span class="f">Fråga ditt barn:</span> <span class="f"><strong>”Peka på den som säger lll.”</strong></span></span></li><li><span class="st"><span class="f">Blanda igen och fråga</span> <span class="f">efter sss eller ooo.</span></span></li></ol>
+  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen O,</span> <span class="f">lägg fram <strong>S och O</strong></span> <span class="f">bredvid varandra.</span></span></li><li><span class="st"><span class="f">Fråga ditt barn:</span> <span class="f"><strong>”Peka på den som säger sss.”</strong></span></span></li><li><span class="st"><span class="f">Byt plats på korten</span> <span class="f">och fråga efter ooo.</span></span></li><li><span class="st"><span class="f">Så lär sig barnet att korten</span> <span class="f">är <strong>olika</strong></span> <span class="f">och säger olika ljud.</span></span></li></ol>
+</section>
+
+<section class="card" data-label="Ordningen" style="--tint:#2ECC71">
+  <span class="eyebrow">Ordningen</span>
+  <h2><span class="f">En ny bokstav</span> <span class="f">i taget</span></h2>
+  <div class="order" aria-label="Ordningen: S, O, L, I, R, M, N"><span>S</span><span>O</span><span>L</span><span>I</span><span>R</span><span>M</span><span>N</span></div>
+  <ol class="steps"><li><span class="st"><span class="f">Efter S och O kommer <strong>L</strong>,</span> <span class="f">sedan I, R, M och N.</span></span></li><li><span class="st"><span class="f">Visa varje ny bokstav</span> <span class="f">bredvid leksaksdjuret,</span> <span class="f">precis som med S.</span></span></li><li><span class="st"><span class="f">Lägg den sedan bredvid korten</span> <span class="f">som barnet <strong>redan kan</strong>.</span></span></li><li><span class="st"><span class="f">Ta nästa bokstav först när barnet</span> <span class="f">pekar rätt på den nya.</span></span></li></ol>
 </section>
 
 <section class="card fran" data-label="Från ljud till ord" style="--tint:#9B59B6">
