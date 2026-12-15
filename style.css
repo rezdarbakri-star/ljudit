@@ -220,3 +220,5 @@ h1,h2,h3{text-wrap:balance;hyphens:manual;overflow-wrap:normal;word-break:normal
 @media(max-width:859px){.kl-hero .kl-trio{justify-content:center}}
 .offer{background:#FFF6D6;border-radius:18px;padding:14px 16px;margin-top:12px;font-size:.98rem;line-height:1.45}
 .offer b{display:block;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+
+[hidden]{display:none!important}

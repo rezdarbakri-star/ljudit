@@ -3,7 +3,8 @@
 window.LJUDIT = {
   pris: "199 kr",       // hans val 15 dec kväll: "199kr", efter 269 och 349
   prisNot: "Fri frakt inom Sverige", // hans ord 25 nov: "Fixa ett pris där frakt ingår ba"
-  stripeLank: "https://buy.stripe.com/8x2aEW2NzefN0Oz7WYdZ608", // skapad 15 dec, 199 kr, fri frakt, leverans bara Sverige
+  stripeLank: "https://buy.stripe.com/8x2aEW2NzefN0Oz7WYdZ608", // skapad 15 dec, 199 kr, fri frakt, leverans bara Sverige. Avstängd i Stripe 15 dec kväll.
+  kortlekSaljs: false,  // hans ord 15 dec kväll: "Sluta sälja korten". Alla 100 sparas till lanseringen. true + aktiv Stripe-länk = sälj igen.
   kontakt: null,         // t.ex. "hej@ljudit.nu" — beslut webby-ljudit-03
   saljare: "Rezdar Bakri, enskild firma", // hans besked 27 nov: "Jag har en enskild firma"
   orgnr: null,           // personnummer publiceras inte utan hans uttryckliga ja
@@ -46,7 +47,13 @@ window.LJUDIT = {
       if (c.appStoreLank) el.href = c.appStoreLank;
       else if (c.appWebbLank) el.href = c.appWebbLank;
     });
+    // Kortleken säljs inte: allt som hör till köpet göms och lanseringserbjudandet visas i stället.
+    if (c.kortlekSaljs === false) {
+      document.querySelectorAll("[data-sale]").forEach(function (el) { el.hidden = true; });
+      document.querySelectorAll("[data-nosale]").forEach(function (el) { el.hidden = false; });
+    }
     document.querySelectorAll("[data-buy]").forEach(function (el) {
+      if (c.kortlekSaljs === false) { el.removeAttribute("href"); return; }
       if (c.stripeLank) { el.href = c.stripeLank; }
       else {
         el.removeAttribute("href");
