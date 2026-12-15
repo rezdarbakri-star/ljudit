@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215233744">
+<meta name="lj-build" content="20261215234120">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -6343,7 +6343,6 @@ function App() {
       curtain = document.createElement("div"); curtain.id = "lj-curtain";
       curtain.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,#F7F9FB 0%,#EAF6F5 100%);opacity:1;transition:opacity .45s ease";
       curtain.innerHTML = '<img alt="" style="width:96px;height:auto;animation:ljCurtain 1.4s ease-in-out infinite">' +
-        '<div style="font:800 17px Nunito,system-ui,sans-serif;color:#636E72;letter-spacing:.2px">Kameran startar …</div>' +
         '<style>@keyframes ljCurtain{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.04)}}</style>';
       curtain.querySelector("img").src = logo.src || (window.MASCOT && MASCOT.happy) || "";
       document.body.appendChild(curtain);
