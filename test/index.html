@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215123006">
+<meta name="lj-build" content="20261215123950">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -4364,69 +4364,133 @@ const hexA = (hex, a) => {
 };
 function WorldsScreen({ completedLevels, onPick, onProfile }) {
   const [zoom, setZoom] = useState(null);
-  const pick = (w) => { if (zoom) return; setZoom(w.key); playSfx && playSfx("loading", 0.15); setTimeout(() => onPick(w), 520); };
-  const pos = [{ x:28, y:0 }, { x:72, y:1 }, { x:30, y:2 }];
+  // Samma tryck-lösning som kartan: iPhone-Safari slänger ibland klicket, så världen öppnas när fingret släpps.
+  // Släppet lyssnas på över hela fönstret, eftersom det ibland landar på kartan bakom ön.
+  const tapRef = useRef(null);
+  const pickRef = useRef(null);
+  useEffect(() => {
+    const up = (e) => { const d = tapRef.current; if (!d || d.done) return;
+      if (Math.abs(e.clientX - d.x) < 14 && Math.abs(e.clientY - d.y) < 14 && Date.now() - d.t < 900) { d.done = true; pickRef.current && pickRef.current(d.w); } };
+    window.addEventListener("pointerup", up, true);
+    return () => window.removeEventListener("pointerup", up, true);
+  }, []);
+  const tap = (w) => ({
+    onPointerDown: (e) => { tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now(), done: false, w }; },
+    onClick: () => { const d = tapRef.current; if (d && d.done && Date.now() - d.t < 1500) return; pickRef.current && pickRef.current(w); },
+  });
+  const pick = (w) => { if (zoom) return; setZoom(w.key); try { playSfx("loading", 0.15); } catch(e) {} setTimeout(() => onPick(w), 560); };
+  pickRef.current = pick;
+  const stats = WORLDS.map(w => { const done = w.levels.filter(l => completedLevels.has(l.id)).length; return { done, total: w.levels.length, all: done === w.levels.length && w.levels.length > 0 }; });
+  const curIdx = Math.max(0, stats.findIndex(s => !s.all));
+  // Öarna ligger i sicksack nerför kartan, som en överkarta.
+  const ISL = [{ x:30, y:190 }, { x:70, y:430 }, { x:32, y:670 }];
+  const H = 860;
+  const W0 = 400; const px = (p) => p / 100 * W0;
+  const path = `M ${px(ISL[0].x)} ${ISL[0].y + 40} C ${px(ISL[0].x) + 40} ${ISL[0].y + 170}, ${px(ISL[1].x) - 60} ${ISL[1].y - 120}, ${px(ISL[1].x)} ${ISL[1].y + 40} C ${px(ISL[1].x) + 40} ${ISL[1].y + 170}, ${px(ISL[2].x) + 60} ${ISL[2].y - 120}, ${px(ISL[2].x)} ${ISL[2].y + 40}`;
+  const zw = zoom ? WORLDS.findIndex(w => w.key === zoom) : -1;
   return (
-    <div className="ljworlds" style={{ position:"fixed", inset:0, overflowY:"auto", background:"linear-gradient(180deg, #F7F9FB 0%, #EAF6F7 55%, #F3ECFF 100%)" }}>
+    <div className="ljow" style={{ position:"fixed", inset:0, overflowY:"auto", overflowX:"hidden",
+      background:"linear-gradient(180deg, #8FD8F2 0%, #BDEBF7 28%, #E4F6F4 55%, #F1ECFF 100%)" }}>
       <style>{`
-        .ljworlds, .ljworlds * { -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
-        .ljworlds .wd { animation: wdIn .5s cubic-bezier(.2,.9,.3,1.2) both; }
-        .ljworlds .wd:active .orb { transform: scale(.95); }
-        .ljworlds .orb { transition: transform .12s ease; }
-        .ljworlds .zoom { transition: transform .52s cubic-bezier(.6,0,.4,1), opacity .52s ease; }
-        @keyframes wdIn { from { opacity:0; transform: translate(-50%,-50%) scale(.5); } to { opacity:1; transform: translate(-50%,-50%) scale(1); } }
-        @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-        @media (prefers-reduced-motion: reduce) { .ljworlds .wd { animation:none !important; } }
+        .ljow, .ljow * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+        .ljow .cloud { position:absolute; background:white; border-radius:999px; opacity:.92; animation: drift linear infinite; }
+        .ljow .cloud::before, .ljow .cloud::after { content:""; position:absolute; background:white; border-radius:50%; }
+        .ljow .cloud::before { width:55%; height:160%; left:14%; bottom:20%; }
+        .ljow .cloud::after { width:40%; height:130%; right:12%; bottom:25%; }
+        .ljow .isl { animation: islIn .6s cubic-bezier(.2,.9,.3,1.25) both; }
+        .ljow .float { animation: float 3.4s ease-in-out infinite; }
+        .ljow .blk { transition: transform .12s ease; }
+        .ljow .isl:active .blk { transform: scale(.93) translateY(4px); }
+        .ljow .hop { animation: hop 1.6s ease-in-out infinite; }
+        .ljow .spark { position:absolute; animation: twinkle 2.4s ease-in-out infinite; pointer-events:none; }
+        .ljow .zoomer { transition: transform .56s cubic-bezier(.6,0,.4,1), opacity .56s ease; }
+        .ljow .pathdash { animation: march 1.4s linear infinite; }
+        @keyframes drift { from { transform: translateX(-160px); } to { transform: translateX(560px); } }
+        @keyframes islIn { from { opacity:0; transform: translate(-50%,-50%) scale(.4); } to { opacity:1; transform: translate(-50%,-50%) scale(1); } }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+        @keyframes hop { 0%,60%,100% { transform: translateY(0) scaleY(1); } 70% { transform: translateY(2px) scaleY(.9); } 82% { transform: translateY(-16px) scaleY(1.06); } }
+        @keyframes twinkle { 0%,100% { opacity:0; transform: scale(.4) rotate(0deg); } 50% { opacity:1; transform: scale(1) rotate(45deg); } }
+        @keyframes march { to { stroke-dashoffset: -34; } }
+        @media (prefers-reduced-motion: reduce) { .ljow *, .ljow .cloud { animation:none !important; } }
       `}</style>
+
+      {/* Moln och sol */}
+      <div aria-hidden="true" style={{ position:"absolute", inset:0, height:H, pointerEvents:"none", overflow:"hidden" }}>
+        <div style={{ position:"absolute", right:26, top:84, width:70, height:70, borderRadius:"50%", background:"radial-gradient(circle, #FFF6B8 0%, #FFE066 60%, rgba(255,224,102,0) 72%)" }} />
+        {[{ t:120, w:90, h:30, d:38, o:-8 }, { t:260, w:70, h:24, d:46, o:-26 }, { t:520, w:110, h:34, d:52, o:-14 }, { t:760, w:80, h:26, d:44, o:-34 }].map((c, i) => (
+          <span key={i} className="cloud" style={{ top:c.t, width:c.w, height:c.h, animationDuration: c.d + "s", animationDelay: c.o + "s" }} />
+        ))}
+      </div>
+
       <div style={{ position:"sticky", top:0, zIndex:10, display:"flex", alignItems:"center", justifyContent:"space-between",
         padding:"calc(10px + env(safe-area-inset-top, 0px)) 16px 10px" }}>
-        <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-          <MascotImg mood="happy" size={38} />
-          <span style={{ fontSize:26, fontWeight:900, background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",
+        <div style={{ display:"flex", alignItems:"center", gap:8, background:"rgba(255,255,255,.85)", borderRadius:999, padding:"4px 14px 4px 6px", boxShadow:"0 4px 14px rgba(22,50,60,.10)" }}>
+          <MascotImg mood="happy" size={34} />
+          <span style={{ fontSize:22, fontWeight:900, background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",
             WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>Ljudit</span>
         </div>
-        {onProfile && <button onClick={onProfile} aria-label="Mitt konto" style={{ width:36, height:36, borderRadius:18, border:"2px solid #DFE6E9",
-          background:"white", fontSize:17, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>👤</button>}
+        <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+          <span style={{ background:"rgba(255,255,255,.85)", borderRadius:999, padding:"7px 12px", fontSize:15, fontWeight:900, color:"#E1A100",
+            boxShadow:"0 4px 14px rgba(22,50,60,.10)" }}>★ {stats.reduce((n, s) => n + s.done, 0)}</span>
+          {onProfile && <button onClick={onProfile} aria-label="Mitt konto" style={{ width:36, height:36, borderRadius:18, border:"2px solid #DFE6E9",
+            background:"white", fontSize:17, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>👤</button>}
+        </div>
       </div>
-      {(() => {
-        const H = 640, rowY = (i) => 110 + i * 205;
-        const zw = zoom ? WORLDS.findIndex(w => w.key === zoom) : -1;
-        const zx = zw >= 0 ? pos[zw].x : 50, zy = zw >= 0 ? rowY(zw) : 0;
-        return (
-          <div className="zoom" style={{ position:"relative", maxWidth:420, margin:"0 auto", height:H,
-            transformOrigin: `${zx}% ${zy}px`, transform: zoom ? "scale(3.2)" : "none", opacity: zoom ? 0 : 1 }}>
-            <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true"
-              style={{ position:"absolute", inset:0, width:"100%", height:"100%", overflow:"visible", pointerEvents:"none" }}>
-              <path d={`M ${pos[0].x} ${rowY(0)} C ${pos[0].x} ${rowY(0)+100} ${pos[1].x} ${rowY(1)-100} ${pos[1].x} ${rowY(1)} C ${pos[1].x} ${rowY(1)+100} ${pos[2].x} ${rowY(2)-100} ${pos[2].x} ${rowY(2)}`}
-                vectorEffect="non-scaling-stroke" style={{ fill:"none", stroke:"#D3DEE2", strokeWidth:10, strokeLinecap:"round", strokeDasharray:"1 16" }} />
-            </svg>
-            {WORLDS.map((w, i) => {
-              const done = w.levels.filter(l => completedLevels.has(l.id)).length, total = w.levels.length;
-              const all = total > 0 && done === total;
-              return (
-                <button key={w.key} className="wd" onClick={() => pick(w)} aria-label={w.name}
-                  style={{ position:"absolute", left: pos[i].x + "%", top: rowY(i), transform:"translate(-50%,-50%)", border:0, background:"none",
-                    padding:0, cursor:"pointer", fontFamily:"inherit", display:"flex", flexDirection:"column", alignItems:"center", gap:10,
-                    animationDelay: (i * 110) + "ms" }}>
-                  <span className="orb" style={{ position:"relative", width:150, height:150, borderRadius:"50%", display:"grid", placeItems:"center",
-                    background:`radial-gradient(circle at 35% 30%, ${hexA("#FFFFFF", 0.55)}, rgba(255,255,255,0) 45%), ${w.color}`,
-                    border:"6px solid white", boxShadow:`0 10px 0 ${hexA(w.color, 0.45)}, 0 18px 34px ${hexA(w.color, 0.35)}`,
-                    fontSize: w.badge.length === 1 ? 76 : 64, fontWeight:900, color:"white", animation:`bob 3.2s ease-in-out ${i * .5}s infinite` }}>
-                    {w.badge}
-                    {all && <span style={{ position:"absolute", top:-14, right:-4, fontSize:34 }}>👑</span>}
-                  </span>
-                  <span style={{ background:"white", borderRadius:999, padding:"8px 16px", boxShadow:"0 4px 14px rgba(22,50,60,0.10)",
-                    display:"flex", flexDirection:"column", alignItems:"center", lineHeight:1.2, minWidth:170 }}>
-                    <span style={{ fontSize:18, fontWeight:900, color:"#2D3436" }}>{w.name}</span>
-                    <span style={{ fontSize:13, fontWeight:700, color:"#7A868A" }}>{w.sub}</span>
-                    <span style={{ fontSize:13, fontWeight:900, color:w.color, marginTop:2 }}>★ {done} av {total}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        );
-      })()}
+
+      <div className="zoomer" style={{ position:"relative", maxWidth:420, margin:"-56px auto 0", height:H,
+        transformOrigin: zw >= 0 ? `${ISL[zw].x}% ${ISL[zw].y}px` : "50% 50%", transform: zoom ? "scale(3.4)" : "none", opacity: zoom ? 0 : 1 }}>
+        {/* Kullar i bakgrunden */}
+        <svg viewBox={`0 0 ${W0} ${H}`} preserveAspectRatio="none" aria-hidden="true" style={{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" }}>
+          <path d={`M -20 330 Q 80 270 170 320 T 420 300 L 420 ${H} L -20 ${H} Z`} fill="#CDEFD9" opacity=".55" />
+          <path d={`M -20 560 Q 120 500 230 560 T 420 540 L 420 ${H} L -20 ${H} Z`} fill="#BFE8CF" opacity=".55" />
+          <path d={path} fill="none" stroke="#E8D3A8" strokeWidth="22" strokeLinecap="round" />
+          <path className="pathdash" d={path} fill="none" stroke="#FFF7E6" strokeWidth="6" strokeLinecap="round" strokeDasharray="2 15" />
+        </svg>
+
+        {/* Gnistor */}
+        {[[12,320],[86,250],[90,580],[10,520],[60,790],[50,120]].map(([x,y], i) => (
+          <span key={i} className="spark" aria-hidden="true" style={{ left:x + "%", top:y, fontSize:16, color:"#FFD43B", animationDelay:(i * .4) + "s" }}>✦</span>
+        ))}
+
+        {WORLDS.map((w, i) => {
+          const st = stats[i], here = i === curIdx;
+          const dark = w.color;
+          return (
+            <button key={w.key} className="isl" {...tap(w)} aria-label={w.name}
+              style={{ position:"absolute", left: ISL[i].x + "%", top: ISL[i].y, transform:"translate(-50%,-50%)", width:200, height:210,
+                border:0, background:"none", padding:0, cursor:"pointer", fontFamily:"inherit", animationDelay:(i * 120) + "ms", zIndex:2 }}>
+              {/* Ön: gräs, jord och skugga */}
+              <span aria-hidden="true" style={{ position:"absolute", left:10, right:10, bottom:44, height:70, borderRadius:"50%",
+                background:`linear-gradient(180deg, ${hexA(dark, .95)} 0 34%, #C99A6B 34% 100%)`, boxShadow:"0 14px 0 rgba(120,80,40,.18), 0 26px 30px rgba(22,50,60,.18)" }} />
+              <span aria-hidden="true" style={{ position:"absolute", left:24, right:24, bottom:84, height:34, borderRadius:"50%",
+                background:`radial-gradient(ellipse at 50% 30%, ${hexA("#FFFFFF", .35)}, rgba(255,255,255,0) 70%)` }} />
+              {/* Världsblocket svävar över ön */}
+              <span className="float" style={{ position:"absolute", left:"50%", top:0, marginLeft:-52, width:104, height:104, animationDelay:(i * .6) + "s" }}>
+                <span className="blk" style={{ display:"grid", placeItems:"center", width:104, height:104, borderRadius:26,
+                  background:`linear-gradient(160deg, ${hexA("#FFFFFF", .35)}, rgba(255,255,255,0) 50%), ${dark}`,
+                  border:"5px solid white", boxShadow:`0 8px 0 ${hexA(dark, .55)}, 0 16px 26px ${hexA(dark, .35)}`,
+                  fontSize: w.badge.length === 1 ? 62 : 50, fontWeight:900, color:"white", lineHeight:1 }}>
+                  {w.badge}
+                  {[[8,8],[84,8],[8,84],[84,84]].map(([l,t], j) => <span key={j} style={{ position:"absolute", left:l, top:t, width:7, height:7, borderRadius:"50%", background:"rgba(255,255,255,.55)" }} />)}
+                </span>
+              </span>
+              {st.all && <span aria-hidden="true" style={{ position:"absolute", right:22, top:96, fontSize:30 }}>🚩</span>}
+              {/* Skylten */}
+              <span style={{ position:"absolute", left:"50%", bottom:0, transform:"translateX(-50%)", whiteSpace:"nowrap",
+                background:"white", borderRadius:16, padding:"6px 14px", boxShadow:`0 4px 0 ${hexA(dark, .35)}, 0 8px 18px rgba(22,50,60,.12)`,
+                display:"flex", flexDirection:"column", alignItems:"center", lineHeight:1.15 }}>
+                <span style={{ fontSize:17, fontWeight:900, color:"#2D3436" }}>{w.name}</span>
+                <span style={{ fontSize:13, fontWeight:900, color:dark }}>★ {st.done} av {st.total}</span>
+              </span>
+              {here && (
+                <span className="hop" aria-hidden="true" style={{ position:"absolute", left: i % 2 ? -18 : 150, bottom:76, lineHeight:0, transformOrigin:"50% 100%" }}>
+                  <MascotImg mood="happy" size={58} style={i % 2 ? { transform:"scaleX(-1)" } : {}} />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -5254,6 +5318,77 @@ function ShareSheet({ video, onClose }) {
    ───────────────────────────────────────────── */
 
 /* ─────────────────────────────────────────────
+   DIPLOMKORTET – ritas som en bild (1080×1350, 4:5) som kan delas eller sparas i Bilder.
+   ───────────────────────────────────────────── */
+function drawDiploma(d) {
+  return new Promise(async (resolve) => {
+    try { if (document.fonts && document.fonts.load) { await document.fonts.load("900 80px Nunito"); await document.fonts.load("800 40px Nunito"); } } catch(e) {}
+    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    // Bakgrund i världens färg med mjuka ringar
+    const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, d.color); bg.addColorStop(1, hexA(d.color, 0.72)); g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = "rgba(255,255,255,0.10)"; [[160,180,220],[950,260,160],[880,1180,260],[120,1120,180]].forEach(([x,y,r]) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); });
+    // Konfetti
+    const conf = ["#FFE066","#FF6B6B","#4ECDC4","#A29BFE","#FFFFFF","#FDCB6E"]; let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < 70; i++) { g.save(); g.translate(rnd() * W, rnd() * 330); g.rotate(rnd() * 6.28); g.fillStyle = conf[i % conf.length]; g.globalAlpha = .9; g.fillRect(-9, -4, 18, 8); g.restore(); }
+    // Kortet
+    g.save(); g.shadowColor = "rgba(0,0,0,0.18)"; g.shadowBlur = 50; g.shadowOffsetY = 18; rr(90, 250, W - 180, 960, 60); g.fillStyle = "#FFFFFF"; g.fill(); g.restore();
+    g.lineWidth = 6; g.strokeStyle = hexA(d.color, 0.35); rr(120, 280, W - 240, 900, 44); g.stroke();
+    g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.fillStyle = d.color; g.font = "900 46px Nunito, system-ui, sans-serif"; g.fillText("D I P L O M", W / 2, 380);
+    // Medaljen
+    const cx = W / 2, cy = 600;
+    g.fillStyle = "#FF6B6B"; g.beginPath(); g.moveTo(cx - 90, cy + 40); g.lineTo(cx - 150, cy + 250); g.lineTo(cx - 80, cy + 210); g.lineTo(cx - 40, cy + 270); g.lineTo(cx - 10, cy + 70); g.fill();
+    g.fillStyle = "#4ECDC4"; g.beginPath(); g.moveTo(cx + 90, cy + 40); g.lineTo(cx + 150, cy + 250); g.lineTo(cx + 80, cy + 210); g.lineTo(cx + 40, cy + 270); g.lineTo(cx + 10, cy + 70); g.fill();
+    g.save(); g.shadowColor = "rgba(0,0,0,0.15)"; g.shadowBlur = 24; g.shadowOffsetY = 10;
+    g.fillStyle = "#FFD43B"; g.beginPath(); g.arc(cx, cy, 150, 0, Math.PI * 2); g.fill(); g.restore();
+    g.fillStyle = "#FFE680"; g.beginPath(); g.arc(cx, cy, 124, 0, Math.PI * 2); g.fill();
+    g.fillStyle = d.color; g.beginPath(); g.arc(cx, cy, 112, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#FFFFFF"; g.font = (d.badge.length === 1 ? "900 150px" : "120px") + " Nunito, system-ui, sans-serif"; g.textBaseline = "middle"; g.fillText(d.badge, cx, cy + (d.badge.length === 1 ? 8 : 4));
+    g.textBaseline = "alphabetic";
+    g.fillStyle = "#2D3436"; g.font = "900 84px Nunito, system-ui, sans-serif"; g.fillText(d.title, W / 2, 935);
+    g.fillStyle = "#636E72"; g.font = "800 40px Nunito, system-ui, sans-serif"; g.fillText("Klarat i " + d.world + "!", W / 2, 1005);
+    const dt = new Date(); const mon = ["januari","februari","mars","april","maj","juni","juli","augusti","september","oktober","november","december"][dt.getMonth()];
+    g.fillStyle = "#B2BEC3"; g.font = "800 34px Nunito, system-ui, sans-serif"; g.fillText(dt.getDate() + " " + mon + " " + dt.getFullYear(), W / 2, 1070);
+    // Snigeln och avsändaren
+    const fin = () => { g.fillStyle = "#FFFFFF"; g.font = "900 52px Nunito, system-ui, sans-serif"; g.fillText("ljudit.nu", W / 2 + 40, 1290); c.toBlob(b => resolve(b), "image/png"); };
+    const m = new Image(); m.onload = () => { const mh = 110, mw = mh * m.naturalWidth / m.naturalHeight; g.drawImage(m, W / 2 - 170 - mw / 2 + 40, 1290 - mh + 22, mw, mh); fin(); };
+    m.onerror = fin; m.src = _MASCOT.happy || ""; if (!_MASCOT.happy) fin();
+  });
+}
+
+function DiplomaSheet({ d, onClose }) {
+  const [blob, setBlob] = useState(null), [url, setUrl] = useState(null), [msg, setMsg] = useState("");
+  useEffect(() => { let u = null; drawDiploma(d).then(b => { if (!b) return; setBlob(b); u = URL.createObjectURL(b); setUrl(u); }); return () => { if (u) URL.revokeObjectURL(u); }; }, [d.key]);
+  const fname = "ljudit-diplom-" + d.title.toLowerCase().replace(/[^a-zåäö0-9]+/g, "-") + ".png";
+  const file = () => new File([blob], fname, { type: "image/png" });
+  const canShare = (() => { try { return !!(blob && navigator.canShare && navigator.canShare({ files: [file()] })); } catch(e) { return false; } })();
+  const share = async () => {
+    if (!blob) return; setMsg("");
+    if (canShare) { try { await navigator.share({ files: [file()] }); try { track("diploma_shared", { key: d.key }); } catch(e) {} } catch(e) { if (e && e.name !== "AbortError") setMsg("Det gick inte att dela just nu."); } return; }
+    const a = document.createElement("a"); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setMsg("Bilden är nedladdad.");
+  };
+  return (
+    <div onClick={onClose} style={{ position:"fixed", inset:0, zIndex:330, background:"rgba(22,50,60,0.86)", WebkitBackdropFilter:"blur(6px)", backdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center",
+      padding:"calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px))" }}>
+      <style>{`@keyframes dpIn { 0% { opacity:0; transform: scale(.6) rotate(-4deg); } 70% { opacity:1; transform: scale(1.04) rotate(1deg); } 100% { transform: none; } }`}</style>
+      <div role="dialog" aria-label={"Diplom: " + d.title} onClick={e => e.stopPropagation()} style={{ width:"100%", maxWidth:400, display:"flex", flexDirection:"column", alignItems:"center", gap:14 }}>
+        <div style={{ width:"100%", aspectRatio:"4 / 5", maxHeight:"62vh", borderRadius:22, overflow:"hidden", background:hexA(d.color, 0.4),
+          boxShadow:"0 20px 50px rgba(0,0,0,0.35)", animation:"dpIn .55s cubic-bezier(.34,1.56,.64,1) both", display:"grid", placeItems:"center" }}>
+          {url ? <img src={url} alt={"Diplom: " + d.title} style={{ width:"100%", height:"100%", objectFit:"contain", display:"block" }} />
+            : <span style={{ color:"white", fontWeight:800 }}>Gör i ordning diplomet…</span>}
+        </div>
+        <button onClick={share} disabled={!blob} style={{ ...pillBtn(true), width:"100%", maxWidth:400, fontSize:17, padding:"16px 20px" }}>
+          {canShare ? "Dela eller spara i Bilder" : "Spara bilden"}</button>
+        {msg && <div style={{ color:"white", fontSize:14, fontWeight:700 }}>{msg}</div>}
+        <button onClick={onClose} style={{ background:"none", border:"none", color:"white", fontSize:16, fontWeight:800, fontFamily:"inherit", cursor:"pointer", padding:8 }}>Stäng</button>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────
    MITT KONTO – konto, statistik och diplom. Nås från kartans topp.
    ───────────────────────────────────────────── */
 function localDays() { try { return JSON.parse(localStorage.getItem("ljudit_days") || "[]"); } catch(e) { return []; } }
@@ -5283,6 +5418,7 @@ function ProRow({ row }) {
 }
 
 function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLogout, onChangeLevel, onHelp }) {
+  const [diploma, setDiploma] = useState(null);
   const [days, setDays] = useState(() => new Set(localDays()));
   const [confirmOut, setConfirmOut] = useState(false);
   const registered = !!(authUser && !authUser.isAnonymous);
@@ -5293,16 +5429,16 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
       .then(snap => { const v = snap.val(); if (v) setDays(prev => new Set([...prev, ...Object.keys(v)])); }).catch(() => {});
   }, [authUser && authUser.uid]);
 
-  const levels = ACTIVE_LEVELS_SORTED;
+  const levels = WORLDS.flatMap(W => W.levels);
   const done = levels.filter(l => completedLevels.has(l.id)).length;
-  // Ett diplom per värld på kartan: varje bokstav, och varje övning utan bokstav.
+  // Ett diplom per etapp på kartorna: varje bokstav, varje övning utan bokstav, och etapperna i Skriv- och Läs-världen.
   const worlds = [];
-  levels.forEach(l => {
-    const key = l.focus ? "f:" + l.focus : "n:" + l.name;
+  WORLDS.forEach(W => W.levels.forEach(l => {
+    const key = l.mapGroup ? "g:" + l.mapGroup : l.focus ? "f:" + l.focus : "n:" + l.name;
     let w = worlds.find(x => x.key === key);
-    if (!w) { w = { key, title: l.focus ? "Bokstaven " + l.focus : l.name, badge: l.focus || "★", color: l.color, levels: [] }; worlds.push(w); }
+    if (!w) { w = { key, title: l.mapTitle || (l.focus ? "Bokstaven " + l.focus : l.name), badge: l.mapBadge || l.focus || "★", color: l.color, world: W.name, levels: [] }; worlds.push(w); }
     w.levels.push(l);
-  });
+  }));
   worlds.forEach(w => { w.got = w.levels.filter(l => completedLevels.has(l.id)).length; w.earned = w.got === w.levels.length; });
   const earned = worlds.filter(w => w.earned);
   const upcoming = worlds.filter(w => !w.earned).slice(0, 3);
@@ -5373,14 +5509,16 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
         )}
         <div style={{ display:"grid", gridTemplateColumns:"repeat(3, 1fr)", gap:10 }}>
           {earned.map((w, i) => (
-            <div key={w.key} style={{ borderRadius:18, padding:"14px 6px 12px", textAlign:"center", color:"white",
+            <button key={w.key} onClick={() => setDiploma(w)} aria-label={"Visa diplomet " + w.title} style={{ border:"none", fontFamily:"inherit", cursor:"pointer",
+              borderRadius:18, padding:"14px 6px 12px", textAlign:"center", color:"white",
               background:`linear-gradient(150deg, ${w.color}, ${hexA(w.color, 0.75)})`, boxShadow:`0 6px 16px ${hexA(w.color, 0.35)}`,
               position:"relative", overflow:"hidden", animation:`pfPop .5s cubic-bezier(.34,1.56,.64,1) ${0.06 * i}s both` }}>
               <div style={{ fontSize:11, fontWeight:900, letterSpacing:"0.08em", textTransform:"uppercase", opacity:0.85 }}>Diplom</div>
               <div style={{ fontSize:38, fontWeight:900, lineHeight:1.1 }}>{w.badge}</div>
               <div style={{ fontSize:12, fontWeight:800, lineHeight:1.2, marginTop:2 }}>{w.title}</div>
               <div style={{ position:"absolute", top:6, right:8, fontSize:14 }}>🏅</div>
-            </div>
+              <div style={{ fontSize:10, fontWeight:900, opacity:0.9, marginTop:4 }}>Tryck för att dela</div>
+            </button>
           ))}
           {upcoming.map(w => (
             <div key={w.key} style={{ borderRadius:18, padding:"14px 6px 12px", textAlign:"center", background:"#EEF2F4", color:"#B2BEC3" }}>
@@ -5394,6 +5532,8 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
           <div style={{ fontSize:13, fontWeight:700, color:"#B2BEC3", textAlign:"center", marginTop:10 }}>
             {worlds.length - earned.length - upcoming.length} diplom till väntar längre fram på kartan</div>
         )}
+
+        {diploma && <DiplomaSheet d={diploma} onClose={() => setDiploma(null)} />}
 
         {/* Inställningar */}
         <div style={h}>Inställningar</div>
