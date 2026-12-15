@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261214140344">
+<meta name="lj-build" content="20261215122800">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Ljudit – Lär barn att läsa</title>
@@ -595,6 +595,37 @@ const COMING_SOON_IDS = new Set([38, 39, 40, 41, 42, 43, 44, 45]);
 // (ids like 50 appear mid-array, and per-letter mastery levels use 200+ but live next to their letter).
 const ACTIVE_LEVELS_SORTED = LEVELS.filter(l => !COMING_SOON_IDS.has(l.id));
 
+/* ─────────────────────────────────────────────
+   TRE VÄRLDAR (ägarens beslut 14 dec 2026, byggt 15 dec):
+   Ljud-världen (bokstävernas ljud) → Skriv-världen (bygg ord av ljud) → Läs-världen (läs ljuden till ord).
+   Orden kommer ur trädet från SOL: SOL, IS, RIS, ROS, MOS, sist FOT och OST.
+   ───────────────────────────────────────────── */
+const TREE_WORDS = {
+  SOL:{ word:"SOL", emoji:"☀️" }, IS:{ word:"IS", emoji:"🧊" }, RIS:{ word:"RIS", emoji:"🍚" },
+  ROS:{ word:"ROS", emoji:"🌹" }, MOS:{ word:"MOS", emoji:"🥣" }, FOT:{ word:"FOT", emoji:"🦶" }, OST:{ word:"OST", emoji:"🧀" },
+};
+const tw = (...ks) => ks.map(k => TREE_WORDS[k]);
+// IS och OST saknar inspelat ordljud än; de läggs in när de är inspelade.
+WORD_LEVELS[101] = tw("SOL","RIS","ROS");
+WORD_LEVELS[102] = tw("SOL","RIS","ROS","MOS");
+WORD_LEVELS[103] = tw("SOL","RIS","ROS","MOS","FOT");
+const SKRIV_LEVELS = [
+  { id:301, name:"Bygg SOL", sub:"SOL, RIS, ROS", type:"word-build", buildLevel:101, mapGroup:"s1", mapTitle:"Första orden", mapBadge:"☀️", icon:"🧩", color:"#FF9800" },
+  { id:302, name:"Bygg fler ord", sub:"Och MOS", type:"word-build", buildLevel:102, mapGroup:"s1", mapTitle:"Första orden", mapBadge:"☀️", icon:"🧩", color:"#FB8C00" },
+  { id:303, name:"Bygg alla ord", sub:"Med en extra bokstav", type:"word-build", buildLevel:103, mapGroup:"s2", mapTitle:"Hela trädet", mapBadge:"🌳", icon:"🧩", color:"#F57C00" },
+];
+const LAS_LEVELS = [
+  { id:401, name:"Ljudbilen", sub:"Kör över ljuden", type:"blending", wordLevel:101, mapGroup:"l1", mapTitle:"Ljudbilen", mapBadge:"🚗", icon:"🚗", color:"#E84393" },
+  { id:402, name:"Läs orden", sub:"SOL, RIS, ROS, MOS", type:"word-read", wordLevel:102, mapGroup:"l2", mapTitle:"Läs själv", mapBadge:"📖", icon:"📝", color:"#D63071" },
+  { id:403, name:"Läs alla ord", sub:"Hela trädet", type:"word-read", wordLevel:103, mapGroup:"l2", mapTitle:"Läs själv", mapBadge:"📖", icon:"📝", color:"#C2185B" },
+];
+const WORLDS = [
+  { key:"ljud",  name:"Ljud-världen",  sub:"Lär dig bokstävernas ljud", badge:"S",  color:"#4ECDC4", levels: ACTIVE_LEVELS_SORTED },
+  { key:"skriv", name:"Skriv-världen", sub:"Bygg ord av ljuden",        badge:"✏️", color:"#FF9800", levels: SKRIV_LEVELS },
+  { key:"las",   name:"Läs-världen",   sub:"Läs ljuden till ord",        badge:"📖", color:"#E84393", levels: LAS_LEVELS },
+];
+const worldOfLevel = (id) => WORLDS.find(w => w.levels.some(l => l.id === id)) || WORLDS[0];
+
 // Resolve entry point as ARRAY INDEX, not an id-threshold. This is the only correct approach
 // because some ids (e.g. mastery 201+) sit early in the array even though their numeric id is large.
 const getEntryIdx = (list, minLevelId) => {
@@ -610,6 +641,12 @@ const getNextActiveLevel = (completedLevels, minLevelId) => {
 
 // Next active level strictly after the given currentId in array order – used after a level is completed.
 const getLevelAfter = (currentId, completedLevels, minLevelId) => {
+  const w = worldOfLevel(currentId);
+  if (w.key !== "ljud") {
+    const i = w.levels.findIndex(l => l.id === currentId);
+    const after = w.levels.slice(i + 1);
+    return after.find(l => !completedLevels.has(l.id)) || after[0] || null;
+  }
   const curIdx = ACTIVE_LEVELS_SORTED.findIndex(l => l.id === currentId);
   if (curIdx < 0) return getNextActiveLevel(completedLevels, minLevelId);
   const startIdx = getEntryIdx(ACTIVE_LEVELS_SORTED, minLevelId);
@@ -2341,6 +2378,10 @@ const WORD_BUILD_LEVELS = {
   5: { words: WORD_LEVELS[5], distractors: 2 },
   // Nivå 6: Långa ord, 3 distraktorer
   6: { words: WORD_LEVELS[6], distractors: 3 },
+  // Skriv-världen: orden ur SOL-trädet
+  101: { words: WORD_LEVELS[101], distractors: 0 },
+  102: { words: WORD_LEVELS[102], distractors: 0 },
+  103: { words: WORD_LEVELS[103], distractors: 1 },
 };
 
 function WordBuildGame({ level, onComplete, skipRoundRef }) {
@@ -2551,7 +2592,8 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
    ───────────────────────────────────────────── */
 
 function BlendingGame({ level, onComplete, skipRoundRef }) {
-  const allWords = [...(WORD_LEVELS[1] || []), ...(WORD_LEVELS[2] || []), ...(WORD_LEVELS[3] || [])].slice(0, 12);
+  const allWords = (level && level.wordLevel && WORD_LEVELS[level.wordLevel]) ? WORD_LEVELS[level.wordLevel]
+    : [...(WORD_LEVELS[1] || []), ...(WORD_LEVELS[2] || []), ...(WORD_LEVELS[3] || [])].slice(0, 12);
   const [pool, setPool] = useState(() => shuffle(allWords));
   const [carPos, setCarPos] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -4320,7 +4362,76 @@ const hexA = (hex, a) => {
   const h = hex.replace("#", ""); const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
-function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
+function WorldsScreen({ completedLevels, onPick, onProfile }) {
+  const [zoom, setZoom] = useState(null);
+  const pick = (w) => { if (zoom) return; setZoom(w.key); playSfx && playSfx("loading", 0.15); setTimeout(() => onPick(w), 520); };
+  const pos = [{ x:28, y:0 }, { x:72, y:1 }, { x:30, y:2 }];
+  return (
+    <div className="ljworlds" style={{ position:"fixed", inset:0, overflowY:"auto", background:"linear-gradient(180deg, #F7F9FB 0%, #EAF6F7 55%, #F3ECFF 100%)" }}>
+      <style>{`
+        .ljworlds, .ljworlds * { -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+        .ljworlds .wd { animation: wdIn .5s cubic-bezier(.2,.9,.3,1.2) both; }
+        .ljworlds .wd:active .orb { transform: scale(.95); }
+        .ljworlds .orb { transition: transform .12s ease; }
+        .ljworlds .zoom { transition: transform .52s cubic-bezier(.6,0,.4,1), opacity .52s ease; }
+        @keyframes wdIn { from { opacity:0; transform: translate(-50%,-50%) scale(.5); } to { opacity:1; transform: translate(-50%,-50%) scale(1); } }
+        @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @media (prefers-reduced-motion: reduce) { .ljworlds .wd { animation:none !important; } }
+      `}</style>
+      <div style={{ position:"sticky", top:0, zIndex:10, display:"flex", alignItems:"center", justifyContent:"space-between",
+        padding:"calc(10px + env(safe-area-inset-top, 0px)) 16px 10px" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+          <MascotImg mood="happy" size={38} />
+          <span style={{ fontSize:26, fontWeight:900, background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",
+            WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>Ljudit</span>
+        </div>
+        {onProfile && <button onClick={onProfile} aria-label="Mitt konto" style={{ width:36, height:36, borderRadius:18, border:"2px solid #DFE6E9",
+          background:"white", fontSize:17, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>👤</button>}
+      </div>
+      {(() => {
+        const H = 640, rowY = (i) => 110 + i * 205;
+        const zw = zoom ? WORLDS.findIndex(w => w.key === zoom) : -1;
+        const zx = zw >= 0 ? pos[zw].x : 50, zy = zw >= 0 ? rowY(zw) : 0;
+        return (
+          <div className="zoom" style={{ position:"relative", maxWidth:420, margin:"0 auto", height:H,
+            transformOrigin: `${zx}% ${zy}px`, transform: zoom ? "scale(3.2)" : "none", opacity: zoom ? 0 : 1 }}>
+            <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true"
+              style={{ position:"absolute", inset:0, width:"100%", height:"100%", overflow:"visible", pointerEvents:"none" }}>
+              <path d={`M ${pos[0].x} ${rowY(0)} C ${pos[0].x} ${rowY(0)+100} ${pos[1].x} ${rowY(1)-100} ${pos[1].x} ${rowY(1)} C ${pos[1].x} ${rowY(1)+100} ${pos[2].x} ${rowY(2)-100} ${pos[2].x} ${rowY(2)}`}
+                vectorEffect="non-scaling-stroke" style={{ fill:"none", stroke:"#D3DEE2", strokeWidth:10, strokeLinecap:"round", strokeDasharray:"1 16" }} />
+            </svg>
+            {WORLDS.map((w, i) => {
+              const done = w.levels.filter(l => completedLevels.has(l.id)).length, total = w.levels.length;
+              const all = total > 0 && done === total;
+              return (
+                <button key={w.key} className="wd" onClick={() => pick(w)} aria-label={w.name}
+                  style={{ position:"absolute", left: pos[i].x + "%", top: rowY(i), transform:"translate(-50%,-50%)", border:0, background:"none",
+                    padding:0, cursor:"pointer", fontFamily:"inherit", display:"flex", flexDirection:"column", alignItems:"center", gap:10,
+                    animationDelay: (i * 110) + "ms" }}>
+                  <span className="orb" style={{ position:"relative", width:150, height:150, borderRadius:"50%", display:"grid", placeItems:"center",
+                    background:`radial-gradient(circle at 35% 30%, ${hexA("#FFFFFF", 0.55)}, rgba(255,255,255,0) 45%), ${w.color}`,
+                    border:"6px solid white", boxShadow:`0 10px 0 ${hexA(w.color, 0.45)}, 0 18px 34px ${hexA(w.color, 0.35)}`,
+                    fontSize: w.badge.length === 1 ? 76 : 64, fontWeight:900, color:"white", animation:`bob 3.2s ease-in-out ${i * .5}s infinite` }}>
+                    {w.badge}
+                    {all && <span style={{ position:"absolute", top:-14, right:-4, fontSize:34 }}>👑</span>}
+                  </span>
+                  <span style={{ background:"white", borderRadius:999, padding:"8px 16px", boxShadow:"0 4px 14px rgba(22,50,60,0.10)",
+                    display:"flex", flexDirection:"column", alignItems:"center", lineHeight:1.2, minWidth:170 }}>
+                    <span style={{ fontSize:18, fontWeight:900, color:"#2D3436" }}>{w.name}</span>
+                    <span style={{ fontSize:13, fontWeight:700, color:"#7A868A" }}>{w.sub}</span>
+                    <span style={{ fontSize:13, fontWeight:900, color:w.color, marginTop:2 }}>★ {done} av {total}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        );
+      })()}
+    </div>
+  );
+}
+
+function MapScreen({ completedLevels, onPlay, onHelp, onProfile, world, onWorlds }) {
   const curRef = useRef(null);
   const scrollRef = useRef(null);
   // iPhone-Safari slänger ibland klicket på kartan. Banan startar därför redan när fingret släpps,
@@ -4332,11 +4443,11 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
       if (Math.abs(e.clientX - d.x) < 12 && Math.abs(e.clientY - d.y) < 12 && Date.now() - d.t < 800) { d.done = true; fn(); } },
     onClick: () => { const d = tapRef.current; if (d && d.done && Date.now() - d.t < 1500) return; fn(); },
   });
-  const levels = ACTIVE_LEVELS_SORTED;
+  const levels = (world && world.levels) || ACTIVE_LEVELS_SORTED;
   const cur = levels.find(l => !completedLevels.has(l.id)) || null;
-  const groupOf = (l) => l.focus ? "f:" + l.focus : "n:" + l.name;
-  const titleOf = (l) => l.focus ? "Bokstaven " + l.focus : l.name;
-  const badgeOf = (l) => l.focus ? l.focus : "★";
+  const groupOf = (l) => l.mapGroup ? "g:" + l.mapGroup : l.focus ? "f:" + l.focus : "n:" + l.name;
+  const titleOf = (l) => l.mapTitle || (l.focus ? "Bokstaven " + l.focus : l.name);
+  const badgeOf = (l) => l.mapBadge || (l.focus ? l.focus : "★");
 
   // Bygg världar och stationer
   const worlds = []; const nodes = [];
@@ -4377,12 +4488,12 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
     <div ref={scrollRef} className="ljmap" style={{ position:"fixed", inset:0, overflowY:"auto", background:"#F7F9FB", boxSizing:"border-box", paddingBottom:120 }}>
       <style>{`
         .ljmap, .ljmap * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
-        .ljmap { animation: mapIn .55s ease-out both; }
+        .ljmap { animation: mapIn .55s ease-out both; transform-origin: 50% 40%; }
         .ljmap .nd { animation: nodeIn .42s cubic-bezier(.2,.9,.3,1.25) both; }
         .ljmap .wz { animation: zoneIn .5s ease-out both; }
         .ljmap .nb:active .disc { transform: scale(.93); }
         .ljmap .disc { transition: transform .12s ease; }
-        @keyframes mapIn { from { opacity:0; } to { opacity:1; } }
+        @keyframes mapIn { from { opacity:0; transform: scale(.82); } to { opacity:1; transform: none; } }
         @keyframes nodeIn { from { opacity:0; transform: translate(-50%,-50%) scale(.4); } to { opacity:1; transform: translate(-50%,-50%) scale(1); } }
         @keyframes zoneIn { from { opacity:0; } to { opacity:1; } }
         @keyframes shine { 0%,100% { opacity:.0; } 50% { opacity:.55; } }
@@ -4393,9 +4504,16 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
         padding:"calc(10px + env(safe-area-inset-top, 0px)) 16px 10px", background:"#F7F9FB",
         boxShadow:"0 6px 14px -10px rgba(22,50,60,0.25)" }}>
         <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+          {onWorlds ? (
+            <button onClick={onWorlds} aria-label="Till världarna" style={{ height:38, borderRadius:19, border:"2px solid #DFE6E9", background:"white",
+              padding:"0 14px 0 10px", display:"flex", alignItems:"center", gap:6, fontSize:15, fontWeight:900, color:"#2D3436", cursor:"pointer", fontFamily:"inherit" }}>
+              <span style={{ fontSize:18 }}>‹</span>{world ? world.name : "Världarna"}
+            </button>
+          ) : (<>
           <MascotImg mood="happy" size={38} />
           <span style={{ fontSize:26, fontWeight:900, background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",
             WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>Ljudit</span>
+          </>)}
         </div>
         <div style={{ display:"flex", gap:8 }}>
           {onProfile && <button onClick={onProfile} aria-label="Mitt konto" style={{ width:36, height:36, borderRadius:18, border:"2px solid #DFE6E9",
@@ -4413,7 +4531,7 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
               borderRadius:36, background:`linear-gradient(180deg, ${hexA(c, 0.16)}, ${hexA(c, 0.07)})`, overflow:"hidden",
               animationDelay: (i * 60) + "ms" }}>
               <span style={{ position:"absolute", ...side, bottom:-30, fontSize:260, fontWeight:900, lineHeight:1,
-                color:hexA(c, 0.10), fontFamily:"'Nunito',sans-serif" }}>{badgeOf(w.l)}</span>
+                color:hexA(c, 0.10), fontFamily:"'Nunito',sans-serif", opacity: /^[A-ZÅÄÖ]$/.test(badgeOf(w.l)) ? 1 : 0.09, filter: /^[A-ZÅÄÖ]$/.test(badgeOf(w.l)) ? "none" : "grayscale(1)" }}>{badgeOf(w.l)}</span>
               {[0,1,2,3].map(j => (
                 <span key={j} style={{ position:"absolute", left: (12 + j * 23) + "%", top: (18 + ((j * 37) % 60)) + "%",
                   width: 6 + (j % 2) * 4, height: 6 + (j % 2) * 4, borderRadius:"50%", background:hexA(c, 0.22) }} />
@@ -4484,7 +4602,7 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile }) {
           <button data-lj-c="cta" {...tap(() => onPlay(cur))} style={{ "--d":".5s", width:"100%", maxWidth:340, padding:"16px 20px", borderRadius:20, border:"none",
             background:cur.color, color:"white", fontSize:18, fontWeight:800, cursor:"pointer",
             boxShadow:`0 8px 26px ${hexA(cur.color, 0.4)}`, fontFamily:"inherit" }}>
-            {completedLevels.size ? "Fortsätt" : "Börja!"} ▶
+            {levels.some(l => completedLevels.has(l.id)) ? "Fortsätt" : "Börja!"} ▶
           </button>
         </div>
       )}
@@ -5419,6 +5537,8 @@ function App() {
     return new Set();
   });
   const [showTips, setShowTips] = useState(false);
+  const [world, setWorld] = useState(null); // null = världskartan
+
   const [recMode, setRecMode] = useState(null); // null | "prep" | "rec"
   const [allUnlocked, setAllUnlocked] = useState(false);
   const [audioReady, setAudioReady] = useState(false);
@@ -5879,8 +5999,18 @@ function App() {
           }}
         />
       )}
-      {(screen === "home" || screen === "levels") && (
+      {(screen === "home" || screen === "levels") && !world && (
+        <WorldsScreen
+          completedLevels={completedLevels}
+          onPick={(w) => setWorld(w)}
+          onProfile={() => setScreen("profile")}
+        />
+      )}
+      {(screen === "home" || screen === "levels") && world && (
         <MapScreen
+          key={world.key}
+          world={world}
+          onWorlds={() => setWorld(null)}
           completedLevels={completedLevels}
           onPlay={startLevel}
           onHelp={() => { helpFromRef.current = "home"; setScreen("onboarding"); }}
