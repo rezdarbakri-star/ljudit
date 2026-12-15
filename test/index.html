@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216004418">
+<meta name="lj-build" content="20261216005643">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -5235,6 +5235,35 @@ function CamRow({ row }) {
   );
 }
 
+/* Påminnelsen i Inställningar. Syns i iPhone-appen, och på testadressen så att den går att se. */
+function NotisRow({ row }) {
+  const [p, setP] = useState(Notis.get());
+  const [note, setNote] = useState("");
+  useEffect(() => Notis.sub(setP), []);
+  useEffect(() => { Notis.check(); }, []);
+  if (!Notis.has() && !Pay.testMode()) return null;
+  const flip = () => {
+    setNote("");
+    if (p.on) { Notis.turnOff(); return; }
+    Notis.turnOn().then(r => setNote(r === "denied" ? "Notiser är avstängda för Ljudit i telefonens inställningar." : r === "test" ? "Testläge: påminnelsen skickas bara i appen från App Store." : ""), () => setNote("Försök igen."));
+  };
+  const pad = (n) => String(n).padStart(2, "0");
+  const onTime = (e) => { const m = /^(\d{1,2}):(\d{2})/.exec(e.target.value || ""); if (m) Notis.setTime(Math.min(23, +m[1]), Math.min(59, +m[2])); };
+  return (
+    <div style={{ borderTop: row.borderTop }}>
+      <button onClick={flip} style={{ ...row, borderTop:"none" }}>Påminnelse varje dag <span style={{ color: p.on ? "#00B894" : "#B2BEC3", fontWeight:800 }}>{p.on ? "På" : "Av"}</span></button>
+      {p.on && (
+        <label style={{ ...row, borderTop:"none", paddingTop:0, cursor:"default" }}>
+          <span style={{ color:"#636E72", fontWeight:700 }}>Klockan</span>
+          <input type="time" value={pad(p.h) + ":" + pad(p.m)} onChange={onTime} aria-label="Tid för påminnelsen"
+            style={{ fontFamily:"inherit", fontSize:16, fontWeight:800, color:"#2D3436", background:"#F0F3F5", border:"none", borderRadius:10, padding:"6px 10px" }} />
+        </label>
+      )}
+      {note && <div style={{ fontSize:13, fontWeight:600, color:"#636E72", padding:"0 4px 10px" }}>{note}</div>}
+    </div>
+  );
+}
+
 function ProRow({ row }) {
   const [pro, setPro] = useState(Pay.isPro());
   const [note, setNote] = useState("");
@@ -5374,6 +5403,7 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
         <div style={{ ...card, padding:"2px 14px" }}>
           <ProRow row={row} />
           <CamRow row={row} />
+          <NotisRow row={row} />
           <button onClick={onHelp} style={{ ...row, borderTop:"none" }}>Hur fungerar appen? <span style={{ color:"#B2BEC3" }}>›</span></button>
           <a href="https://ljudit.nu/villkor.html" target="_blank" rel="noopener" style={{ ...row, textDecoration:"none" }}>Villkor <span style={{ color:"#B2BEC3" }}>↗</span></a>
           <a href="https://ljudit.nu/integritet.html" target="_blank" rel="noopener" style={{ ...row, textDecoration:"none" }}>Integritetspolicy <span style={{ color:"#B2BEC3" }}>↗</span></a>
@@ -5439,6 +5469,53 @@ const Pay = (() => {
   return api;
 })();
 if (typeof window !== "undefined") { window.LjPay = Pay; Pay.refresh(); }
+
+/* ─────────────────────────────────────────────
+   PÅMINNELSER – en notis om dagen till föräldern, vid den tid föräldern valt (ägarens order 16 dec 2026: "Saknar ba bra notissystem").
+   Notiserna läggs i telefonen av appen själv (pluginet Notis i iPhone-appen). Ingen server, inget konto, fungerar utan nät.
+   Varje gång appen öppnas planeras de sju närmaste dagarna om, med start i morgon. Det ger två saker:
+   – en dag då appen har öppnats kommer ingen påminnelse;
+   – efter sju dagar utan att appen öppnats tystnar påminnelserna av sig själva. Appen tjatar inte (principen "Vi ska inte straffa").
+   Avstängt från början. Telefonens fråga om notiser kommer först när föräldern själv slår på påminnelsen.
+   ───────────────────────────────────────────── */
+const Notis = (() => {
+  const KEY = "ljudit_notis", DAYS = 7;
+  const TEXT = { title: "Ljudit", body: "Dags för dagens lässtund." };
+  const native = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Notis) || null;
+  const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && typeof v.h === "number" && typeof v.m === "number") return { on: !!v.on, h: v.h, m: v.m }; } catch(e) {} return { on:false, h:18, m:0 }; };
+  let pref = read(), subs = [];
+  const save = (patch) => { pref = { ...pref, ...patch }; try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch(e) {} subs.forEach(f => { try { f(pref); } catch(e) {} }); };
+  // Listan som läggs i telefonen: en notis per dag, i morgon och sex dagar till.
+  const plan = (now = new Date()) => {
+    if (!pref.on) return [];
+    const out = [];
+    for (let i = 1; i <= DAYS; i++) out.push({ id: "ljudit-dag-" + i, title: TEXT.title, body: TEXT.body, at: new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, pref.h, pref.m, 0).getTime() });
+    return out;
+  };
+  const sync = async () => { const n = native(); if (!n) return; try { await n.plan({ items: plan() }); } catch(e) {} };
+  const api = {
+    has: () => !!native(), get: () => pref, plan, sync,
+    sub(f) { subs.push(f); return () => { subs = subs.filter(x => x !== f); }; },
+    // "granted" | "denied" | "ask" enligt telefonen. Har föräldern stängt av notiserna i telefonens inställningar slås påminnelsen av här också.
+    async check() { const n = native(); if (!n) return "none"; try { const r = await n.status(); if (r.state === "denied" && pref.on) save({ on:false }); return r.state; } catch(e) { return "none"; } },
+    async turnOn() {
+      const n = native();
+      if (!n) { if (Pay.testMode()) { save({ on:true }); return "test"; } return "none"; }
+      let st = (await n.status()).state;
+      if (st === "ask") st = (await n.request()).granted ? "granted" : "denied";
+      if (st !== "granted") { save({ on:false }); return "denied"; }
+      save({ on:true }); await sync(); return "granted";
+    },
+    async turnOff() { save({ on:false }); await sync(); },
+    async setTime(h, m) { save({ h, m }); await sync(); },
+  };
+  return api;
+})();
+if (typeof window !== "undefined") {
+  window.LjNotis = Notis;
+  Notis.check().then(() => Notis.sync());
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) Notis.sync(); });
+}
 
 /* ─────────────────────────────────────────────
    TRACKER – sparar var användaren är och var hen slutar.
