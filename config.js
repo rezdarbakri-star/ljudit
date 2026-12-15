@@ -1,9 +1,9 @@
 // Ljudit-sajten: allt som väntar på Rezdars beslut står här, på ett ställe.
 // null = inte bestämt än. Sidan visar då en gul markering i stället för att hitta på något.
 window.LJUDIT = {
-  pris: "269 kr",       // hans val 27 nov
+  pris: "349 kr",       // hans val 15 dec: "Ändra till 349 kr"
   prisNot: "Fri frakt inom Sverige", // hans ord 25 nov: "Fixa ett pris där frakt ingår ba"
-  stripeLank: "https://buy.stripe.com/dRm00i4VHc7F8h16SUdZ606", // skapad 27 nov, 269 kr, leverans bara Sverige
+  stripeLank: "https://buy.stripe.com/fZu00ibk51t154PcdedZ607", // skapad 15 dec, 349 kr, leverans bara Sverige
   kontakt: null,         // t.ex. "hej@ljudit.nu" — beslut webby-ljudit-03
   saljare: "Rezdar Bakri, enskild firma", // hans besked 27 nov: "Jag har en enskild firma"
   orgnr: null,           // personnummer publiceras inte utan hans uttryckliga ja
