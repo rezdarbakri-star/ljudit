@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215213525">
+<meta name="lj-build" content="20261215230808">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1511,7 +1511,7 @@ function NextLoader() {
 }
 function NavBar({ children }) {
   return (
-    <div style={{ display:"flex", alignItems:"center", gap:10, width:"100%", maxWidth:340, boxSizing:"border-box" }}>
+    <div data-lj-nav="1" style={{ display:"flex", alignItems:"center", gap:10, width:"100%", maxWidth:340, boxSizing:"border-box" }}>
       {children}
     </div>
   );
@@ -1525,7 +1525,7 @@ function GameFrame({ top, help, slotH, cards, action, actionH = NAV_H }) {
       <div style={{ flex:1, minHeight:0 }} />
       <div data-lj-slot="help" style={{ height:64, flexShrink:0, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>{help}</div>
       <div data-lj-slot="cards" style={{ height:slotH, flexShrink:0, marginTop:16, display:"flex", alignItems:"center", justifyContent:"center" }}>{cards}</div>
-      <div data-lj-slot="action" style={{ height: (!action && camOn()) ? 20 : actionH, flexShrink:0, alignSelf:"stretch", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, boxSizing:"content-box", paddingBottom:"env(safe-area-inset-bottom, 0px)" }}>{action}</div>
+      <div data-lj-slot="action" style={{ height: actionH, flexShrink:0, alignSelf:"stretch", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, boxSizing:"content-box", paddingBottom:"env(safe-area-inset-bottom, 0px)" }}>{action}</div>
     </div>
   );
 }
@@ -2979,6 +2979,7 @@ function RecButton() {
     document.addEventListener("visibilitychange", vis);
     return () => { document.removeEventListener("visibilitychange", vis); if (window.LjRec && !window.LjRec.recording()) window.LjRec.close(); };
   }, []);
+  useEffect(() => { document.documentElement.classList.add("lj-hasrec"); return () => document.documentElement.classList.remove("lj-hasrec"); }, []);
   const turnOn = () => { setAsk(false); setCamPref("1"); startLive(); };
   const go = () => {
     setAsk(false);
@@ -2996,17 +2997,19 @@ function RecButton() {
   };
   const mm = Math.floor(st.sec / 60) + ":" + String(st.sec % 60).padStart(2, "0");
   return (
-    <div style={{ position:"relative", flex:"none" }}>
+    // Nere till höger, där tummen når (ägarens ord 15 dec 2026: "den bör vara åtkomlig från fingret - typ till höger nedre hörnet").
+    // Ligger i höjd med spelets knapp; knappraden lämnar plats åt den (html.lj-hasrec [data-lj-nav]).
+    <div data-lj-norec="1" style={{ position:"fixed", right:16, bottom:`calc(env(safe-area-inset-bottom, 0px) + ${(NAV_H - 53) / 2}px)`, zIndex:5 }}>
       <button onClick={toggle} aria-label={st.rec ? "Stoppa inspelningen" : "Spela in med kameran"} style={{
-        height:44, minWidth:44, padding:"0 14px", borderRadius:999, border:"none", cursor:"pointer", whiteSpace:"nowrap",
+        height:53, minWidth:53, padding: st.rec ? "0 14px" : 0, borderRadius:999, border:"none", cursor:"pointer", whiteSpace:"nowrap",
         background:"#E5484D", color:"white", display:"flex", alignItems:"center", justifyContent:"center", gap:8,
         fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:14, boxShadow:"0 6px 16px rgba(229,72,77,0.4)",
         transition:"background .25s, padding .25s" }}>
         {/* Röd knapp med text, så att ingen behöver leta (ägarens ord 15 dec 2026: "Spela-in knappen måste vara SUUUUPERaccessible"). */}
-        <span style={{ width:12, height:12, borderRadius: st.rec ? 3 : 999, background:"white", transition:"all .25s" }} />
-        <span>{st.rec ? mm : "Spela in"}</span>
+        <span style={{ width: st.rec ? 12 : 20, height: st.rec ? 12 : 20, borderRadius: st.rec ? 3 : 999, background:"white", transition:"all .25s" }} />
+        {st.rec && <span>{mm}</span>}
       </button>
-      {msg && <div style={{ position:"absolute", right:0, top:52, background:"#2D3436", color:"white", borderRadius:14, padding:"8px 12px",
+      {msg && <div style={{ position:"absolute", right:0, bottom:62, background:"#2D3436", color:"white", borderRadius:14, padding:"8px 12px",
         fontSize:13, fontWeight:700, whiteSpace: msg.length > 40 ? "normal" : "nowrap", width: msg.length > 40 ? 240 : "auto", lineHeight:1.4, zIndex:50, boxShadow:"0 8px 20px rgba(0,0,0,0.2)", animation:"obUp .3s ease both" }}>{msg}</div>}
       {ask && (
         <div onClick={() => setAsk(false)} style={{ position:"fixed", inset:0, background:"rgba(45,52,54,0.55)", zIndex:1000,
@@ -6134,7 +6137,7 @@ function App() {
       });
       for (var i = 0; i < all.length; i++) {
         var el = all[i], cs = getComputedStyle(el);
-        if (cs.cursor !== "pointer" || el.closest("[data-lj-topbar]")) continue;
+        if (cs.cursor !== "pointer" || el.closest("[data-lj-topbar],[data-lj-norec]")) continue;
         var p = el.parentElement, nested = false;
         while (p && p.id !== "root") { if (getComputedStyle(p).cursor === "pointer") { nested = true; break; } p = p.parentElement; }
         if (nested) continue;
@@ -6260,7 +6263,7 @@ function App() {
     document.addEventListener("pointerdown", onTap, true);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) return; if (state.rec) finish("", false, true); else close(); });
     // iPhone: knappar ska svara på första trycket, utan väntan på dubbeltryck-zoom.
-    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}"; document.head.appendChild(tcss);
+    var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}html.lj-hasrec [data-lj-nav]{padding-right:63px}html.lj-hasrec.lj-recording [data-lj-nav]{padding-right:96px}"; document.head.appendChild(tcss);
     var css = document.createElement("style");
     css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#F7F9FB;transition:opacity .4s ease}" +
       "html.lj-rec #root{position:relative;z-index:1}" +
@@ -6268,7 +6271,6 @@ function App() {
       "html.lj-rec [data-lj-screen=playing],html.lj-rec [data-lj-topbar]{background:transparent!important}" +
       // Kameraläget (ägarens beslut 15 dec 2026): korten ligger lågt, i nedre tredjedelen under hakan, och är mindre.
       // En tom knapprad tar ingen plats, så korten hamnar nära nederkanten.
-      "html.lj-rec [data-lj-slot=action]:empty{height:calc(env(safe-area-inset-bottom,0px) + 20px)!important}" +
       "html.lj-rec [data-lj-hide]{visibility:hidden!important}" +
       // Ansiktet får den övre delen fri: spelet flyttas ner på en panel, och instruktionsrutorna göms.
       // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
