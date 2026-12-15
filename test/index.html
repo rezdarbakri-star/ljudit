@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215205017">
+<meta name="lj-build" content="20261215205316">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -2984,12 +2984,13 @@ function RecButton() {
   return (
     <div style={{ position:"relative", flex:"none" }}>
       <button onClick={toggle} aria-label={st.rec ? "Stoppa inspelningen" : "Spela in med kameran"} style={{
-        height:44, minWidth:44, padding: st.rec ? "0 14px" : 0, borderRadius:999, border:"none", cursor:"pointer",
-        background: st.rec ? "#E17055" : "white", color:"white", display:"flex", alignItems:"center", justifyContent:"center", gap:8,
-        fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:14, boxShadow: st.rec ? "0 6px 16px rgba(225,112,85,0.35)" : "0 6px 16px rgba(45,52,54,0.12)",
+        height:44, minWidth:44, padding:"0 14px", borderRadius:999, border:"none", cursor:"pointer", whiteSpace:"nowrap",
+        background:"#E5484D", color:"white", display:"flex", alignItems:"center", justifyContent:"center", gap:8,
+        fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:14, boxShadow:"0 6px 16px rgba(229,72,77,0.4)",
         transition:"background .25s, padding .25s" }}>
-        <span style={{ width: st.rec ? 12 : 16, height: st.rec ? 12 : 16, borderRadius: st.rec ? 3 : 999, background: st.rec ? "white" : "#E17055", transition:"all .25s" }} />
-        {st.rec && <span>{mm}</span>}
+        {/* Röd knapp med text, så att ingen behöver leta (ägarens ord 15 dec 2026: "Spela-in knappen måste vara SUUUUPERaccessible"). */}
+        <span style={{ width:12, height:12, borderRadius: st.rec ? 3 : 999, background:"white", transition:"all .25s" }} />
+        <span>{st.rec ? mm : "Spela in"}</span>
       </button>
       {msg && <div style={{ position:"absolute", right:0, top:52, background:"#2D3436", color:"white", borderRadius:14, padding:"8px 12px",
         fontSize:13, fontWeight:700, whiteSpace: msg.length > 40 ? "normal" : "nowrap", width: msg.length > 40 ? 240 : "auto", lineHeight:1.4, zIndex:50, boxShadow:"0 8px 20px rgba(0,0,0,0.2)", animation:"obUp .3s ease both" }}>{msg}</div>}
@@ -3125,9 +3126,10 @@ function RecDoneSheet({ onDone }) {
   useEffect(() => { if (!blob) return; const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
   if (!st.ending && !blob && !st.failed) return null;
   const close = () => { const a = autoRef.current; setMsg(""); setSure(false); window.LjRec.clear(); onDone(a); };
-  const doSave = () => window.LjRec.save(blob).then(() => { setMsg("Videon är sparad."); setTimeout(close, 1200); }, () => setMsg("Det gick inte att spara. Prova Dela och välj Spara video."));
+  const doSave = () => window.LjRec.save(blob).then(() => { setMsg("Videon är sparad."); setTimeout(close, 1200); }, () => setMsg("Det gick inte att spara."));
   const doShare = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") setMsg("Det gick inte att dela här."); });
   const share = blob && window.LjRec.canShare(blob);
+  const doBoth = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") doSave(); });
   const btn = (bg, fg) => ({ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
     background:bg, color:fg, padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.12)" });
   return (
@@ -3153,8 +3155,8 @@ function RecDoneSheet({ onDone }) {
         {msg && <div style={{ fontSize:15, fontWeight:800, color:"#00B894", marginBottom:12 }}>{msg}</div>}
         {blob && !sure && (
           <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-            <button onClick={doSave} style={btn("#2D3436", "white")}>Spara i Bilder</button>
-            {share && <button onClick={doShare} style={btn("white", "#2D3436")}>Dela</button>}
+            {/* En knapp (ägarens ord 15 dec 2026: "Spara eller dela som en enda knapp"): telefonens delningsruta har redan Spara video. Utan delningsruta sparas filen direkt. */}
+            <button onClick={share ? doBoth : doSave} style={btn("#2D3436", "white")}>{share ? "Spara eller dela" : "Spara videon"}</button>
             <button onClick={() => setSure(true)} style={{ background:"none", border:"none", color:"#95A5A6", fontWeight:800, fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:8 }}>Släng videon</button>
           </div>
         )}
@@ -5803,8 +5805,8 @@ function App() {
             <div style={{ flex:1, minWidth:0, display:"flex", justifyContent:"center" }}>
               <span data-lj-mark="1" style={{ alignItems:"center", gap:4, color:"#fff", fontWeight:800, fontSize:14, opacity:.9, textShadow:"0 1px 4px rgba(0,0,0,.35)" }}>
                 {MASCOT && MASCOT.happy && <img src={MASCOT.happy} alt="" style={{ width:21, height:"auto" }} />}ljudit.nu</span>
-              <span data-lj-title="1" style={{ fontWeight:800, fontSize:12, letterSpacing:"0.1em", textTransform:"uppercase", color:"white",
-                background: currentLevel.color || "#4ECDC4", padding:"6px 14px", borderRadius:999, whiteSpace:"nowrap",
+              <span data-lj-title="1" style={{ fontWeight:800, fontSize:11, letterSpacing:"0.05em", textTransform:"uppercase", color:"white",
+                background: currentLevel.color || "#4ECDC4", padding:"6px 10px", borderRadius:999, whiteSpace:"nowrap",
                 overflow:"hidden", textOverflow:"ellipsis", maxWidth:"100%", animation:"obUp .45s cubic-bezier(.2,.8,.2,1) both" }}>
                 {currentLevel.focus ? "Bokstaven " + currentLevel.focus : currentLevel.name}</span>
             </div>
