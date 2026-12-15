@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215143624">
+<meta name="lj-build" content="20261215144241">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -5738,7 +5738,8 @@ function App() {
           75% { transform: scale(0.96); }
           100% { opacity: 1; transform: scale(1); }
         }
-        button:active { transform: scale(0.96) !important; }
+        /* scale i stället för transform: transform skrev över knappens egen placering, så den flög åt sidan vid tryck */
+        button:active { scale: 0.96; }
         ${OB_CSS}
         body, #root, #root * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
         input, textarea, input *, textarea * { -webkit-user-select:text; user-select:text; }
