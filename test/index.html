@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216001515">
+<meta name="lj-build" content="20261216002101">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3186,46 +3186,41 @@ function RecDoneSheet({ onDone }) {
   useEffect(() => { if (!blob) return; const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
   if (!st.ending && !blob && !st.failed) return null;
   const close = () => { const a = autoRef.current; setMsg(""); setSure(false); window.LjRec.clear(); onDone(a); };
-  const doSave = () => window.LjRec.save(blob).then(() => { setMsg("Videon är sparad."); setTimeout(close, 1200); }, () => setMsg("Det gick inte att spara."));
-  const doShare = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") setMsg("Det gick inte att dela här."); });
+  const doSave = () => window.LjRec.save(blob).then(() => { setMsg("Videon är sparad"); setTimeout(close, 1500); }, () => { setMsg("Det gick inte att spara"); setTimeout(() => setMsg(""), 2500); });
+  const doShare = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") { setMsg("Det gick inte att dela här"); setTimeout(() => setMsg(""), 2500); } });
   const share = blob && window.LjRec.canShare(blob);
   const doBoth = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") doSave(); });
   const btn = (bg, fg) => ({ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none", boxSizing:"border-box",
     background:bg, color:fg, padding:"16px 22px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" });
-  // Medan videon blir klar visas bara en liten laddning. Rutan kommer först när videon finns (ägarens ord 15 dec 2026:
-  // "Det borde buffra innan rutan kmr upp överhuvudtaget, såndär loading icon. Sen kommer rutan upp.").
-  if (st.ending && !blob) return (
-    <div data-lj-overlay="1" style={{ position:"fixed", inset:0, zIndex:2000, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:16, fontFamily:"'Nunito',sans-serif" }}>
-      <style>{"@keyframes ljSpin{to{transform:rotate(360deg)}}"}</style>
-      <div style={{ width:64, height:64, borderRadius:999, background:"rgba(45,52,54,0.55)", display:"grid", placeItems:"center", animation:"ljFade .3s ease both" }}>
-        <div style={{ width:30, height:30, borderRadius:999, border:"4px solid rgba(255,255,255,0.3)", borderTopColor:"white", animation:"ljSpin .8s linear infinite" }} />
-      </div>
-      {slow && <button onClick={close} style={{ ...btn("#2D3436", "white"), width:"auto" }}>Stäng</button>}
-    </div>
-  );
-  // Hel sida i samma upplägg som resten av appen: innehållet i mitten, knapparna längst ner (ägarens ord: "det bryter mot resten av UX en halvskärm som kommer upp").
+  // Ingen ruta och ingen sida: bara en liten knapp överst, spelet fortsätter under (ägarens ord 16 dec 2026:
+  // "brickan som kommer i slutet är skit irriterande den tar över hela skärmen osv, istället för ba Spara eller dela knapp och sen alternativ").
+  // Medan videon blir klar snurrar en laddning på samma plats. Trycker man på knappen kommer telefonens egen ruta med Spara och Dela.
+  const pill = { display:"flex", alignItems:"center", gap:4, background:"#2D3436", color:"white", borderRadius:999, padding:5, boxShadow:"0 8px 22px rgba(45,52,54,0.3)",
+    fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:15, pointerEvents:"auto", animation:"obUp .35s cubic-bezier(.2,.8,.2,1) both", maxWidth:"calc(100vw - 32px)", boxSizing:"border-box" };
+  const main = { fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:15, border:"none", borderRadius:999, background:"white", color:"#2D3436", padding:"10px 18px", cursor:"pointer", whiteSpace:"nowrap" };
+  const side = { fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:15, border:"none", borderRadius:999, background:"transparent", color:"white", padding:"10px 14px", cursor:"pointer", whiteSpace:"nowrap" };
+  const label = { padding:"10px 6px 10px 14px", whiteSpace:"nowrap" };
   return (
-    <div data-lj-overlay="1" style={{ position:"fixed", inset:0, background:"#F0F3F8", zIndex:2000, display:"flex", flexDirection:"column", boxSizing:"border-box",
-      padding:"calc(18px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px))", fontFamily:"'Nunito',sans-serif", textAlign:"center", animation:"ljFade .35s ease both" }}>
-      <div style={{ flex:1, minHeight:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:16 }}>
-        {blob && <div style={{ flex:"0 1 auto", minHeight:0, height:"min(56dvh, 520px)", aspectRatio: innerWidth + " / " + innerHeight, maxWidth:"100%", borderRadius:24, overflow:"hidden", background:"#2D3436",
-          boxShadow:"0 12px 30px rgba(45,52,54,0.18)", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) both" }}>
-          {url && <video src={url} autoPlay muted loop playsInline style={{ width:"100%", height:"100%", objectFit:"cover", display:"block" }} />}
-        </div>}
-        {!blob && <MascotImg mood="happy" size={110} style={{ animation:"bounceIn 0.6s ease" }} />}
-        <div style={{ fontSize:26, fontWeight:900, color:"#2D3436", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .12s both" }}>{blob ? "Din video är klar" : "Videon gick inte att spara"}</div>
-        {st.failed && !blob && <div style={{ fontSize:16, fontWeight:700, color:"#636E72", lineHeight:1.45, maxWidth:320 }}>Telefonen lämnade ingen film den här gången. Prova att spela in igen.</div>}
-        {blob && sure && <div style={{ fontSize:16, fontWeight:700, color:"#636E72" }}>Videon försvinner för gott.</div>}
-        {msg && <div style={{ fontSize:15, fontWeight:800, color:"#00B894" }}>{msg}</div>}
-      </div>
-      <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:6, width:"100%", maxWidth:420, margin:"0 auto", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .24s both" }}>
-        {st.failed && !blob && <button onClick={close} style={btn("#2D3436", "white")}>OK</button>}
-        {/* En knapp (ägarens ord 15 dec 2026: "Spara eller dela som en enda knapp"): telefonens delningsruta har redan Spara video. Utan delningsruta sparas filen direkt. */}
-        {blob && !sure && <button onClick={share ? doBoth : doSave} style={btn("#2D3436", "white")}>{share ? "Spara eller dela" : "Spara videon"}</button>}
-        {blob && !sure && <button onClick={() => setSure(true)} style={{ background:"none", border:"none", color:"#636E72", fontWeight:800, fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:"10px 20px" }}>Släng videon</button>}
-        {blob && sure && <button onClick={close} style={btn("#E17055", "white")}>Ja, släng den</button>}
-        {blob && sure && <button onClick={() => setSure(false)} style={{ background:"none", border:"none", color:"#636E72", fontWeight:800, fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:"10px 20px" }}>Behåll</button>}
-      </div>
+    <div data-lj-overlay="1" data-lj-norec="1" style={{ position:"fixed", left:0, right:0, top:"calc(env(safe-area-inset-top, 0px) + 70px)", zIndex:2000, display:"flex", justifyContent:"center", pointerEvents:"none" }}>
+      <style>{"@keyframes ljSpin{to{transform:rotate(360deg)}}"}</style>
+      {st.ending && !blob ? (
+        <div style={{ ...pill, padding:12 }}>
+          <div style={{ width:20, height:20, borderRadius:999, border:"3px solid rgba(255,255,255,0.3)", borderTopColor:"white", animation:"ljSpin .8s linear infinite" }} />
+          {slow && <button onClick={close} style={side}>Stäng</button>}
+        </div>
+      ) : msg ? (
+        <div style={pill}><span style={{ ...label, paddingRight:14 }}>{msg}</span></div>
+      ) : st.failed && !blob ? (
+        <div style={pill}><span style={label}>Videon gick inte att spara</span><button onClick={close} style={main}>OK</button></div>
+      ) : sure ? (
+        <div style={pill}><span style={label}>Slänga videon?</span><button onClick={close} style={{ ...main, background:"#E17055", color:"white" }}>Ja</button><button onClick={() => setSure(false)} style={side}>Nej</button></div>
+      ) : (
+        <div style={pill}>
+          {/* En knapp (ägarens ord 15 dec 2026: "Spara eller dela som en enda knapp"): telefonens delningsruta har redan Spara video. Utan delningsruta sparas filen direkt. */}
+          <button onClick={share ? doBoth : doSave} style={main}>{share ? "Spara eller dela" : "Spara videon"}</button>
+          <button onClick={() => setSure(true)} aria-label="Släng videon" style={{ ...side, padding:"10px 14px", fontSize:17, lineHeight:1 }}>✕</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -6035,7 +6030,7 @@ function App() {
         />
       )}
 
-      <RecDoneSheet onDone={(auto) => { if (auto) setScreen("home"); }} />
+      <RecDoneSheet onDone={() => {}} />
 
       {screen === "paywall" && (
         <PaywallScreen
@@ -6280,27 +6275,25 @@ function App() {
     }
     // Slutbilden: kameran tonas ner och maskoten, "Bra jobbat!" och ljudit.nu tonas in. Videon slutar lugnt i stället för mitt i ett byte.
     function drawEnd(g, now) {
-      // Slutslingan (ägarens ord 15 dec 2026: "slingan i slutet som ska vara snygg ... den är typ 0.0001s just nu"):
-      // toningen kommer först, maskoten studsar in, sedan texten och sist ljudit.nu. Allt ligger kvar en stund innan videon slutar.
+      // Slutslingan ligger mitt i bilden och kommer lugnt (ägarens ord 16 dec 2026: "dyker upp fööööör snabbt och btw borde dyka upp i mitten centrerat").
+      // Ordning: bilden mörknar (1,2 s), maskoten glider in (från 0,6 s), texten (från 1,3 s), ljudit.nu (från 1,8 s). Sedan står allt still.
       var t = now - endAt, cl = function (x) { return Math.max(0, Math.min(1, x)); };
-      var ease = function (x) { x = cl(x); return 1 - Math.pow(1 - x, 3); };
-      var back = function (x) { x = cl(x); var c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-      var e = ease(t / 700);
-      var gy = H * 0.42, gr = g.createLinearGradient(0, gy, 0, H);
-      gr.addColorStop(0, "rgba(45,52,54,0)"); gr.addColorStop(1, "rgba(45,52,54," + (0.78 * e) + ")");
-      g.fillStyle = gr; g.fillRect(0, gy, W, H - gy);
-      var slot = document.querySelector("[data-lj-slot=cards]"), M = layout(), cy = H * 0.74;
-      if (slot) { var q = slot.getBoundingClientRect(); if (q.height) cy = M(0, q.top + q.height / 2)[1]; }
-      cy = Math.min(cy, H - 330);
+      var ease = function (x) { x = cl(x); return x * x * (3 - 2 * x); };
+      var out = function (x) { x = cl(x); return 1 - Math.pow(1 - x, 3); };
+      g.fillStyle = "rgba(45,52,54," + (0.62 * ease(t / 1200)) + ")"; g.fillRect(0, 0, W, H);
+      var cy = H / 2;
       g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
       g.shadowColor = "rgba(0,0,0,0.4)"; g.shadowBlur = 20;
-      var mt = (t - 150) / 650, mk = back(mt), ma = cl(mt * 3), bob = Math.sin(Math.max(0, t - 800) / 520) * 8;
-      var ms = 230 * (0.55 + 0.45 * mk), top = endTitle ? cy - 130 : cy - 40;
-      if (logo.complete && logo.naturalWidth && ma > 0) { var lh = ms * logo.naturalHeight / logo.naturalWidth; g.globalAlpha = ma; g.drawImage(logo, (W - ms) / 2, top - lh + bob, ms, lh); } // egna proportioner
-      var ta = ease((t - 450) / 500), ua = ease((t - 750) / 500);
-      if (endTitle) { g.globalAlpha = ta; g.font = "900 96px Nunito, system-ui, sans-serif"; g.fillText(endTitle, W / 2, cy + 10 + (1 - ta) * 24); }
-      g.globalAlpha = ua * (endTitle ? 0.92 : 1); g.font = (endTitle ? "800 48px" : "900 76px") + " Nunito, system-ui, sans-serif";
-      g.fillText("ljudit.nu", W / 2, (endTitle ? cy + 118 : cy + 50) + (1 - ua) * 18);
+      var ma = ease((t - 600) / 900), mk = out((t - 600) / 1100);
+      var ms = 260 * (0.8 + 0.2 * mk), ua = ease((t - 1800) / 900), ta = ease((t - 1300) / 900);
+      // Maskoten över mitten, texten under: gruppen som helhet är centrerad.
+      var lh = (logo.complete && logo.naturalWidth) ? ms * logo.naturalHeight / logo.naturalWidth : 0, full = 260 * ((logo.complete && logo.naturalWidth) ? logo.naturalHeight / logo.naturalWidth : 1);
+      var textH = endTitle ? 210 : 100, top = cy - (full + 40 + textH) / 2;
+      if (lh && ma > 0) { g.globalAlpha = ma; g.drawImage(logo, (W - ms) / 2, top + (full - lh) / 2 + (1 - mk) * 30, ms, lh); }
+      var ty = top + full + 40;
+      if (endTitle) { g.globalAlpha = ta; g.font = "900 96px Nunito, system-ui, sans-serif"; g.fillText(endTitle, W / 2, ty + 48 + (1 - ta) * 16); ty += 130; }
+      g.globalAlpha = ua; g.font = (endTitle ? "800 52px" : "900 80px") + " Nunito, system-ui, sans-serif";
+      g.fillText("ljudit.nu", W / 2, ty + 40 + (1 - ua) * 14);
       g.restore();
     }
     function onTap(e) {
@@ -6541,7 +6534,7 @@ function App() {
       set({ rec: false, sec: 0 });
       return keep;
     }
-    // Avsluta med slutslinga: videon får 3 s slutslinga (4,5 s när banan är klar), sedan visas menyn Spara/Dela.
+    // Avsluta med slutslinga: videon får 4,5 s slutslinga (5,5 s när banan är klar), sedan visas menyn Spara/Dela.
     // auto = nivån tog slut (då går appen till startsidan efter menyn). closeAfter = stäng kameran efteråt.
     function finish(title, auto, closeAfter) {
       if (pending && !state.rec) { cancel = true; return false; }
@@ -6555,7 +6548,7 @@ function App() {
       // Vakt: iPhone avslutar ibland inte inspelningen ordentligt. Då byggs videon av bitarna som redan sparats
       // (en per sekund), och finns inga visas ett felbesked. Menyn får aldrig fastna.
       // När banan är klar filmar kameran vidare en stund, så att reaktionen kommer med. Slutbilden ligger nertill.
-      var tail = auto ? 4500 : 3000;
+      var tail = auto ? 5500 : 4500;
       var thisMr = mr;
       setTimeout(function () {
         if (!state.ending || thisMr.__stopped) return;
