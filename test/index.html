@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215142837">
+<meta name="lj-build" content="20261215143302">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -5029,12 +5029,12 @@ function ShareSheet({ video, onClose }) {
    ───────────────────────────────────────────── */
 // Vad diplomet betyder, så att den som ser bilden förstår (ägaren 15 dec 2026; texterna skrivna av ChatGPT).
 const DIPLOMA_DESC = {
-  "g:s1": "Kan nu lyssna på ett ord och bygga det med rätt bokstäver.",
-  "g:s2": "Kan nu bygga ord och välja bort bokstäver som inte hör dit.",
-  "g:l1": "Kan nu ljuda ihop flera bokstäver till ett helt ord.",
-  "g:l2": "Kan nu läsa sina första ord helt på egen hand!",
+  "g:s1": "Jag kan nu lyssna på ett ord och bygga det med rätt bokstäver.",
+  "g:s2": "Jag kan nu bygga ord och välja bort bokstäver som inte hör dit.",
+  "g:l1": "Jag kan nu ljuda ihop flera bokstäver till ett helt ord.",
+  "g:l2": "Jag kan nu läsa mina första ord helt på egen hand!",
 };
-const diplomaDesc = (d) => DIPLOMA_DESC[d.key] || (d.key && d.key.indexOf("f:") === 0 ? "Kan nu känna igen bokstaven " + d.key.slice(2) + ", stor som liten, och vet hur den låter." : "");
+const diplomaDesc = (d) => DIPLOMA_DESC[d.key] || (d.key && d.key.indexOf("f:") === 0 ? "Jag kan nu känna igen bokstaven " + d.key.slice(2) + ", stor som liten, och vet hur den låter." : "");
 function drawDiploma(d) {
   return new Promise(async (resolve) => {
     try { if (document.fonts && document.fonts.load) { await document.fonts.load("900 80px Nunito"); await document.fonts.load("800 40px Nunito"); } } catch(e) {}
