@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215194312">
+<meta name="lj-build" content="20261215203232">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -2126,8 +2126,8 @@ function WordReadGame({ level, onComplete }) {
         slotH={stageH}
         cards={
           <div data-lj-cards="1" style={{ width:cardsBoxW(), height:stageH, display:"flex", alignItems:"center", justifyContent:"center", gap:16 }}>
-            {revealed && <div style={{ fontSize: Math.min(88, stageH * 0.5), lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>}
-            <div style={{ display:"flex", gap:4, padding:"18px 30px", background:"white", borderRadius:24, boxShadow:"0 8px 30px rgba(0,0,0,0.08)" }}>
+            {revealed && <div data-lj-show="bare" style={{ fontSize: Math.min(88, stageH * 0.5), lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>}
+            <div data-lj-show="1" style={{ display:"flex", gap:4, padding:"18px 30px", background:"white", borderRadius:24, boxShadow:"0 8px 30px rgba(0,0,0,0.08)" }}>
               {fmtWord(current.word).split("").map((ch, i) => (
                 <span key={i} style={{ fontSize:52, fontWeight:800, color:"#2D3436", fontFamily:"'Nunito', sans-serif", letterSpacing:4 }}>{ch}</span>
               ))}
@@ -2196,8 +2196,8 @@ function SentenceReadGame({ level, onComplete, skipRoundRef }) {
         slotH={stageH}
         cards={
           <div data-lj-cards="1" style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"flex-end", gap:8 }}>
-            {revealed && <div style={{ fontSize:48, lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>}
-            <div style={{ display:"flex", columnGap:14, rowGap:2, flexWrap:"wrap", justifyContent:"center", padding:"14px 20px", background:"white", borderRadius:24, boxShadow:"0 8px 30px rgba(0,0,0,0.08)", maxWidth:"100%", boxSizing:"border-box" }}>
+            {revealed && <div data-lj-show="bare" style={{ fontSize:48, lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>}
+            <div data-lj-show="1" style={{ display:"flex", columnGap:14, rowGap:2, flexWrap:"wrap", justifyContent:"center", padding:"14px 20px", background:"white", borderRadius:24, boxShadow:"0 8px 30px rgba(0,0,0,0.08)", maxWidth:"100%", boxSizing:"border-box" }}>
               {current.words.map((w, i) => (
                 <span key={i} style={{ fontSize: many ? 30 : 40, fontWeight:800, color:"#2D3436", fontFamily:"'Nunito', sans-serif" }}>{(() => { const t = w.toLowerCase(), last = i === current.words.length - 1;
                   // En hel mening (p = skiljetecken) börjar med stor bokstav och slutar med punkt eller utropstecken. Ordpar som "en sol" står som de är.
@@ -2529,7 +2529,7 @@ function BlendingGame({ level, onComplete, skipRoundRef }) {
         slotH={stageH}
         cards={
           <div style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", justifyContent:"flex-end", alignItems:"center", gap:10 }}>
-            <div style={{ position:"relative", padding:"8px 18px 10px", background:"white", borderRadius:22, boxShadow:"0 8px 30px rgba(0,0,0,0.08)" }}>
+            <div data-lj-show="1" style={{ position:"relative", padding:"8px 18px 10px", background:"white", borderRadius:22, boxShadow:"0 8px 30px rgba(0,0,0,0.08)" }}>
               <div style={{ position:"relative", height:36, marginBottom:2 }}>
                 <div style={{ position:"absolute", left:`calc(${carPos * 100}% - 18px)`, top:0, fontSize:32, lineHeight:1,
                   transition: isDragging ? "none" : "left 0.3s ease", pointerEvents:"none", filter:"drop-shadow(0 2px 4px rgba(0,0,0,0.2))" }}>🚗</div>
@@ -2547,16 +2547,16 @@ function BlendingGame({ level, onComplete, skipRoundRef }) {
               </div>
             </div>
             {revealed ? (
-              <div style={{ height:56, display:"flex", alignItems:"center", justifyContent:"center", gap:12, animation:"bounceIn 0.5s ease" }}>
+              <div data-lj-show="bare" style={{ height:56, display:"flex", alignItems:"center", justifyContent:"center", gap:12, animation:"bounceIn 0.5s ease" }}>
                 <span style={{ fontSize:48, lineHeight:1 }}>{current.emoji}</span>
                 <span style={{ fontSize:30, fontWeight:900, color: camOn() ? "white" : "#2D3436", textShadow: camOn() ? "0 2px 14px rgba(0,0,0,.5)" : "none" }}>{fmtWord(current.word)}!</span>
               </div>
             ) : (
-              <div ref={trackRef} data-lj-cards="1"
+              <div ref={trackRef} data-lj-cards="1" data-lj-show="1"
                 style={{ width:"100%", maxWidth:360, height:56, background:"#E9EDF0", borderRadius:28, position:"relative", touchAction:"none", userSelect:"none", boxShadow:"inset 0 2px 8px rgba(0,0,0,0.08)" }}
                 onMouseDown={() => setIsDragging(true)} onMouseMove={(e) => handleMove(e.clientX)} onMouseUp={() => setIsDragging(false)} onMouseLeave={() => setIsDragging(false)}
                 onTouchStart={() => setIsDragging(true)} onTouchMove={(e) => handleMove(e.touches[0].clientX)} onTouchEnd={() => setIsDragging(false)}>
-                <div style={{ position:"absolute", left:`calc(24px + ${carPos} * (100% - 48px) - 24px)`, top:"50%", transform:"translateY(-50%)", width:48, height:48, borderRadius:24,
+                <div data-lj-show="1" style={{ position:"absolute", left:`calc(24px + ${carPos} * (100% - 48px) - 24px)`, top:"50%", transform:"translateY(-50%)", width:48, height:48, borderRadius:24,
                   background:"white", boxShadow:"0 2px 10px rgba(0,0,0,0.15)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, pointerEvents:"none",
                   transition: isDragging ? "none" : "left 0.3s ease" }}>↔</div>
               </div>
@@ -6059,11 +6059,17 @@ function App() {
     }
     function box(el) { var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
       return { el: el, x: r.left, y: r.top, w: r.width, h: r.height, rad: parseFloat(cs.borderTopLeftRadius) || 0, op: +cs.opacity,
-        bg: visible(cs.backgroundColor) ? cs.backgroundColor : hexOrRgb(cs.backgroundImage) || "rgba(255,255,255,0.92)",
+        bg: visible(cs.backgroundColor) ? cs.backgroundColor : hexOrRgb(cs.backgroundImage) || (el.getAttribute("data-lj-show") === "bare" ? null : "rgba(255,255,255,0.92)"),
         runs: runs(el), imgs: [].slice.call(el.querySelectorAll("img")).filter(function (im) { return im.complete && im.naturalWidth; }).map(function (im) { var q = im.getBoundingClientRect(); return { im: im, x: q.left, y: q.top, w: q.width, h: q.height }; }) }; }
     // Läs av spelets klickbara val och instruktionsbubblan så att de kan ritas ovanpå kamerabilden.
     function scan() {
       var top = bar(), out = [], all = document.querySelectorAll("#root *");
+      // Det som bara visas (ordet, bilen, belöningen) är inte klickbart men ska ändå synas i videon. Märks med data-lj-show.
+      [].slice.call(document.querySelectorAll("#root [data-lj-show]")).forEach(function (el) {
+        var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        if (!r.width || !r.height || r.bottom < top || r.top > innerHeight || cs.visibility === "hidden" || +cs.opacity < 0.2) return;
+        out.push(box(el));
+      });
       for (var i = 0; i < all.length; i++) {
         var el = all[i], cs = getComputedStyle(el);
         if (cs.cursor !== "pointer" || el.closest("[data-lj-topbar]")) continue;
@@ -6082,7 +6088,7 @@ function App() {
       var p = map(it.x, it.y), w = it.w * sc, h = it.h * sc, cx = p[0] + w / 2, cy = p[1] + h / 2;
       g.save(); g.globalAlpha = Math.max(0.35, it.op); g.translate(cx, cy); g.scale(k, k); g.translate(-cx, -cy);
       g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 24; g.shadowOffsetY = 8;
-      g.fillStyle = it.bg; rr(g, p[0], p[1], w, h, it.rad * sc); g.fill(); g.shadowColor = "transparent";
+      if (it.bg) { g.fillStyle = it.bg; rr(g, p[0], p[1], w, h, it.rad * sc); g.fill(); g.shadowColor = "transparent"; }
       it.imgs.forEach(function (m) { var q = map(m.x, m.y); g.drawImage(m.im, q[0], q[1], m.w * sc, m.h * sc); });
       g.textBaseline = "middle"; g.textAlign = "start";
       it.runs.forEach(function (r) { var q = map(r.x, r.top + r.h / 2); g.fillStyle = r.col; g.font = r.font.replace(/[\d.]+px/, (r.fs * sc) + "px") + " Nunito, system-ui, sans-serif"; g.fillText(r.s, q[0], q[1]); });
@@ -6422,7 +6428,8 @@ function App() {
     }
     function canShare(blob) { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([blob], "ljudit.mp4", { type: blob.type })] })); } catch (e) { return false; } }
     function clear() { if (mr) mr.__stopped = true; ready = null; set({ rec: false, sec: 0, ready: null, ending: false, failed: false, auto: false }); }
-    return { live: live, close: close, start: start, stop: stop, finish: finish, save: save, share: share, canShare: canShare, clear: clear, recording: function () { return state.rec && !endAt; }, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
+    function testFrame() { var c = document.createElement("canvas"); c.width = W; c.height = H; lastScan = 0; draw(c.getContext("2d"), { videoWidth: 0 }); return c; } // en videoruta utan kamera, för kontroll av vad som ritas
+    return { testFrame: testFrame, live: live, close: close, start: start, stop: stop, finish: finish, save: save, share: share, canShare: canShare, clear: clear, recording: function () { return state.rec && !endAt; }, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
   })();
   </script>
 </body>
