@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215235930">
+<meta name="lj-build" content="20261216000405">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3186,43 +3186,41 @@ function RecDoneSheet({ onDone }) {
   const doShare = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") setMsg("Det gick inte att dela här."); });
   const share = blob && window.LjRec.canShare(blob);
   const doBoth = () => window.LjRec.share(blob).then(close, (e) => { if (!e || e.name !== "AbortError") doSave(); });
-  const btn = (bg, fg) => ({ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
-    background:bg, color:fg, padding:"15px 20px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.12)" });
+  const btn = (bg, fg) => ({ width:"100%", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none", boxSizing:"border-box",
+    background:bg, color:fg, padding:"16px 22px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" });
+  // Medan videon blir klar visas bara en liten laddning. Rutan kommer först när videon finns (ägarens ord 15 dec 2026:
+  // "Det borde buffra innan rutan kmr upp överhuvudtaget, såndär loading icon. Sen kommer rutan upp.").
+  if (st.ending && !blob) return (
+    <div data-lj-overlay="1" style={{ position:"fixed", inset:0, zIndex:2000, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:16, fontFamily:"'Nunito',sans-serif" }}>
+      <style>{"@keyframes ljSpin{to{transform:rotate(360deg)}}"}</style>
+      <div style={{ width:64, height:64, borderRadius:999, background:"rgba(45,52,54,0.55)", display:"grid", placeItems:"center", animation:"ljFade .3s ease both" }}>
+        <div style={{ width:30, height:30, borderRadius:999, border:"4px solid rgba(255,255,255,0.3)", borderTopColor:"white", animation:"ljSpin .8s linear infinite" }} />
+      </div>
+      {slow && <button onClick={close} style={{ ...btn("#2D3436", "white"), width:"auto" }}>Stäng</button>}
+    </div>
+  );
+  // Hel sida i samma upplägg som resten av appen: innehållet i mitten, knapparna längst ner (ägarens ord: "det bryter mot resten av UX en halvskärm som kommer upp").
   return (
-    <div data-lj-overlay="1" style={{ position:"fixed", inset:0, background:"rgba(45,52,54,0.6)", zIndex:2000, display:"flex", alignItems:"flex-end", justifyContent:"center",
-      fontFamily:"'Nunito',sans-serif", animation:"ljFade .25s ease both" }}>
-      <div style={{ background:"white", borderRadius:"28px 28px 0 0", width:"100%", maxWidth:440, padding:"20px 20px calc(20px + env(safe-area-inset-bottom, 0px))",
-        boxSizing:"border-box", textAlign:"center", animation:"ljSheetUp .4s cubic-bezier(.2,.8,.2,1) both" }}>
-        <div style={{ height:"min(46dvh, 420px)", aspectRatio: innerWidth + " / " + innerHeight, margin:"0 auto 16px", borderRadius:20, overflow:"hidden", background:"#2D3436",
-          display:"flex", alignItems:"center", justifyContent:"center", maxWidth:"100%" }}>
-          {url ? <video src={url} autoPlay muted loop playsInline style={{ width:"100%", height:"100%", objectFit:"cover" }} />
-               : <MascotImg mood="happy" size={80} style={{ animation:"bounceIn 0.6s ease" }} />}
-        </div>
-        <div style={{ fontSize:22, fontWeight:900, color:"#2D3436", marginBottom:14 }}>{blob ? "Din video är klar" : st.failed ? "Videon gick inte att spara" : "Videon blir klar …"}</div>
-        {st.ending && !blob && slow && (
-          <button onClick={close} style={btn("#2D3436", "white")}>Stäng</button>
-        )}
-        {st.failed && !blob && (
-          <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-            <div style={{ fontSize:15, fontWeight:700, color:"#636E72", lineHeight:1.45 }}>Telefonen lämnade ingen film den här gången. Prova att spela in igen.</div>
-            <button onClick={close} style={btn("#2D3436", "white")}>OK</button>
-          </div>
-        )}
-        {msg && <div style={{ fontSize:15, fontWeight:800, color:"#00B894", marginBottom:12 }}>{msg}</div>}
-        {blob && !sure && (
-          <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-            {/* En knapp (ägarens ord 15 dec 2026: "Spara eller dela som en enda knapp"): telefonens delningsruta har redan Spara video. Utan delningsruta sparas filen direkt. */}
-            <button onClick={share ? doBoth : doSave} style={btn("#2D3436", "white")}>{share ? "Spara eller dela" : "Spara videon"}</button>
-            <button onClick={() => setSure(true)} style={{ background:"none", border:"none", color:"#95A5A6", fontWeight:800, fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:8 }}>Släng videon</button>
-          </div>
-        )}
-        {blob && sure && (
-          <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-            <div style={{ fontSize:15, fontWeight:700, color:"#636E72" }}>Videon försvinner för gott.</div>
-            <button onClick={close} style={btn("#E17055", "white")}>Ja, släng den</button>
-            <button onClick={() => setSure(false)} style={btn("white", "#2D3436")}>Behåll</button>
-          </div>
-        )}
+    <div data-lj-overlay="1" style={{ position:"fixed", inset:0, background:"#F0F3F8", zIndex:2000, display:"flex", flexDirection:"column", boxSizing:"border-box",
+      padding:"calc(18px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px))", fontFamily:"'Nunito',sans-serif", textAlign:"center", animation:"ljFade .35s ease both" }}>
+      <div style={{ flex:1, minHeight:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:16 }}>
+        {blob && <div style={{ flex:"0 1 auto", minHeight:0, height:"min(56dvh, 520px)", aspectRatio: innerWidth + " / " + innerHeight, maxWidth:"100%", borderRadius:24, overflow:"hidden", background:"#2D3436",
+          boxShadow:"0 12px 30px rgba(45,52,54,0.18)", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) both" }}>
+          {url && <video src={url} autoPlay muted loop playsInline style={{ width:"100%", height:"100%", objectFit:"cover", display:"block" }} />}
+        </div>}
+        {!blob && <MascotImg mood="happy" size={110} style={{ animation:"bounceIn 0.6s ease" }} />}
+        <div style={{ fontSize:26, fontWeight:900, color:"#2D3436", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .12s both" }}>{blob ? "Din video är klar" : "Videon gick inte att spara"}</div>
+        {st.failed && !blob && <div style={{ fontSize:16, fontWeight:700, color:"#636E72", lineHeight:1.45, maxWidth:320 }}>Telefonen lämnade ingen film den här gången. Prova att spela in igen.</div>}
+        {blob && sure && <div style={{ fontSize:16, fontWeight:700, color:"#636E72" }}>Videon försvinner för gott.</div>}
+        {msg && <div style={{ fontSize:15, fontWeight:800, color:"#00B894" }}>{msg}</div>}
+      </div>
+      <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:6, width:"100%", maxWidth:420, margin:"0 auto", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .24s both" }}>
+        {st.failed && !blob && <button onClick={close} style={btn("#2D3436", "white")}>OK</button>}
+        {/* En knapp (ägarens ord 15 dec 2026: "Spara eller dela som en enda knapp"): telefonens delningsruta har redan Spara video. Utan delningsruta sparas filen direkt. */}
+        {blob && !sure && <button onClick={share ? doBoth : doSave} style={btn("#2D3436", "white")}>{share ? "Spara eller dela" : "Spara videon"}</button>}
+        {blob && !sure && <button onClick={() => setSure(true)} style={{ background:"none", border:"none", color:"#636E72", fontWeight:800, fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:"10px 20px" }}>Släng videon</button>}
+        {blob && sure && <button onClick={close} style={btn("#E17055", "white")}>Ja, släng den</button>}
+        {blob && sure && <button onClick={() => setSure(false)} style={{ background:"none", border:"none", color:"#636E72", fontWeight:800, fontSize:15, cursor:"pointer", fontFamily:"'Nunito',sans-serif", padding:"10px 20px" }}>Behåll</button>}
       </div>
     </div>
   );
@@ -6278,19 +6276,27 @@ function App() {
     }
     // Slutbilden: kameran tonas ner och maskoten, "Bra jobbat!" och ljudit.nu tonas in. Videon slutar lugnt i stället för mitt i ett byte.
     function drawEnd(g, now) {
-      // Slutbilden ligger där korten stod (nedre delen), så ansiktet syns kvar. En mjuk mörk toning nertill bär texten.
-      var a = Math.min(1, (now - endAt) / 500), e = 1 - Math.pow(1 - a, 3);
-      var gy = H * 0.5, gr = g.createLinearGradient(0, gy, 0, H);
-      gr.addColorStop(0, "rgba(45,52,54,0)"); gr.addColorStop(1, "rgba(45,52,54," + (0.7 * e) + ")");
+      // Slutslingan (ägarens ord 15 dec 2026: "slingan i slutet som ska vara snygg ... den är typ 0.0001s just nu"):
+      // toningen kommer först, maskoten studsar in, sedan texten och sist ljudit.nu. Allt ligger kvar en stund innan videon slutar.
+      var t = now - endAt, cl = function (x) { return Math.max(0, Math.min(1, x)); };
+      var ease = function (x) { x = cl(x); return 1 - Math.pow(1 - x, 3); };
+      var back = function (x) { x = cl(x); var c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+      var e = ease(t / 700);
+      var gy = H * 0.42, gr = g.createLinearGradient(0, gy, 0, H);
+      gr.addColorStop(0, "rgba(45,52,54,0)"); gr.addColorStop(1, "rgba(45,52,54," + (0.78 * e) + ")");
       g.fillStyle = gr; g.fillRect(0, gy, W, H - gy);
       var slot = document.querySelector("[data-lj-slot=cards]"), M = layout(), cy = H * 0.74;
       if (slot) { var q = slot.getBoundingClientRect(); if (q.height) cy = M(0, q.top + q.height / 2)[1]; }
-      g.save(); g.globalAlpha = e; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
+      cy = Math.min(cy, H - 330);
+      g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
       g.shadowColor = "rgba(0,0,0,0.4)"; g.shadowBlur = 20;
-      var ms = 190 * (0.85 + 0.15 * e);
-      if (logo.complete && logo.naturalWidth) { var lh = ms * logo.naturalHeight / logo.naturalWidth; g.drawImage(logo, (W - ms) / 2, cy - 110 - lh, ms, lh); } // egna proportioner
-      g.font = "900 96px Nunito, system-ui, sans-serif"; if (endTitle) g.fillText(endTitle, W / 2, cy + 10);
-      g.font = "800 44px Nunito, system-ui, sans-serif"; g.globalAlpha = e * 0.9; g.fillText("ljudit.nu", W / 2, cy + 110);
+      var mt = (t - 150) / 650, mk = back(mt), ma = cl(mt * 3), bob = Math.sin(Math.max(0, t - 800) / 520) * 8;
+      var ms = 230 * (0.55 + 0.45 * mk), top = endTitle ? cy - 130 : cy - 40;
+      if (logo.complete && logo.naturalWidth && ma > 0) { var lh = ms * logo.naturalHeight / logo.naturalWidth; g.globalAlpha = ma; g.drawImage(logo, (W - ms) / 2, top - lh + bob, ms, lh); } // egna proportioner
+      var ta = ease((t - 450) / 500), ua = ease((t - 750) / 500);
+      if (endTitle) { g.globalAlpha = ta; g.font = "900 96px Nunito, system-ui, sans-serif"; g.fillText(endTitle, W / 2, cy + 10 + (1 - ta) * 24); }
+      g.globalAlpha = ua * (endTitle ? 0.92 : 1); g.font = (endTitle ? "800 48px" : "900 76px") + " Nunito, system-ui, sans-serif";
+      g.fillText("ljudit.nu", W / 2, (endTitle ? cy + 118 : cy + 50) + (1 - ua) * 18);
       g.restore();
     }
     function onTap(e) {
@@ -6368,16 +6374,25 @@ function App() {
     }
     // Väntar på nya bilder ur en ström som just bytts: några riktiga bildrutor och en kort stund till, så att exponeringen hunnit ställa in sig. Högst 2,5 s.
     function newFrames(v) {
+      // Väntar tills den nya kameraströmmen ger bild som faktiskt har innehåll. iPhone lämnar svarta rutor en stund efter bytet,
+      // och videons klocka går redan då. Därför läses bildpunkterna av: sex avläsningar i rad med ljus i bilden (0,3 s) krävs.
+      // Ägarens ord 15 dec 2026: "Början är svart, första sekunderna i videon".
       return new Promise(function (res) {
-        var done = false, ok = function () { if (!done) { done = true; res(); } };
-        setTimeout(ok, 2500);
+        var done = false, iv = null, ok = function () { if (!done) { done = true; clearInterval(iv); res(); } };
+        setTimeout(ok, 4000);
         if (!v) return ok();
-        // Strömmen är bytt när videons tid har börjat om och går framåt igen med bild.
-        var t0 = v.currentTime, seen = -1, iv = setInterval(function () {
-          var t = v.currentTime; if (!v.videoWidth || v.readyState < 2) { seen = -1; return; }
-          if (seen < 0) { seen = t; return; }
-          if (t > seen + 0.1 || t < t0) { clearInterval(iv); setTimeout(ok, 250); }
-        }, 50); setTimeout(function () { clearInterval(iv); }, 2600);
+        var pc = document.createElement("canvas"); pc.width = pc.height = 16; var pg = null;
+        try { pg = pc.getContext("2d", { willReadFrequently: true }); } catch (e) {}
+        var lit = function () {
+          if (!pg) return true;
+          try { pg.drawImage(v, 0, 0, 16, 16); var d = pg.getImageData(0, 0, 16, 16).data, m = 0; for (var k = 0; k < d.length; k += 4) m = Math.max(m, d[k], d[k + 1], d[k + 2]); return m > 12; } catch (e) { return true; }
+        };
+        var good = 0;
+        iv = setInterval(function () {
+          if (!v.videoWidth || v.readyState < 2) { good = 0; return; }
+          good = lit() ? good + 1 : 0;
+          if (good >= 6) ok();
+        }, 50);
       });
     }
     function firstFrame(v) { // väntar tills videon faktiskt visar bild, högst 1,5 s
@@ -6450,6 +6465,7 @@ function App() {
         var v = hidden;
         H = Math.min(2400, Math.max(1440, Math.round(W * innerHeight / innerWidth / 2) * 2)); // samma format som skärmen
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var g = cv.getContext("2d");
+        try { draw(g, v); } catch (e0) {} // första bildrutan finns innan inspelaren kopplas på
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
         var out = cv.captureStream(30);
         // Ljudet: mikrofonen och appens egna ljud blandas i samma spår.
@@ -6477,8 +6493,17 @@ function App() {
         mr.onstop = function () { if (thisMr.__stopped) return; thisMr.__stopped = true; if (thisMr.__skip) return; if (!chunks.length) { set({ rec: false, sec: 0, ending: false, failed: true }); return; } ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto }; set({ rec: false, sec: 0, ending: false, ready: ready }); };
         document.documentElement.classList.add("lj-recording");
         ready = null; mr.__stopped = false;
-        mr.start(1000); t0 = Date.now(); set({ rec: true, sec: 0, ready: null, ending: false, failed: false });
-        clock = setInterval(function () { set({ sec: Math.floor((Date.now() - t0) / 1000) }); if (state.sec >= 180) finish(""); }, 500);
+        // Inspelaren startar en kvarts sekund efter att bilden börjat ritas, så att de första rutorna inte blir svarta (ägarens ord: "svart först 5 frames").
+        return new Promise(function (res, rej) { setTimeout(function () { try {
+          mr.start(1000); t0 = Date.now(); set({ rec: true, sec: 0, ready: null, ending: false, failed: false });
+          clock = setInterval(function () { set({ sec: Math.floor((Date.now() - t0) / 1000) }); if (state.sec >= 180) finish(""); }, 500);
+          res(); } catch (e1) { rej(e1); } }, 250); }).catch(function (err) {
+          clearInterval(timer); clearInterval(clock); window.__ljRecDest = null; window.__ljDuck = null; endSession();
+          document.documentElement.classList.remove("lj-recording");
+          if (mic) { mic.getTracks().forEach(function (t) { t.stop(); }); mic = null; }
+          set({ rec: false, sec: 0 });
+          throw err;
+        });
         } catch (err) { // städa inspelningen; kameran får vara kvar
           clearInterval(timer); clearInterval(clock); window.__ljRecDest = null; window.__ljDuck = null; endSession();
           document.documentElement.classList.remove("lj-recording");
@@ -6509,7 +6534,7 @@ function App() {
       set({ rec: false, sec: 0 });
       return keep;
     }
-    // Avsluta med slutbild: videon får 1,4 s slutbild, sedan visas menyn Spara/Dela.
+    // Avsluta med slutslinga: videon får 3 s slutslinga (4,5 s när banan är klar), sedan visas menyn Spara/Dela.
     // auto = nivån tog slut (då går appen till startsidan efter menyn). closeAfter = stäng kameran efteråt.
     function finish(title, auto, closeAfter) {
       if (pending && !state.rec) { cancel = true; return false; }
@@ -6523,7 +6548,7 @@ function App() {
       // Vakt: iPhone avslutar ibland inte inspelningen ordentligt. Då byggs videon av bitarna som redan sparats
       // (en per sekund), och finns inga visas ett felbesked. Menyn får aldrig fastna.
       // När banan är klar filmar kameran vidare en stund, så att reaktionen kommer med. Slutbilden ligger nertill.
-      var tail = auto ? 3500 : 1400;
+      var tail = auto ? 4500 : 3000;
       var thisMr = mr;
       setTimeout(function () {
         if (!state.ending || thisMr.__stopped) return;
@@ -6546,7 +6571,8 @@ function App() {
     function canShare(blob) { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([blob], "ljudit.mp4", { type: blob.type })] })); } catch (e) { return false; } }
     function clear() { if (mr) mr.__stopped = true; ready = null; set({ rec: false, sec: 0, ready: null, ending: false, failed: false, auto: false }); }
     function testFrame() { var c = document.createElement("canvas"); c.width = W; c.height = H; lastScan = 0; draw(c.getContext("2d"), { videoWidth: 0 }); return c; } // en videoruta utan kamera, för kontroll av vad som ritas
-    return { testFrame: testFrame, live: live, close: close, start: start, stop: stop, finish: finish, save: save, share: share, canShare: canShare, clear: clear, recording: function () { return state.rec && !endAt; }, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
+    function testEnd(ms, title) { var c = document.createElement("canvas"); c.width = W; c.height = H; var g = c.getContext("2d"); g.fillStyle = "#7a6a5a"; g.fillRect(0, 0, W, H); logo.src = logo.src || (window.MASCOT && MASCOT.happy) || ""; var keep = [endAt, endTitle]; endAt = performance.now() - ms; endTitle = title || ""; drawEnd(g, performance.now()); endAt = keep[0]; endTitle = keep[1]; return c; } // slutslingan vid en viss tidpunkt, för kontroll
+    return { testState: function (o) { set(o); }, testEnd: testEnd, testFrame: testFrame, live: live, close: close, start: start, stop: stop, finish: finish, save: save, share: share, canShare: canShare, clear: clear, recording: function () { return state.rec && !endAt; }, busy: function () { return !!pending; }, sub: function (f) { subs.push(f); f(state); return function () { subs = subs.filter(function (x) { return x !== f; }); }; } };
   })();
   </script>
 </body>
