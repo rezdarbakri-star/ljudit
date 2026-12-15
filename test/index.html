@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215144241">
+<meta name="lj-build" content="20261215180003">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3833,7 +3833,7 @@ function OnboardingScreen({ onDone, onClose }) {
           })}
         </div>
         <div key={findSolved ? "g1" : "g0"} style={{ ...sty.hint(findSolved), ...obIn(findSolved ? 0.35 : 1.1, findSolved ? "obPop" : "obUp", 0.5) }}>{findSolved ? "✅ Bra jobbat!" : "Tryck på Ss"}</div>
-        <WhyTip show={why2} sty={sty}><p style={sty.whyP}>När barnet letar upp bokstaven bland andra tecken lär sig ögat <strong>formen</strong>. Det är samma sak barnet gör när det läser en text.</p></WhyTip>
+        <WhyTip show={why2} sty={sty}><p style={sty.whyP}>När barnet letar upp bokstaven bland andra tecken lär sig ögat <strong>formen</strong>. Då känner barnet igen bokstaven när den står i en text.</p></WhyTip>
       </div>
     );
 
@@ -3858,7 +3858,7 @@ function OnboardingScreen({ onDone, onClose }) {
           ))}
         </div>
         <button onClick={() => playSound("SOL", "words")} style={{ ...obIn(0.95, "obUp", 0.5), display:"flex", alignItems:"center", gap:8, padding:"12px 28px", borderRadius:14, border:"none", background:"linear-gradient(135deg, #6C5CE7, #A29BFE)", color:"white", fontFamily:"'Nunito',sans-serif", fontSize:15, fontWeight:800, cursor:"pointer", boxShadow:"0 4px 16px rgba(108,92,231,0.3)" }}>🔊 Hör ordet</button>
-        <WhyTip show={why3} sty={sty}><p style={sty.whyP}>När barnet hör att ljuden blir ett ord har läsningen börjat. Det känns som att lösa en gåta, och de flesta barn vill då göra det igen.</p></WhyTip>
+        <WhyTip show={why3} sty={sty}><p style={sty.whyP}>När barnet hör att ljuden blir ett ord har läsningen börjat. De flesta barn vill då göra det igen.</p></WhyTip>
       </div>
     );
 
