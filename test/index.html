@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216002101">
+<meta name="lj-build" content="20261216002309">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3217,6 +3217,7 @@ function RecDoneSheet({ onDone }) {
       ) : (
         <div style={pill}>
           {/* En knapp (ägarens ord 15 dec 2026: "Spara eller dela som en enda knapp"): telefonens delningsruta har redan Spara video. Utan delningsruta sparas filen direkt. */}
+          {st.ready && st.ready.thumb && <img src={st.ready.thumb} alt="" style={{ width:40, height:40, borderRadius:999, objectFit:"cover", display:"block", flex:"none" }} />}
           <button onClick={share ? doBoth : doSave} style={main}>{share ? "Spara eller dela" : "Spara videon"}</button>
           <button onClick={() => setSure(true)} aria-label="Släng videon" style={{ ...side, padding:"10px 14px", fontSize:17, lineHeight:1 }}>✕</button>
         </div>
@@ -6274,6 +6275,7 @@ function App() {
       g.fillText("ljudit.nu", lx + lw + 12, ly); g.restore();
     }
     // Slutbilden: kameran tonas ner och maskoten, "Bra jobbat!" och ljudit.nu tonas in. Videon slutar lugnt i stället för mitt i ett byte.
+    var recCv = null, thumb = "";
     function drawEnd(g, now) {
       // Slutslingan ligger mitt i bilden och kommer lugnt (ägarens ord 16 dec 2026: "dyker upp fööööör snabbt och btw borde dyka upp i mitten centrerat").
       // Ordning: bilden mörknar (1,2 s), maskoten glider in (från 0,6 s), texten (från 1,3 s), ljudit.nu (från 1,8 s). Sedan står allt still.
@@ -6464,7 +6466,7 @@ function App() {
         // Videon kodas 720 bred. I 1080 hann telefonen inte med: bilden släpade efter, gick i slow motion och slutet kom aldrig med
         // (uppmätt i ägarens video 16 dec 2026: tryckringen på 0,9 s tog 3 s, 73 unika rutor av 229, ingen slutslinga).
         var Q = 2 / 3, cv = document.createElement("canvas"); cv.width = Math.round(W * Q / 2) * 2; cv.height = Math.round(H * Q / 2) * 2; var g = cv.getContext("2d");
-        g.scale(cv.width / W, cv.height / H);
+        g.scale(cv.width / W, cv.height / H); recCv = cv; thumb = "";
         try { draw(g, v); } catch (e0) {} // första bildrutan finns innan inspelaren kopplas på
         timer = setInterval(function () { draw(g, v); }, 1000 / 30);
         var out = cv.captureStream(30);
@@ -6490,7 +6492,7 @@ function App() {
         mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
         var thisMr = mr;
         mr.onerror = function () { if (!thisMr.__skip) set({ rec: false, sec: 0, ending: false, failed: true }); };
-        mr.onstop = function () { if (thisMr.__stopped) return; thisMr.__stopped = true; if (thisMr.__skip) return; if (!chunks.length) { set({ rec: false, sec: 0, ending: false, failed: true }); return; } ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto }; set({ rec: false, sec: 0, ending: false, ready: ready }); };
+        mr.onstop = function () { if (thisMr.__stopped) return; thisMr.__stopped = true; if (thisMr.__skip) return; if (!chunks.length) { set({ rec: false, sec: 0, ending: false, failed: true }); return; } ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto, thumb: thumb }; set({ rec: false, sec: 0, ending: false, ready: ready }); };
         document.documentElement.classList.add("lj-recording");
         ready = null; mr.__stopped = false;
         // Inspelaren startar en kvarts sekund efter att bilden börjat ritas, så att de första rutorna inte blir svarta (ägarens ord: "svart först 5 frames").
@@ -6540,6 +6542,8 @@ function App() {
       if (pending && !state.rec) { cancel = true; return false; }
       if (!state.rec || endAt) return false;
       if (Date.now() - t0 < 1000) { var r = stop(); if (closeAfter) close(); return r; }
+      // Stillbild till knappen efteråt: sista bilden av spelet, innan slutslingan (ägarens ord 16 dec 2026: "Förhandsvisningen ska inte SPELA UPP videon räcker med en thumbnail").
+      try { if (recCv) { var tc = document.createElement("canvas"); tc.width = 120; tc.height = Math.round(120 * recCv.height / recCv.width); tc.getContext("2d").drawImage(recCv, 0, 0, tc.width, tc.height); thumb = tc.toDataURL("image/jpeg", 0.7); } } catch (eT) { thumb = ""; }
       endAt = performance.now(); endTitle = title == null ? "Bra jobbat!" : title; if (mr) mr.__auto = !!auto;
       clearInterval(clock);
       document.documentElement.classList.remove("lj-recording");
@@ -6553,7 +6557,7 @@ function App() {
       setTimeout(function () {
         if (!state.ending || thisMr.__stopped) return;
         thisMr.__stopped = true;
-        if (chunks.length) { ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto }; set({ rec: false, sec: 0, ending: false, ready: ready }); }
+        if (chunks.length) { ready = { blob: new Blob(chunks, { type: thisMr.mimeType || "video/mp4" }), auto: !!thisMr.__auto, thumb: thumb }; set({ rec: false, sec: 0, ending: false, ready: ready }); }
         else set({ rec: false, sec: 0, ending: false, failed: true });
       }, tail + 3100);
       setTimeout(function () {
