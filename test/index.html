@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215131850">
+<meta name="lj-build" content="20261215141507">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1400,6 +1400,9 @@ const cardW = (n) => cardGrid(n).w;
 const cardH = (w) => Math.round(w * 1.15);
 const cardsRowW = (n) => { const g = cardGrid(n); return g.cols * g.w + (g.cols - 1) * CARD_GAP; };
 const cardsSlotH = () => cardsBoxH();
+// Spel som behöver mer plats än korten (en hel saga, en rityta) får det utan kamera. Med kamera gäller alltid nedre tredjedelen.
+const stageFor = (want) => camOn() ? cardsBoxH() : Math.max(cardsBoxH(), Math.min(want, window.innerHeight - 330));
+const camInk = () => camOn() ? { color:"white", textShadow:"0 2px 14px rgba(0,0,0,.5)" } : { color:"#2D3436" };
 function helpSeen(id) { try { return localStorage.getItem("ljudit_help_" + id) === "1"; } catch (e) { return false; } }
 // Instruktionen visas bara tills man fattat grejen: första omgången första gången.
 function useHelpOnce(id, step) {
@@ -1434,7 +1437,7 @@ function SkyTint({ color }) {
 }
 // Knappraden längst ner: en bred huvudknapp i mitten och en rund plats på var sida, alltid symmetrisk.
 const navPrimary = { flex:1, minWidth:0, fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
-  background:"#2D3436", color:"white", padding:"15px 18px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" };
+  background:"#2D3436", color:"white", padding:"15px 18px", cursor:"pointer", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" };
 const navRound = { width:52, height:52, borderRadius:26, border:"none", background:"white", color:"#2D3436", fontSize:20, fontWeight:800,
   fontFamily:"'Nunito',sans-serif", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.10)", display:"grid", placeItems:"center", padding:0 };
 function NavBar({ left, right, children }) {
@@ -2125,7 +2128,7 @@ function WordReadGame({ level, onComplete }) {
           </div>}
         action={<NavBar>{revealed
           ? <button onClick={handleNext} style={navPrimary}>Nästa ord →</button>
-          : <button onClick={handleRead} style={navPrimary}>Rätt läst! Visa belöning</button>}</NavBar>}
+          : <button onClick={handleRead} style={navPrimary}>Visa belöning!</button>}</NavBar>}
       />
     </div>
   );
@@ -2176,69 +2179,27 @@ function SentenceReadGame({ level, onComplete, skipRoundRef }) {
 
   if (!current) return null;
 
+  const stageH = cardsSlotH(), many = current.words.length > 2;
   return (
-    <div style={{ display:"flex", flexDirection:"column", height:"calc(100dvh - 80px)", padding:"0 16px",
-      opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
-      {/* Top */}
-      <div style={{ flexShrink:0, paddingTop:12 }}>
-        <Confetti active={showConfetti} />
-        <ProgressBar current={completed} total={total} color={level.color} />
-        <HelpOnce id="sentence" step={completed}><MascotBubble mood="happy" size={36}>Låt ditt barn försöka<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>läsa meningen!</span></MascotBubble></HelpOnce>
-      </div>
-
-      {/* Top half – sentence card centered */}
-      <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", minHeight:0 }}>
-        <div style={{
-          display:"flex", gap:16, flexWrap:"wrap", justifyContent:"center",
-          padding:"24px 20px", background:"white", borderRadius:24,
-          boxShadow:"0 8px 30px rgba(0,0,0,0.08)",
-        }}>
-          {current.words.map((w, i) => (
-            <span key={i} style={{
-              fontSize: current.words.length <= 2 ? 44 : 36,
-              fontWeight:800, color:"#2D3436",
-              fontFamily:"'Nunito', sans-serif",
-            }}>{i === 0 ? fmtWord(w) : w.toLowerCase()}</span>
-          ))}
-        </div>
-      </div>
-
-      {/* Bottom half – emoji reveal zone */}
-      <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", minHeight:0 }}>
-        {revealed && (
-          <div style={{ textAlign:"center", animation:"bounceIn 0.5s ease" }}>
-            <div style={{ fontSize:80, marginBottom:8 }}>{current.emoji}</div>
-            <div style={{ fontSize:22, fontWeight:800, color:"#2D3436" }}>{current.words.map((w,i) => i === 0 ? fmtWord(w) : w.toLowerCase()).join(" ")}!</div>
-          </div>
-        )}
-      </div>
-
-      {/* Bottom – action button anchored */}
-      <div style={{ flexShrink:0, display:"flex", flexDirection:"column", alignItems:"center", gap:8, padding:"10px 0 20px" }}>
-        {!revealed ? (
-          <>
-            <div style={{ fontSize:12, color:"#B2BEC3", fontStyle:"italic" }}>
-              Tryck när barnet har läst meningen
+    <div style={{ opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
+      <Confetti active={showConfetti} />
+      <GameFrame
+        top={<ProgressBar current={completed} total={total} color={level.color} />}
+        help={<HelpOnce id="sentence" step={completed + (revealed ? 1 : 0)}><MascotBubble mood="happy" size={36}>Låt ditt barn försöka<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>läsa meningen!</span></MascotBubble></HelpOnce>}
+        slotH={stageH}
+        cards={
+          <div data-lj-cards="1" style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"flex-end", gap:8 }}>
+            {revealed && <div style={{ fontSize:48, lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>}
+            <div style={{ display:"flex", columnGap:14, rowGap:2, flexWrap:"wrap", justifyContent:"center", padding:"14px 20px", background:"white", borderRadius:24, boxShadow:"0 8px 30px rgba(0,0,0,0.08)", maxWidth:"100%", boxSizing:"border-box" }}>
+              {current.words.map((w, i) => (
+                <span key={i} style={{ fontSize: many ? 30 : 40, fontWeight:800, color:"#2D3436", fontFamily:"'Nunito', sans-serif" }}>{i === 0 ? fmtWord(w) : w.toLowerCase()}</span>
+              ))}
             </div>
-            <button onClick={handleRead} style={{ fontFamily:"'Nunito',sans-serif",
-              padding:"16px 44px", borderRadius:999, border:"none",
-              background:"#2D3436",
-              color:"white", fontSize:18, fontWeight:800, cursor:"pointer",
-              boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-            }}>
-              Visa belöning!
-            </button>
-          </>
-        ) : (
-          <button onClick={handleNext} style={{ fontFamily:"'Nunito',sans-serif",
-            padding:"14px 40px", borderRadius:999, border:"none",
-            background:"#2D3436",
-            color:"white", fontSize:16, fontWeight:800, cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-          }}>
-            Nästa →
-          </button>
-        )}
-      </div>
+          </div>}
+        action={<NavBar>{revealed
+          ? <button onClick={handleNext} style={navPrimary}>Nästa →</button>
+          : <button onClick={handleRead} style={navPrimary}>Visa belöning!</button>}</NavBar>}
+      />
     </div>
   );
 }
@@ -2294,66 +2255,34 @@ function StoryReadGame({ level, onComplete, skipRoundRef }) {
     }, 300);
   };
 
+  const cam = camOn(), stageH = stageFor(110 + sentences.length * 46);
+  const shown = cam ? [Math.min(sentenceIdx, sentences.length - 1)] : sentences.map((_, i) => i);
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"20px 16px 0",
-      opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
+    <div style={{ opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
       <Confetti active={showConfetti} />
-      <ProgressBar current={completed} total={total} color={level.color} />
-      <HelpOnce id="story" step={completed}><MascotBubble mood="happy" size={36}>Läs berättelsen <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>tillsammans</span><br/>med ditt barn!</MascotBubble></HelpOnce>
-
-      <div style={{ flex:1, display:"flex", alignItems:"center", width:"100%", maxWidth:380 }}>
-        <div style={{
-          width:"100%", padding:"28px 24px", background:"white", borderRadius:24,
-          boxShadow:"0 8px 30px rgba(0,0,0,0.08)",
-        }}>
-          {/* Story emoji */}
-          <div style={{ textAlign:"center", fontSize:56, marginBottom:16 }}>{current.emoji}</div>
-          {/* Sentences - reveal one by one */}
-          {sentences.map((s, i) => (
-            <div key={i} style={{
-              fontSize: sentences.length <= 3 ? 24 : 20,
-              fontWeight:700, color: i <= sentenceIdx ? "#2D3436" : "transparent",
-              fontFamily:"'Nunito', sans-serif",
-              lineHeight:1.6, marginBottom:8,
-              background: i <= sentenceIdx ? "none" : "#F0F0F0",
-              borderRadius:8, padding: i <= sentenceIdx ? 0 : "4px 8px",
-              transition:"all 0.3s ease",
-              minHeight: sentences.length <= 3 ? 38 : 32,
-            }}>
-              {i <= sentenceIdx ? fmtSentence(s) : "•••"}
+      <GameFrame
+        top={<ProgressBar current={completed} total={total} color={level.color} />}
+        help={<HelpOnce id="story" step={completed + sentenceIdx}><MascotBubble mood="happy" size={36}>Läs berättelsen <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>tillsammans</span><br/>med ditt barn!</MascotBubble></HelpOnce>}
+        slotH={stageH}
+        cards={
+          <div data-lj-cards="1" style={{ width:cardsBoxW(), height:stageH, display:"flex", alignItems:"flex-end" }}>
+            <div style={{ width:"100%", maxHeight:"100%", boxSizing:"border-box", overflow:"hidden", padding: cam ? "14px 18px" : "20px 22px", background:"white", borderRadius:24, boxShadow:"0 8px 30px rgba(0,0,0,0.08)" }}>
+              <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom: cam ? 6 : 12 }}>
+                <span style={{ fontSize: cam ? 34 : 48, lineHeight:1 }}>{current.emoji}</span>
+                <span style={{ fontSize:13, fontWeight:800, color: allRevealed ? "#00B894" : "#B2BEC3" }}>{allRevealed ? "Hela sagan läst!" : "Mening " + (sentenceIdx + 1) + " av " + sentences.length}</span>
+              </div>
+              {shown.map(i => (
+                <div key={i} style={{ fontSize: sentences.length <= 3 ? 24 : 20, fontWeight:700, color: i <= sentenceIdx ? "#2D3436" : "transparent", fontFamily:"'Nunito', sans-serif",
+                  lineHeight:1.45, marginBottom:6, background: i <= sentenceIdx ? "none" : "#F0F0F0", borderRadius:8, padding: i <= sentenceIdx ? 0 : "2px 8px", transition:"all 0.3s ease" }}>
+                  {i <= sentenceIdx ? fmtSentence(sentences[i]) : "•••"}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
-
-      {!allRevealed ? (
-        <div style={{ flexShrink:0, textAlign:"center", padding:"10px 0 20px" }}>
-          <div style={{ fontSize:12, color:"#B2BEC3", marginBottom:8, fontStyle:"italic" }}>
-            Mening {sentenceIdx + 1} av {sentences.length} — tryck när barnet läst klart
-          </div>
-          <button onClick={handleRevealNext} style={{ fontFamily:"'Nunito',sans-serif",
-            padding:"16px 44px", borderRadius:999, border:"none",
-            background:"#2D3436",
-            color:"white", fontSize:16, fontWeight:800, cursor:"pointer",
-            boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-          }}>
-            {sentenceIdx < sentences.length - 1 ? "Nästa mening →" : "Klar!"}
-          </button>
-        </div>
-      ) : (
-        <div style={{ flexShrink:0, textAlign:"center", padding:"10px 0 20px", animation:"bounceIn 0.5s ease" }}>
-          <div style={{ fontSize:20, fontWeight:700, color:"#00B894", marginBottom:12 }}>
-            🌟 Hela sagan läst!
-          </div>
-          <button onClick={handleNextStory} style={{ fontFamily:"'Nunito',sans-serif",
-            padding:"14px 40px", borderRadius:999, border:"none",
-            background:"#2D3436",
-            color:"white", fontSize:16, fontWeight:800, cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)",
-          }}>
-            Nästa saga →
-          </button>
-        </div>
-      )}
+          </div>}
+        action={<NavBar>{allRevealed
+          ? <button onClick={handleNextStory} style={navPrimary}>Nästa saga →</button>
+          : <button onClick={handleRevealNext} style={navPrimary}>{sentenceIdx < sentences.length - 1 ? "Nästa mening →" : "Klar!"}</button>}</NavBar>}
+      />
     </div>
   );
 }
@@ -2728,71 +2657,36 @@ function DrawLetterGame({ level, onComplete, skipRoundRef }) {
 
   if (!current) return null;
 
+  const stageH = stageFor(300), side = Math.min(300, stageH, cardsBoxW());
+  const chip = { position:"absolute", top:8, zIndex:2, padding:"5px 12px", borderRadius:999, border:"none", background:"rgba(45,52,54,.07)", color:"#636E72", fontSize:12, fontWeight:800, fontFamily:"'Nunito',sans-serif", cursor:"pointer" };
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0" }}>
+    <div>
       <Confetti active={showConfetti} />
-      <ProgressBar current={completed} total={total} color={level.color} />
-      <HelpOnce id="draw" step={completed}><MascotBubble mood="happy" size={36}>Låt ditt barn <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>rita bokstaven</span><br/>som gör ljudet!</MascotBubble></HelpOnce>
-      <SoundButton soundKey={current} type="letters" label={`Lyssna`} large color={level.color} />
-      <div style={{
-        position:"relative", background:"white", borderRadius:20,
-        boxShadow:"0 4px 20px rgba(0,0,0,0.08)", overflow:"hidden", marginTop:12,
-      }}>
-        {/* Ghost letter guide */}
-        <div style={{
-          position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center",
-          pointerEvents:"none", zIndex:0,
-        }}>
-          <span style={{
-            fontWeight: 800, color: "#F0F0F0",
-            fontFamily: "'Nunito', sans-serif",
-            opacity: showGuide ? 0.6 : 0.15,
-            transition: "opacity 0.3s ease",
-            userSelect: "none",
-            display:"flex", alignItems:"baseline", gap:4,
-          }}>
-            <span style={{ fontSize:150 }}>{current}</span>
-            <span style={{ fontSize:100 }}>{current.toLowerCase()}</span>
-          </span>
-        </div>
-        <canvas
-          ref={canvasRef}
-          width={300} height={300}
-          style={{
-            width:300, height:300, display:"block", touchAction:"none",
-            cursor:"crosshair", position:"relative", zIndex:1,
-          }}
-          onMouseDown={startDraw}
-          onMouseMove={draw}
-          onMouseUp={stopDraw}
-          onMouseLeave={stopDraw}
-          onTouchStart={startDraw}
-          onTouchMove={draw}
-          onTouchEnd={stopDraw}
-        />
-      </div>
-      <div style={{ display:"flex", gap:8, marginTop:12 }}>
-        <button onClick={() => { clearCanvas(); setShowGuide(true); }} style={{
-          padding:"10px 20px", borderRadius:14, border:"2px solid #DFE6E9",
-          background:"white", fontSize:14, fontWeight:600, cursor:"pointer", color:"#636E72",
-        }}>Rensa</button>
-        <button onClick={() => setShowGuide(g => !g)} style={{
-          padding:"10px 20px", borderRadius:14, border:"2px solid #DFE6E9",
-          background: showGuide ? "#FFF3E0" : "white", fontSize:14, fontWeight:600, cursor:"pointer", color:"#636E72",
-        }}>{showGuide ? "Dölj" : "Visa"}</button>
-      </div>
-      <div style={{ display:"flex", gap:8, marginTop:8 }}>
-        <button onClick={() => handleResult(true)} style={{ fontFamily:"'Nunito',sans-serif",
-          padding:"12px 28px", borderRadius:999, border:"none",
-          background:"#00B894",
-          color:"white", fontSize:14, fontWeight:800, cursor:"pointer", boxShadow:"0 8px 20px rgba(0,184,148,0.3)",
-        }}>Rätt</button>
-        <button onClick={() => handleResult(false)} style={{ fontFamily:"'Nunito',sans-serif",
-          padding:"12px 28px", borderRadius:999, border:"none",
-          background:"#E17055",
-          color:"white", fontSize:14, fontWeight:800, cursor:"pointer", boxShadow:"0 8px 20px rgba(225,112,85,0.3)",
-        }}>Försök igen</button>
-      </div>
+      <GameFrame
+        top={<ProgressBar current={completed} total={total} color={level.color} />}
+        help={<HelpOnce id="draw" step={completed}><MascotBubble mood="happy" size={36}>Låt ditt barn <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>rita bokstaven</span><br/>som gör ljudet!</MascotBubble></HelpOnce>}
+        slotH={stageH}
+        cards={
+          <div data-lj-cards="1" style={{ position:"relative", width:side, height:side, background:"white", borderRadius:20, boxShadow:"0 4px 20px rgba(0,0,0,0.08)", overflow:"hidden" }}>
+            <div style={{ position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center", pointerEvents:"none", zIndex:0 }}>
+              <span style={{ fontWeight:800, color:"#F0F0F0", fontFamily:"'Nunito', sans-serif", opacity: showGuide ? 0.6 : 0.15, transition:"opacity 0.3s ease", userSelect:"none", display:"flex", alignItems:"baseline", gap:4 }}>
+                <span style={{ fontSize: side / 2 }}>{current}</span>
+                <span style={{ fontSize: side / 3 }}>{current.toLowerCase()}</span>
+              </span>
+            </div>
+            <canvas ref={canvasRef} width={300} height={300}
+              style={{ width:side, height:side, display:"block", touchAction:"none", cursor:"crosshair", position:"relative", zIndex:1 }}
+              onMouseDown={startDraw} onMouseMove={draw} onMouseUp={stopDraw} onMouseLeave={stopDraw}
+              onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={stopDraw} />
+            <button onClick={() => { clearCanvas(); setShowGuide(true); }} style={{ ...chip, left:8 }}>Rensa</button>
+            <button onClick={() => setShowGuide(g => !g)} style={{ ...chip, right:8 }}>{showGuide ? "Dölj mallen" : "Visa mallen"}</button>
+          </div>}
+        action={
+          <NavBar left={<button onClick={() => playSound(current)} aria-label="Lyssna" style={navRound}>🔊</button>}
+                  right={<button onClick={() => handleResult(false)} aria-label="Försök igen" style={navRound}>↻</button>}>
+            <button onClick={() => handleResult(true)} style={navPrimary}>Rätt ritat →</button>
+          </NavBar>}
+      />
     </div>
   );
 }
@@ -2860,56 +2754,42 @@ function SpellWordGame({ level, onComplete }) {
 
   if (!current) return null;
 
+  const stageH = cardsSlotH(), slotBox = camOn() ? 44 : 54, n = letterOptions.length, cols = n <= 5 ? n : Math.ceil(n / 2);
+  const keyH = Math.max(44, Math.min(64, Math.floor((stageH - slotBox - 12 - (n <= 5 ? 0 : 8)) / (n <= 5 ? 1 : 2))));
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:16, padding:"20px 16px",
-      opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
+    <div style={{ opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
       <Confetti active={showConfetti} />
-      <ProgressBar current={completed} total={total} color={level.color} />
-      <HelpOnce id="spell" step={completed}><MascotBubble mood="happy" size={36}>Säg ordet och låt ditt barn<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>stava det!</span></MascotBubble></HelpOnce>
-      {/* Input display */}
-      <div style={{ display:"flex", gap:8, minHeight:60 }}>
-        {fmtWord(current.word).split("").map((ch, i) => (
-          <div key={i} style={{
-            width:48, height:56, borderRadius:12,
-            border: feedback === "wrong" ? "3px solid #E17055" :
-                   feedback === "correct" ? "3px solid #00B894" :
-                   i < input.length ? "3px solid #4ECDC4" : "3px dashed #DFE6E9",
-            background: feedback === "correct" ? "#00B894" :
-                       feedback === "wrong" && i < input.length ? "#E17055" :
-                       i < input.length ? "#4ECDC4" : "white",
-            display:"flex", alignItems:"center", justifyContent:"center",
-            fontSize:28, fontWeight:800,
-            color: i < input.length ? "white" : "#DFE6E9",
-            transition:"all 0.2s ease",
-          }}>
-            {i < input.length ? fmtWord(current.word).charAt(i) : ""}
-          </div>
-        ))}
-      </div>
-      {/* Listen button - centered between slots and keyboard */}
-      <SoundButton soundKey={current.word} type="words" label="Hör ordet" large color={level.color} />
-      {/* Letter keyboard */}
-      <div style={{
-        display:"flex", flexWrap:"wrap", gap:8, justifyContent:"center",
-        maxWidth:340,
-      }}>
-        {letterOptions.map((letter, i) => (
-          <button key={`${letter}-${i}`} onClick={() => handleLetterTap(letter)} style={{
-            width:52, height:52, borderRadius:14,
-            border:"2px solid #DFE6E9", background:"white",
-            cursor:"pointer", display:"flex", alignItems:"baseline", justifyContent:"center", gap:1,
-            fontFamily:"'Nunito', sans-serif",
-          }}>
-            <span style={{ fontSize:22, fontWeight:800, color:"#2D3436" }}>{letter}</span>
-            <span style={{ fontSize:14, fontWeight:600, color:"#B2BEC3" }}>{letter.toLowerCase()}</span>
-          </button>
-        ))}
-      </div>
-      <button onClick={() => setInput([])} style={{
-        padding:"10px 24px", borderRadius:12, border:"2px solid #DFE6E9",
-        background:"white", fontSize:14, fontWeight:600, cursor:"pointer", color:"#636E72",
-      }}>Börja om</button>
-      <div style={{ fontSize:14, color:"#B2BEC3" }}>{completed} av {total} klara</div>
+      <GameFrame
+        top={<ProgressBar current={completed} total={total} color={level.color} />}
+        help={<HelpOnce id="spell" step={completed}><MascotBubble mood="happy" size={36}>Säg ordet och låt ditt barn<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>stava det!</span></MascotBubble></HelpOnce>}
+        slotH={stageH}
+        cards={
+          <div style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", justifyContent:"flex-end", gap:12 }}>
+            <div style={{ display:"flex", gap:8, justifyContent:"center" }}>
+              {fmtWord(current.word).split("").map((ch, i) => (
+                <div key={i} style={{ width: Math.min(slotBox, 300 / current.word.length), height:slotBox, borderRadius:12, boxSizing:"border-box",
+                  border: feedback === "wrong" ? "3px solid #E17055" : feedback === "correct" ? "3px solid #00B894" : i < input.length ? "3px solid #4ECDC4" : "3px dashed #DFE6E9",
+                  background: feedback === "correct" ? "#00B894" : feedback === "wrong" && i < input.length ? "#E17055" : i < input.length ? "#4ECDC4" : "white",
+                  display:"flex", alignItems:"center", justifyContent:"center", fontSize:26, fontWeight:800, color: i < input.length ? "white" : "#DFE6E9", transition:"all 0.2s ease" }}>
+                  {i < input.length ? fmtWord(current.word).charAt(i) : ""}
+                </div>
+              ))}
+            </div>
+            <div data-lj-cards="1" style={{ display:"grid", gridTemplateColumns:`repeat(${cols}, 1fr)`, gap:8, width:"100%" }}>
+              {letterOptions.map((letter, i) => (
+                <button key={`${letter}-${i}`} onClick={() => handleLetterTap(letter)} style={{ height:keyH, borderRadius:14, border:"none", background:"white", boxShadow:"0 4px 15px rgba(0,0,0,0.08)",
+                  cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:2, fontFamily:"'Nunito', sans-serif", padding:0 }}>
+                  <span style={{ fontSize:24, fontWeight:900, color:"#2D3436" }}>{letter}</span>
+                  <span style={{ fontSize:15, fontWeight:600, color:"#B2BEC3" }}>{letter.toLowerCase()}</span>
+                </button>
+              ))}
+            </div>
+          </div>}
+        action={
+          <NavBar left={input.length > 0 ? <button onClick={() => setInput([])} aria-label="Börja om" style={navRound}>↩</button> : null}>
+            <button onClick={() => playSound(current.word, "words")} style={navPrimary}>🔊 Hör ordet</button>
+          </NavBar>}
+      />
     </div>
   );
 }
@@ -2971,99 +2851,42 @@ function SpecialSoundGame({ level, onComplete }) {
 
   if (!currentWord) return null;
 
+  const stageH = cardsSlotH();
+  const slot = (filled) => ({ minWidth:56, height:56, borderRadius:14, boxSizing:"border-box", border: filled ? "3px solid #00B894" : "3px dashed #B2BEC3", background: filled ? "#00B894" : "#F8F9FA",
+    display:"flex", alignItems:"center", justifyContent:"center", fontSize:26, fontWeight:800, cursor:"pointer", color: filled ? "white" : "#B2BEC3", padding:"0 12px" });
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:24, padding:"20px 16px" }}>
+    <div>
       <Confetti active={showConfetti} />
-      <ProgressBar current={completed} total={total} color={level.color} />
-      <HelpOnce id="special" step={completed}><MascotBubble mood="happy" size={36}>Bygg ord med <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>{soundKey}-ljudet</span><br/>tillsammans!</MascotBubble></HelpOnce>
-      <SoundButton soundKey={soundKey.toLowerCase()} type="special" label={`Hör ${soundKey}-ljudet`} large color={level.color} />
-
-      {/* Word building area */}
-      <div style={{
-        display:"flex", alignItems:"center", gap:4,
-        padding:"16px 24px", background:"white", borderRadius:20,
-        boxShadow:"0 4px 20px rgba(0,0,0,0.08)", minHeight:80,
-      }}>
-        {/* Prefix slot */}
-        {parts[0] !== "" && (
-          <div
-            onClick={() => !placedParts.prefix && draggableParts.length > 0 && handleDrop(parts[0], "prefix")}
-            style={{
-              minWidth:60, height:60, borderRadius:14,
-              border: placedParts.prefix ? "3px solid #00B894" : "3px dashed #B2BEC3",
-              background: placedParts.prefix ? "#00B894" : "#F8F9FA",
-              display:"flex", alignItems:"center", justifyContent:"center",
-              fontSize:28, fontWeight:800, cursor:"pointer",
-              color: placedParts.prefix ? "white" : "#B2BEC3",
-              padding:"0 12px",
-            }}
-          >
-            {placedParts.prefix || "___"}
-          </div>
-        )}
-        {/* Special sound (fixed) */}
-        <div style={{
-          minWidth:60, height:60, borderRadius:14, padding:"0 14px",
-          background:`linear-gradient(135deg, ${level.color}, ${level.color}CC)`,
-          display:"flex", alignItems:"center", justifyContent:"center",
-          fontSize:28, fontWeight:800, color:"white",
-          boxShadow:`0 4px 15px ${level.color}44`,
-        }}>
-          {parts[1]}
-        </div>
-        {/* Suffix slot */}
-        {parts[2] !== "" && (
-          <div
-            onClick={() => !placedParts.suffix && handleDrop(parts[2], "suffix")}
-            style={{
-              minWidth:60, height:60, borderRadius:14,
-              border: placedParts.suffix ? "3px solid #00B894" : "3px dashed #B2BEC3",
-              background: placedParts.suffix ? "#00B894" : "#F8F9FA",
-              display:"flex", alignItems:"center", justifyContent:"center",
-              fontSize:28, fontWeight:800, cursor:"pointer",
-              color: placedParts.suffix ? "white" : "#B2BEC3",
-              padding:"0 12px",
-            }}
-          >
-            {placedParts.suffix || "___"}
-          </div>
-        )}
-      </div>
-
-      {/* Draggable pieces */}
-      <div style={{ fontSize:14, color:"#B2BEC3" }}>Tryck på delarna för att bygga ordet:</div>
-      <div style={{ display:"flex", gap:12, flexWrap:"wrap", justifyContent:"center" }}>
-        {shuffle(draggableParts).map((part, i) => {
-          const isUsed = Object.values(placedParts).includes(part);
-          return (
-            <button
-              key={`${part}-${i}`}
-              disabled={isUsed}
-              onClick={() => {
-                if (parts[0] === part && !placedParts.prefix) handleDrop(part, "prefix");
-                else if (parts[2] === part && !placedParts.suffix) handleDrop(part, "suffix");
-              }}
-              style={{
-                padding:"14px 24px", borderRadius:14,
-                border:"3px solid #DFE6E9",
-                background: isUsed ? "#F0F0F0" : "white",
-                fontSize:24, fontWeight:700, cursor: isUsed ? "default" : "pointer",
-                opacity: isUsed ? 0.4 : 1,
-                color:"#2D3436", fontFamily:"'Nunito', sans-serif",
-              }}
-            >{part}</button>
-          );
-        })}
-      </div>
-
-      <div style={{ display:"flex", gap:8 }}>
-        <SoundButton soundKey={currentWord.full} type="words" label="Hör hela ordet" color="#636E72" />
-        <button onClick={() => setPlacedParts({})} style={{
-          padding:"10px 20px", borderRadius:12, border:"2px solid #DFE6E9",
-          background:"white", fontSize:14, fontWeight:600, cursor:"pointer", color:"#636E72",
-        }}>Börja om</button>
-      </div>
-      <div style={{ fontSize:14, color:"#B2BEC3" }}>{completed} av {total} klara</div>
+      <GameFrame
+        top={<ProgressBar current={completed} total={total} color={level.color} />}
+        help={<HelpOnce id="special" step={completed}><MascotBubble mood="happy" size={36}>Bygg ord med <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>{soundKey}-ljudet</span><br/>tillsammans!</MascotBubble></HelpOnce>}
+        slotH={stageH}
+        cards={
+          <div style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"flex-end", gap:12 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:4, padding:"10px 18px", background:"white", borderRadius:20, boxShadow:"0 4px 20px rgba(0,0,0,0.08)" }}>
+              {parts[0] !== "" && <div onClick={() => !placedParts.prefix && draggableParts.length > 0 && handleDrop(parts[0], "prefix")} style={slot(placedParts.prefix)}>{placedParts.prefix || "___"}</div>}
+              <div style={{ minWidth:56, height:56, borderRadius:14, padding:"0 14px", boxSizing:"border-box", background:`linear-gradient(135deg, ${level.color}, ${level.color}CC)`,
+                display:"flex", alignItems:"center", justifyContent:"center", fontSize:26, fontWeight:800, color:"white", boxShadow:`0 4px 15px ${level.color}44` }}>{parts[1]}</div>
+              {parts[2] !== "" && <div onClick={() => !placedParts.suffix && handleDrop(parts[2], "suffix")} style={slot(placedParts.suffix)}>{placedParts.suffix || "___"}</div>}
+            </div>
+            <div data-lj-cards="1" style={{ display:"grid", gridTemplateColumns:`repeat(${Math.max(1, draggableParts.length)}, 1fr)`, gap:10, width:"100%" }}>
+              {draggableParts.map((part, i) => {
+                const isUsed = Object.values(placedParts).includes(part);
+                return (
+                  <button key={`${part}-${i}`} disabled={isUsed}
+                    onClick={() => { if (parts[0] === part && !placedParts.prefix) handleDrop(part, "prefix"); else if (parts[2] === part && !placedParts.suffix) handleDrop(part, "suffix"); }}
+                    style={{ height:60, borderRadius:16, border:"none", background:"white", boxShadow:"0 4px 15px rgba(0,0,0,0.08)", fontSize:26, fontWeight:800, cursor: isUsed ? "default" : "pointer",
+                      visibility: isUsed ? "hidden" : "visible", color:"#2D3436", fontFamily:"'Nunito', sans-serif", padding:0 }}>{part}</button>
+                );
+              })}
+            </div>
+          </div>}
+        action={
+          <NavBar left={<button onClick={() => playSound(soundKey.toLowerCase(), "special")} aria-label={"Hör " + soundKey + "-ljudet"} style={navRound}>🔊</button>}
+                  right={Object.keys(placedParts).length > 0 ? <button onClick={() => setPlacedParts({})} aria-label="Börja om" style={navRound}>↩</button> : null}>
+            <button onClick={() => playSound(currentWord.full, "words")} style={navPrimary}>🔊 Hör hela ordet</button>
+          </NavBar>}
+      />
     </div>
   );
 }
@@ -6362,14 +6185,9 @@ function App() {
       "html.lj-rec [data-lj-hide]{visibility:hidden!important}" +
       // Ansiktet får den övre delen fri: spelet flyttas ner på en panel, och instruktionsrutorna göms.
       // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
-      "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style):not(:has([data-lj-frame])){transform:none;width:100%;transition:transform .35s ease}" +
       // Korten samlas längst ner, precis ovanför Lyssna, där tummen når och ansiktet inte är.
       // En fast ordning i varje fas och varje spel: ansiktet fritt överst, sedan instruktionen, korten och knappen
       // samlade längst ner i mitten, med samma mellanrum och ovanför hemknappsfältet (safe area).
-      "html.lj-rec [data-lj-play]>div:not(:has([data-lj-frame])){justify-content:flex-end!important;align-items:center!important;min-height:calc(100dvh - 60px - env(safe-area-inset-top,0px))!important;box-sizing:border-box!important;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 48px)!important;gap:18px!important}" +
-      "html.lj-rec [data-lj-play]>div:not(:has([data-lj-frame]))>*{flex:0 0 auto!important;margin-top:0!important;margin-bottom:0!important}" +
-      "html.lj-rec [data-lj-play]>div:not(:has([data-lj-frame]))>div:empty{display:none!important}" +
-      "html.lj-rec [data-lj-play]>div:not(:has([data-lj-frame])):not(:has(button)){padding-bottom:calc(env(safe-area-inset-bottom,0px) + 68px)!important}" +
       // Märket står i skärmens exakta mitt, oavsett hur många knappar som finns på sidorna.
       "html.lj-rec [data-lj-topbar]>div{position:relative}" +
       "html.lj-rec [data-lj-topbar] [data-lj-mark]{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}" +
