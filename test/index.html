@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215141507">
+<meta name="lj-build" content="20261215142140">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -328,61 +328,62 @@ const WORD_LEVELS = {
     { words:["STOR","HUND"], emoji:"🐶" },
     { words:["LITEN","KATT"], emoji:"🐱" },
     { words:["VIT","SNÖ"], emoji:"❄️" },
-    { words:["HEJ","DU"], emoji:"👋" },
+    { words:["HEJ","DÅ"], emoji:"👋", p:"!" },
     { words:["GOD","MAT"], emoji:"🍽️" },
     { words:["BLÅ","BOLL"], emoji:"🔵" },
     { words:["GRÖN","GRODA"], emoji:"🐸" },
   ],
   // --- NIVÅ 9: 3-ords meningar ---
   9: [
-    { words:["JAG","ÄR","FIN"], emoji:"😊" },
+    { words:["JAG","ÄR","FIN"], emoji:"😊", p:"." },
     { words:["EN","RÖD","BIL"], emoji:"🚗" },
-    { words:["JAG","SER","SOLEN"], emoji:"☀️" },
-    { words:["HAN","HAR","BOLLEN"], emoji:"⚽" },
-    { words:["HON","ÄR","GLAD"], emoji:"😄" },
+    { words:["JAG","SER","SOLEN"], emoji:"☀️", p:"." },
+    { words:["HAN","HAR","BOLLEN"], emoji:"⚽", p:"." },
+    { words:["HON","ÄR","GLAD"], emoji:"😄", p:"." },
     { words:["EN","STOR","GRIS"], emoji:"🐷" },
-    { words:["VI","ÄR","HÄR"], emoji:"📍" },
-    { words:["JAG","ÄR","SUR"], emoji:"😠" },
-    { words:["DU","ÄR","BRA"], emoji:"⭐" },
+    { words:["VI","ÄR","HÄR"], emoji:"📍", p:"." },
+    { words:["JAG","ÄR","SUR"], emoji:"😠", p:"." },
+    { words:["DU","ÄR","BRA"], emoji:"⭐", p:"." },
     { words:["EN","FIN","DAG"], emoji:"🌞" },
   ],
   // --- NIVÅ 10: 3-ords meningar (svårare) ---
   10: [
-    { words:["JAG","VILL","LEKA"], emoji:"🎮" },
-    { words:["KOM","HIT","NU"], emoji:"🤸" },
-    { words:["JAG","KAN","LÄSA"], emoji:"📖" },
-    { words:["HAN","ÅT","MAT"], emoji:"🍽️" },
-    { words:["HON","TOG","BOLLEN"], emoji:"⚽" },
-    { words:["VI","GÅR","HEM"], emoji:"🏠" },
-    { words:["JAG","KAN","HOPPA"], emoji:"🦘" },
-    { words:["DET","ÄR","KALLT"], emoji:"🥶" },
-    { words:["DET","ÄR","VARMT"], emoji:"🌡️" },
-    { words:["JAG","ÄR","TRÖTT"], emoji:"😴" },
+    { words:["JAG","VILL","LEKA"], emoji:"🎮", p:"." },
+    { words:["KOM","HIT","NU"], emoji:"🤸", p:"!" },
+    { words:["JAG","KAN","LÄSA"], emoji:"📖", p:"." },
+    { words:["HAN","ÅT","MAT"], emoji:"🍽️", p:"." },
+    { words:["HON","TOG","BOLLEN"], emoji:"⚽", p:"." },
+    { words:["VI","GÅR","HEM"], emoji:"🏠", p:"." },
+    { words:["JAG","KAN","HOPPA"], emoji:"🦘", p:"." },
+    { words:["DET","ÄR","KALLT"], emoji:"🥶", p:"." },
+    { words:["DET","ÄR","VARMT"], emoji:"🌡️", p:"." },
+    { words:["JAG","ÄR","TRÖTT"], emoji:"😴", p:"." },
   ],
+  // Sagorna står i färdig skrift (stor bokstav, namn, skiljetecken) och visas exakt så. Språkgranskade av ChatGPT 2026-12-15.
   // --- NIVÅ 11: Småsagor 1 (2 meningar) ---
   11: [
-    { sentences:["EN KATT SAT.", "DEN SÅG EN MUS."], emoji:"🐱" },
-    { sentences:["DET VAR SOL.", "JAG VAR GLAD."], emoji:"☀️" },
-    { sentences:["EN HUND LEKTE.", "DEN VAR GLAD."], emoji:"🐶" },
-    { sentences:["JAG HAR EN BOLL.", "DEN ÄR RÖD."], emoji:"🔴" },
-    { sentences:["DET ÄR KALLT UTE.", "JAG TAR PÅ MIN MÖSSA."], emoji:"🧣" },
-    { sentences:["EN FISK SIMMAR.", "DEN ÄR STOR."], emoji:"🐟" },
+    { sentences:["En katt satt stilla.", "Den såg en mus."], emoji:"🐱" },
+    { sentences:["Solen lyste.", "Jag var glad."], emoji:"☀️" },
+    { sentences:["En hund lekte.", "Den var glad."], emoji:"🐶" },
+    { sentences:["Jag har en boll.", "Den är röd."], emoji:"🔴" },
+    { sentences:["Det är kallt ute.", "Jag tar på mig min mössa."], emoji:"🧣" },
+    { sentences:["En fisk simmar.", "Den är stor."], emoji:"🐟" },
   ],
   // --- NIVÅ 12: Småsagor 2 (3 meningar) ---
   12: [
-    { sentences:["EN GRODA SAT PÅ EN STEN.", "DEN SÅG EN FLUGA.", "HAPP! DEN ÅT DEN."], emoji:"🐸" },
-    { sentences:["JAG GÅR TILL SKOLAN.", "JAG HAR MIN BOK.", "JAG KAN LÄSA!"], emoji:"📚" },
-    { sentences:["EN KATT SOVER.", "DEN DRÖMMER OM FISK.", "NÄR DEN VAKNAR VILL DEN LEKA."], emoji:"😺" },
-    { sentences:["DET ÄR VINTER.", "DET SNÖAR UTE.", "VI GÖR EN SNÖGUBBE!"], emoji:"⛄" },
-    { sentences:["EN BIL KÖR FORT.", "DEN ÄR RÖD.", "DEN KÖR HEM."], emoji:"🚗" },
-    { sentences:["JAG HAR EN HUND.", "HAN HETER MAX.", "HAN ÄR MIN BÄSTA VÄN."], emoji:"🐕" },
+    { sentences:["En groda satt på en sten.", "Den såg en fluga.", "Den åt upp flugan."], emoji:"🐸" },
+    { sentences:["Jag går till skolan.", "Jag har min bok.", "Jag kan läsa!"], emoji:"📚" },
+    { sentences:["En katt sover.", "Den drömmer om fisk.", "När den vaknar vill den ha fisk."], emoji:"😺" },
+    { sentences:["Det är vinter.", "Det snöar ute.", "Vi gör en snögubbe!"], emoji:"⛄" },
+    { sentences:["En röd bil kör fort.", "Den är på väg hem.", "Nu är den hemma."], emoji:"🚗" },
+    { sentences:["Jag har en hund.", "Han heter Max.", "Han är min bästa vän."], emoji:"🐕" },
   ],
   // --- NIVÅ 13: Småsagor 3 (längre) ---
   13: [
-    { sentences:["DET VAR EN LITEN HUND.", "HAN BODDE I EN STUGA.", "EN DAG HITTADE HAN EN BOLL.", "VAD KUL! SA HUNDEN."], emoji:"🐕" },
-    { sentences:["LISA HAR EN KATT.", "KATTEN HETER MIO.", "MIO VILL LEKA HELA DAGEN.", "PÅ KVÄLLEN SOVER MIO I LISAS RUM."], emoji:"🐈" },
-    { sentences:["DET ÄR SOMMAR.", "SOLEN ÄR VARM.", "VI GÅR TILL HAVET.", "VI BADAR I VATTNET.", "VAD KUL!"], emoji:"🏊" },
-    { sentences:["EN LITEN MUS SAT I ETT HÅL.", "DEN VAR RÄDD FÖR KATTEN.", "MEN KATTEN SOVER.", "NU KAN MUSEN LEKA!"], emoji:"🐭" },
+    { sentences:["Det var en liten hund.", "Han bodde i en stuga.", "En dag hittade han en boll.", "– Vad kul! sa hunden."], emoji:"🐕" },
+    { sentences:["Lisa har en katt.", "Katten heter Mio.", "Mio vill leka hela dagen.", "På kvällen sover Mio i Lisas rum."], emoji:"🐈" },
+    { sentences:["Det är sommar.", "Solen är varm.", "Vi går till havet.", "Vi badar.", "Vad kul!"], emoji:"🏊" },
+    { sentences:["En liten mus satt i ett hål.", "Den var rädd för katten.", "Men katten sov.", "Då kunde musen leka!"], emoji:"🐭" },
   ],
 };
 
@@ -885,9 +886,10 @@ function fmtWord(w) {
   return w.toLowerCase();
 }
 
-// Format sentence: "EN KATT SAT." → "En katt sat."
+// Sagornas meningar står i färdig skrift och visas orörda. Bara text i rena versaler (äldre data) görs om.
 function fmtSentence(s) {
   if (!s) return "";
+  if (s !== s.toUpperCase()) return s;
   return s.split(/([\.\!\?]\s*)/).map((part, i) => {
     if (i % 2 === 0 && part.length > 0) {
       return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
@@ -1451,12 +1453,12 @@ function NavBar({ left, right, children }) {
 }
 function GameFrame({ top, help, slotH, cards, action, actionH = NAV_H }) {
   return (
-    <div data-lj-frame="1" style={{ "--lj-cards-h": (slotH || 0) + "px", display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0", boxSizing:"border-box" }}>
+    <div data-lj-frame="1" style={{ "--lj-cards-h": (slotH || 0) + "px", display:"flex", flexDirection:"column", alignItems:"center", height:"100%", padding:"12px 16px 0", boxSizing:"border-box" }}>
       {top}
       <div style={{ flex:1, minHeight:0 }} />
       <div data-lj-slot="help" style={{ height:64, flexShrink:0, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>{help}</div>
       <div data-lj-slot="cards" style={{ height:slotH, flexShrink:0, marginTop:16, display:"flex", alignItems:"center", justifyContent:"center" }}>{cards}</div>
-      <div data-lj-slot="action" style={{ height:actionH, flexShrink:0, alignSelf:"stretch", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, paddingBottom:"env(safe-area-inset-bottom, 0px)" }}>{action}</div>
+      <div data-lj-slot="action" style={{ height:actionH, flexShrink:0, alignSelf:"stretch", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, boxSizing:"content-box", paddingBottom:"env(safe-area-inset-bottom, 0px)" }}>{action}</div>
     </div>
   );
 }
@@ -2192,7 +2194,9 @@ function SentenceReadGame({ level, onComplete, skipRoundRef }) {
             {revealed && <div style={{ fontSize:48, lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>}
             <div style={{ display:"flex", columnGap:14, rowGap:2, flexWrap:"wrap", justifyContent:"center", padding:"14px 20px", background:"white", borderRadius:24, boxShadow:"0 8px 30px rgba(0,0,0,0.08)", maxWidth:"100%", boxSizing:"border-box" }}>
               {current.words.map((w, i) => (
-                <span key={i} style={{ fontSize: many ? 30 : 40, fontWeight:800, color:"#2D3436", fontFamily:"'Nunito', sans-serif" }}>{i === 0 ? fmtWord(w) : w.toLowerCase()}</span>
+                <span key={i} style={{ fontSize: many ? 30 : 40, fontWeight:800, color:"#2D3436", fontFamily:"'Nunito', sans-serif" }}>{(() => { const t = w.toLowerCase(), last = i === current.words.length - 1;
+                  // En hel mening (p = skiljetecken) börjar med stor bokstav och slutar med punkt eller utropstecken. Ordpar som "en sol" står som de är.
+                  return (current.p && i === 0 ? t.charAt(0).toUpperCase() + t.slice(1) : t) + (current.p && last ? current.p : ""); })()}</span>
               ))}
             </div>
           </div>}
@@ -4359,15 +4363,18 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile, world, onWorlds
         )}
       </div>
 
-      {cur && (
-        <div style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:12, padding:"14px 20px calc(18px + env(safe-area-inset-bottom, 0px))",
-          background:"linear-gradient(0deg, #F7F9FB 70%, rgba(247,249,251,0))", display:"flex", justifyContent:"center" }}>
+      {/* Knappraden ligger utanför kartans rullyta (portal till body): en fast knapp inuti en rullande, animerad yta hoppar på iPhone
+          och kan hamna under hemstrecket. Här står den alltid still, ovanför safe area. */}
+      {cur && ReactDOM.createPortal(
+        <div style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:12, padding:"14px 20px calc(16px + env(safe-area-inset-bottom, 0px))",
+          background:"linear-gradient(0deg, #F7F9FB 70%, rgba(247,249,251,0))", display:"flex", justifyContent:"center",
+          userSelect:"none", WebkitUserSelect:"none", WebkitTapHighlightColor:"transparent", touchAction:"manipulation", fontFamily:"'Nunito', system-ui, sans-serif" }}>
           <button data-lj-c="cta" {...tap(() => onPlay(cur))} style={{ "--d":".5s", width:"100%", maxWidth:340, padding:"16px 20px", borderRadius:20, border:"none",
             background:cur.color, color:"white", fontSize:18, fontWeight:800, cursor:"pointer",
             boxShadow:`0 8px 26px ${hexA(cur.color, 0.4)}`, fontFamily:"inherit" }}>
             {levels.some(l => completedLevels.has(l.id)) ? "Fortsätt" : "Börja!"} ▶
           </button>
-        </div>
+        </div>, document.body
       )}
     </div>
   );
@@ -5660,6 +5667,9 @@ function App() {
       position:"relative",
       maxWidth:480,
       margin:"0 auto",
+      // Spelskärmen är exakt en skärm hög och rullar aldrig: toppraden tar sin plats (inkl. safe area upptill),
+      // spelet får resten. Då kan nedersta knappraden aldrig hamna under hemstrecket eller hoppa vid tryck.
+      ...(screen === "playing" ? { position:"fixed", top:0, bottom:0, left:0, right:0, minHeight:0, display:"flex", flexDirection:"column", overflow:"hidden" } : {}),
     }}>
       {/* Load Nunito font */}
       <style>{`
@@ -5684,6 +5694,7 @@ function App() {
         @media (prefers-reduced-motion: no-preference) {
           :where([data-lj-screen] > *:not(style):not([data-lj-topbar])) { animation: ljFadeIn .3s ease-out backwards; }
           :where([data-lj-play] > *) { animation: ljFadeIn .3s ease-out backwards; }
+          [data-lj-play] > div { height:100%; }
           [data-lj-c=bubble] { animation: ljBubble .55s cubic-bezier(.34,1.56,.64,1) .05s backwards; }
           [data-lj-c=up] { animation: ljUp .5s cubic-bezier(.2,.8,.2,1) var(--d, .15s) backwards; }
           [data-lj-c=cta] { animation: ljPop .6s cubic-bezier(.34,1.56,.64,1) var(--d, .75s) backwards; }
@@ -5732,7 +5743,7 @@ function App() {
 
       {/* Top bar when playing – samma rad som i introt: rund ←, nivåns etikett, tips och hoppa över */}
       {(screen === "playing") && currentLevel && (
-        <div data-lj-topbar="1" style={{ position:"sticky", top:0, zIndex:100, background:"#F0F3F8", paddingTop:"env(safe-area-inset-top, 0px)" }}>
+        <div data-lj-topbar="1" style={{ position:"relative", flex:"none", zIndex:100, background:"#F0F3F8", paddingTop:"env(safe-area-inset-top, 0px)" }}>
           <div style={{ height:60, display:"flex", alignItems:"center", gap:10, padding:"0 16px", maxWidth:476, margin:"0 auto" }}>
             <button onClick={() => setScreen("levels")} aria-label="Tillbaka till kartan" style={{
               width:44, height:44, borderRadius:999, border:"none", background:"white", color:"#2D3436",
@@ -5901,7 +5912,7 @@ function App() {
         />
       )}
       {screen === "playing" && (
-        <div data-lj-play="1" style={{ touchAction:"manipulation", overscrollBehavior:"none", overflow:"auto", height:"calc(100dvh - 60px)" }}>
+        <div data-lj-play="1" style={{ touchAction:"manipulation", overscrollBehavior:"none", overflow:"hidden", flex:1, minHeight:0 }}>
           {renderGame()}
         </div>
       )}
