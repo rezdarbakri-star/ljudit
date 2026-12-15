@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215235330">
+<meta name="lj-build" content="20261215235513">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3027,13 +3027,14 @@ function RecButton() {
     // Ligger i höjd med spelets knapp; knappraden lämnar plats åt den (html.lj-hasrec [data-lj-nav]).
     <div data-lj-norec="1" style={{ position:"fixed", right:16, bottom:`calc(env(safe-area-inset-bottom, 0px) + ${(NAV_H - 64) / 2}px)`, zIndex:5 }}>
       <button onClick={toggle} aria-label={st.rec ? "Stoppa inspelningen" : "Spela in med kameran"} style={{
-        height:64, minWidth:64, padding: st.rec ? "0 14px" : 0, borderRadius:999, border:"5px solid white", cursor:"pointer", whiteSpace:"nowrap", boxSizing:"border-box",
-        background: st.rec ? "rgba(45,52,54,0.55)" : "transparent", color:"white", display:"flex", alignItems:"center", justifyContent:"center", gap:8,
+        height:64, minWidth:64, padding: st.rec ? "0 14px" : 0, borderRadius:999, border: st.rec ? "5px solid #E5484D" : "5px solid white", cursor:"pointer", whiteSpace:"nowrap", boxSizing:"border-box",
+        background: st.rec ? "#E5484D" : "transparent", animation: st.rec ? "ljRecPulse 1.6s ease-in-out infinite" : "none", color:"white", display:"flex", alignItems:"center", justifyContent:"center", gap:8,
         fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:14, boxShadow:"0 0 0 1.5px rgba(45,52,54,0.22), inset 0 0 0 1.5px rgba(45,52,54,0.22), 0 4px 14px rgba(45,52,54,0.25)",
-        transition:"background .25s, padding .25s" }}>
+        transition:"background .25s, border-color .25s, padding .25s" }}>
+        <style>{"@keyframes ljRecPulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.55)}50%{box-shadow:0 0 0 10px rgba(229,72,77,0)}}"}</style>
         {/* Vit ring som i Snapchat, inte röd (ägarens ord 15 dec 2026 kväll: "bör inte vara röd den bör va som snapshat- annars känns det intimidating"). Rött syns bara under inspelning. */}
-        {/* Vit ring med röd mitt, som iPhones videoknapp (ägarens ord 15 dec 2026: "inte videokamera. En röd knapp."). Under inspelning krymper mitten till en fyrkant. */}
-        <span style={{ width: st.rec ? 18 : 46, height: st.rec ? 18 : 46, borderRadius: st.rec ? 5 : 999, background:"#E5484D", transition:"all .25s", flex:"none" }} />
+        {/* Vit ring med röd mitt, som iPhones videoknapp (ägarens ord 15 dec 2026: "inte videokamera. En röd knapp."). Vid tryck fylls hela knappen med rött (ägarens ord: "så fyller den röda hela så det blir helröd ... då ser man att nu spelar det in"), med vit stoppfyrkant och tiden. */}
+        <span style={{ width: st.rec ? 14 : 46, height: st.rec ? 14 : 46, borderRadius: st.rec ? 4 : 999, background: st.rec ? "white" : "#E5484D", transition:"all .25s", flex:"none" }} />
         {st.rec && <span>{mm}</span>}
       </button>
       {msg && <div style={{ position:"absolute", right:0, bottom:62, background:"#2D3436", color:"white", borderRadius:14, padding:"8px 12px",
