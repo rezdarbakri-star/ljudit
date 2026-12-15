@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215203232">
+<meta name="lj-build" content="20261215203446">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -2094,6 +2094,8 @@ function WordReadGame({ level, onComplete }) {
 
   const [transitioning, setTransitioning] = useState(false);
 
+  // Svaret står kvar några sekunder, sedan går spelet vidare av sig självt (ägarens ord 15 dec 2026). Knappen finns kvar för den som vill gå vidare direkt.
+  useEffect(() => { if (!revealed) return; const t = setTimeout(() => handleNext(), 3000); return () => clearTimeout(t); }, [revealed]);
   const handleRead = () => {
     setRevealed(true);
     setShowConfetti(true);
@@ -2135,7 +2137,7 @@ function WordReadGame({ level, onComplete }) {
           </div>}
         action={<NavBar>{revealed
           ? <button onClick={handleNext} style={navPrimary}>Nästa ord →</button>
-          : <button onClick={handleRead} style={navPrimary}>Visa belöning!</button>}</NavBar>}
+          : <button onClick={handleRead} style={navPrimary}>Visa svaret</button>}</NavBar>}
       />
     </div>
   );
@@ -2164,6 +2166,8 @@ function SentenceReadGame({ level, onComplete, skipRoundRef }) {
 
   const [transitioning, setTransitioning] = useState(false);
 
+  // Svaret står kvar några sekunder, sedan går spelet vidare av sig självt (ägarens ord 15 dec 2026). Knappen finns kvar för den som vill gå vidare direkt.
+  useEffect(() => { if (!revealed) return; const t = setTimeout(() => handleNext(), 3000); return () => clearTimeout(t); }, [revealed]);
   const handleRead = () => {
     setRevealed(true);
     setShowConfetti(true);
@@ -2207,7 +2211,7 @@ function SentenceReadGame({ level, onComplete, skipRoundRef }) {
           </div>}
         action={<NavBar>{revealed
           ? <button onClick={handleNext} style={navPrimary}>Nästa →</button>
-          : <button onClick={handleRead} style={navPrimary}>Visa belöning!</button>}</NavBar>}
+          : <button onClick={handleRead} style={navPrimary}>Visa svaret</button>}</NavBar>}
       />
     </div>
   );
@@ -2498,6 +2502,8 @@ function BlendingGame({ level, onComplete, skipRoundRef }) {
     setCarPos(x);
   }, [isDragging]);
 
+  // Svaret står kvar några sekunder, sedan går spelet vidare av sig självt (ägarens ord 15 dec 2026). Knappen finns kvar för den som vill gå vidare direkt.
+  useEffect(() => { if (!revealed) return; const t = setTimeout(() => handleNext(), 3000); return () => clearTimeout(t); }, [revealed]);
   const handleReveal = () => {
     setRevealed(true);
     setShowConfetti(true);
@@ -2565,7 +2571,7 @@ function BlendingGame({ level, onComplete, skipRoundRef }) {
         action={revealed
           ? <NavBar><button onClick={handleNext} style={navPrimary}>Nästa ord →</button></NavBar>
           : <NavBar>
-              <button onClick={handleReveal} style={navPrimary}>Visa belöning!</button>
+              <button onClick={handleReveal} style={navPrimary}>Visa svaret</button>
             </NavBar>}
       />
     </div>
