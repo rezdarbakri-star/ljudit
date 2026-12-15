@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215204051">
+<meta name="lj-build" content="20261215204249">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1283,11 +1283,25 @@ function CelebrationOverlayInner({ active, onDone }) {
    ───────────────────────────────────────────── */
 
 function ParentTips({ level, onClose }) {
-  const generalTips = [
-    "Ljudet spelas av sig självt när korten kommer fram. Låt barnet höra det först.",
-    "Säg ljudet själv efteråt: \"Den här säger mmm.\" Barnet lär sig ljudet först och bokstavens namn senare.",
-    "Håll i telefonen själv och spela tillsammans med barnet.",
-  ];
+  // De allmänna tipsen hör till världen nivån ligger i (ägarens ord 15 dec 2026: "tipsen korresponderar inte mot världen som den existerar i").
+  const worldTips = {
+    ljud: [
+      "Ljudet spelas av sig självt när korten kommer fram. Låt barnet höra det först.",
+      "Säg ljudet själv efteråt: \"Den här säger mmm.\" Barnet lär sig ljudet först och bokstavens namn senare.",
+      "Håll i telefonen själv och spela tillsammans med barnet.",
+    ],
+    skriv: [
+      "Ordet hörs när omgången börjar. Tryck på Hör ordet om barnet vill höra det igen.",
+      "Be barnet säga ordet långsamt och lyssna efter det första ljudet.",
+      "Håll i telefonen själv och spela tillsammans med barnet.",
+    ],
+    las: [
+      "Låt barnet ljuda bokstav för bokstav och sedan säga hela ordet.",
+      "Vänta med att säga ordet. Ge barnet tid att komma på det själv.",
+      "Håll i telefonen själv och spela tillsammans med barnet.",
+    ],
+  };
+  const generalTips = worldTips[level ? worldOfLevel(level.id).key : "ljud"] || worldTips.ljud;
 
   const tips = {
     "intro-letter": [
@@ -1302,8 +1316,8 @@ function ParentTips({ level, onClose }) {
       "Säg: \"Tryck på den som säger …\" och gör ljudet.",
     ],
     "word-read": [
-      "Vänta med bilden tills barnet har ljudat ut ordet.",
-      "Bilden är belöningen när ordet är läst.",
+      "Tryck på Visa svaret först när barnet har läst ordet.",
+      "Bilden visar om barnet läste rätt.",
     ],
     "sentence-read": [
       "Låt barnet läsa ett ord i taget.",
@@ -1327,7 +1341,7 @@ function ParentTips({ level, onClose }) {
     "word-build": [
       "Barnet hör ordet och trycker på bokstäverna i rätt ordning.",
       "Ljuda ordet tillsammans innan barnet börjar.",
-      "Några bokstäver är extra. Hjälp barnet att välja bort dem.",
+      ...(((WORD_BUILD_LEVELS[level?.buildLevel] || {}).distractors || 0) > 0 ? ["Några bokstäver är extra. Hjälp barnet att välja bort dem."] : []),
     ],
     "special-sound": [
       "Bokstäverna gör ett nytt ljud tillsammans.",
