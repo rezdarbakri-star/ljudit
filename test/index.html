@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215125045">
+<meta name="lj-build" content="20261215125714">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -598,7 +598,7 @@ const ACTIVE_LEVELS_SORTED = LEVELS.filter(l => !COMING_SOON_IDS.has(l.id));
 
 /* ─────────────────────────────────────────────
    TRE VÄRLDAR (ägarens beslut 14 dec 2026, byggt 15 dec):
-   Ljud-världen (bokstävernas ljud) → Skriv-världen (bygg ord av ljud) → Läs-världen (läs ljuden till ord).
+   Ljudvärlden (bokstävernas ljud) → Skrivvärlden (bygg ord av ljud) → Läsvärlden (läs ljuden till ord).
    Orden kommer ur trädet från SOL: SOL, IS, RIS, ROS, MOS, sist FOT och OST.
    ───────────────────────────────────────────── */
 const TREE_WORDS = {
@@ -621,9 +621,9 @@ const LAS_LEVELS = [
   { id:403, name:"Läs alla ord", sub:"Hela trädet", type:"word-read", wordLevel:103, mapGroup:"l2", mapTitle:"Läs själv", mapBadge:"📖", icon:"📝", color:"#C2185B" },
 ];
 const WORLDS = [
-  { key:"ljud",  name:"Ljud-världen",  sub:"Lär dig bokstävernas ljud", badge:"S",  color:"#4ECDC4", levels: ACTIVE_LEVELS_SORTED },
-  { key:"skriv", name:"Skriv-världen", sub:"Bygg ord av ljuden",        badge:"✏️", color:"#FF9800", levels: SKRIV_LEVELS },
-  { key:"las",   name:"Läs-världen",   sub:"Läs ljuden till ord",        badge:"📖", color:"#E84393", levels: LAS_LEVELS },
+  { key:"ljud",  name:"Ljudvärlden",  sub:"Lär dig bokstävernas ljud", badge:"S",  color:"#4ECDC4", levels: ACTIVE_LEVELS_SORTED },
+  { key:"skriv", name:"Skrivvärlden", sub:"Bygg ord av ljuden",        badge:"✏️", color:"#FF9800", levels: SKRIV_LEVELS },
+  { key:"las",   name:"Läsvärlden",   sub:"Läs ljuden till ord",        badge:"📖", color:"#E84393", levels: LAS_LEVELS },
 ];
 const worldOfLevel = (id) => WORLDS.find(w => w.levels.some(l => l.id === id)) || WORLDS[0];
 
@@ -2383,7 +2383,7 @@ const WORD_BUILD_LEVELS = {
   5: { words: WORD_LEVELS[5], distractors: 2 },
   // Nivå 6: Långa ord, 3 distraktorer
   6: { words: WORD_LEVELS[6], distractors: 3 },
-  // Skriv-världen: orden ur SOL-trädet
+  // Skrivvärlden: orden ur SOL-trädet
   101: { words: WORD_LEVELS[101], distractors: 0 },
   102: { words: WORD_LEVELS[102], distractors: 0 },
   103: { words: WORD_LEVELS[103], distractors: 1 },
@@ -4463,9 +4463,9 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
             <button key={w.key} className="isl" {...tap(w)} aria-label={w.name}
               style={{ position:"absolute", left: ISL[i].x + "%", top: ISL[i].y, transform:"translate(-50%,-50%)", width:200, height:210,
                 border:0, background:"none", padding:0, cursor:"pointer", fontFamily:"inherit", animationDelay:(i * 120) + "ms", zIndex:2 }}>
-              {/* Ön: gräs, jord och skugga */}
+              {/* Ön: en platta i världens färg (ingen brun jord, ägarens önskan 15 dec 2026) */}
               <span aria-hidden="true" style={{ position:"absolute", left:10, right:10, bottom:44, height:70, borderRadius:"50%",
-                background:`linear-gradient(180deg, ${hexA(dark, .95)} 0 34%, #C99A6B 34% 100%)`, boxShadow:"0 14px 0 rgba(120,80,40,.18), 0 26px 30px rgba(22,50,60,.18)" }} />
+                background:`linear-gradient(180deg, ${hexA(dark, .4)} 0 38%, ${dark} 38% 100%)`, boxShadow:`0 12px 0 ${hexA(dark, .3)}, 0 24px 28px rgba(22,50,60,.14)` }} />
               <span aria-hidden="true" style={{ position:"absolute", left:24, right:24, bottom:84, height:34, borderRadius:"50%",
                 background:`radial-gradient(ellipse at 50% 30%, ${hexA("#FFFFFF", .35)}, rgba(255,255,255,0) 70%)` }} />
               {/* Världsblocket svävar över ön */}
@@ -5435,7 +5435,7 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
 
   const levels = WORLDS.flatMap(W => W.levels);
   const done = levels.filter(l => completedLevels.has(l.id)).length;
-  // Ett diplom per etapp på kartorna: varje bokstav, varje övning utan bokstav, och etapperna i Skriv- och Läs-världen.
+  // Ett diplom per etapp på kartorna: varje bokstav, varje övning utan bokstav, och etapperna i Skriv- och Läsvärlden.
   const worlds = [];
   WORLDS.forEach(W => W.levels.forEach(l => {
     const key = l.mapGroup ? "g:" + l.mapGroup : l.focus ? "f:" + l.focus : "n:" + l.name;
