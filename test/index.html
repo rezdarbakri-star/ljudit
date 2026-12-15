@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216001212">
+<meta name="lj-build" content="20261216001515">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3005,7 +3005,7 @@ function RecButton() {
   });
   useLayoutEffect(() => { // före första bilden, så att laddningsskärmen ligger där innan spelet hinner synas
     const pref = camPref();
-    if (pref === "1") startLive(); else if (pref == null) setAsk(true);
+    if (pref !== "0") { if (pref == null) setCamPref("1"); startLive(); } // ingen fråga först: kameran startar direkt (ägarens ord 16 dec 2026: "ingen starta kameran-bricka vid första steget. Starta ba!")
     const vis = () => { if (!document.hidden && camPref() === "1") startLive(); };
     document.addEventListener("visibilitychange", vis);
     return () => { document.removeEventListener("visibilitychange", vis); if (window.LjRec && !window.LjRec.recording()) window.LjRec.close(); };
@@ -3040,13 +3040,17 @@ function RecButton() {
         opacity: st.rec ? 1 : 0, transform: st.rec ? "translateY(0)" : "translateY(6px)", transition:"opacity .3s ease, transform .3s ease" }}>
         <span style={{ background:"rgba(45,52,54,0.6)", color:"white", borderRadius:999, padding:"4px 10px", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:13, fontVariantNumeric:"tabular-nums" }}>{mm}</span>
       </div>
+      {/* Alla lager ligger i samma ruta och centreras av rutnätet, så knappen är symmetrisk i båda lägena (ägarens ord 16 dec 2026: "Varför ser knappen osymmetrisk ut"). Skuggan är lika åt alla håll. */}
       <button onClick={toggle} aria-label={on ? "Stoppa inspelningen" : "Spela in med kameran"} style={{
-        position:"relative", display:"block", width:64, height:64, padding:0, borderRadius:999, border:"5px solid white", cursor:"pointer", boxSizing:"border-box", background:"transparent",
-        boxShadow:"0 0 0 1.5px rgba(45,52,54,0.22), 0 4px 14px rgba(45,52,54,0.25)" }}>
-        {st.rec && <span style={{ position:"absolute", inset:-5, borderRadius:999, background:"#E5484D", animation:"ljRecPulse 1.6s ease-out infinite" }} />}
-        <span style={{ position:"absolute", inset:-5, borderRadius:999, background:"#E5484D", transform: on ? "scale(1)" : "scale(0.72)", transition:"transform .38s cubic-bezier(.2,.8,.2,1)" }} />
-        <span style={{ position:"absolute", left:"50%", top:"50%", width:20, height:20, margin:"-10px 0 0 -10px", borderRadius:5, background:"white",
-          opacity: on ? 1 : 0, transform: on ? "scale(1)" : "scale(0.4)", transition:"opacity .3s ease, transform .38s cubic-bezier(.2,.8,.2,1)" }} />
+        display:"block", width:64, height:64, padding:0, margin:0, border:"none", borderRadius:999, cursor:"pointer", background:"transparent", WebkitAppearance:"none", appearance:"none", lineHeight:0,
+        boxShadow:"0 0 12px rgba(45,52,54,0.28)" }}>
+        <span style={{ display:"grid", width:64, height:64, placeItems:"center" }}>
+          {st.rec && <span style={{ gridArea:"1 / 1", width:64, height:64, borderRadius:999, background:"#E5484D", animation:"ljRecPulse 1.6s ease-out infinite" }} />}
+          <span style={{ gridArea:"1 / 1", width:64, height:64, borderRadius:999, boxSizing:"border-box", border:"5px solid white", boxShadow:"0 0 0 1.5px rgba(45,52,54,0.22)" }} />
+          <span style={{ gridArea:"1 / 1", width:64, height:64, borderRadius:999, background:"#E5484D", transform: on ? "scale(1)" : "scale(0.72)", transition:"transform .38s cubic-bezier(.2,.8,.2,1)" }} />
+          <span style={{ gridArea:"1 / 1", width:20, height:20, borderRadius:5, background:"white",
+            opacity: on ? 1 : 0, transform: on ? "scale(1)" : "scale(0.4)", transition:"opacity .3s ease, transform .38s cubic-bezier(.2,.8,.2,1)" }} />
+        </span>
       </button>
       {msg && <div style={{ position:"absolute", right:0, bottom:76, background:"#2D3436", color:"white", borderRadius:14, padding:"8px 12px",
         fontSize:13, fontWeight:700, whiteSpace: msg.length > 40 ? "normal" : "nowrap", width: msg.length > 40 ? 240 : "auto", lineHeight:1.4, zIndex:50, boxShadow:"0 8px 20px rgba(0,0,0,0.2)", animation:"obUp .3s ease both" }}>{msg}</div>}
