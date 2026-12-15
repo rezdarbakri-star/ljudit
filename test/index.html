@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215131405">
+<meta name="lj-build" content="20261215131850">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -5598,7 +5598,7 @@ function App() {
   const helpFromRef = useRef(null); // varifrån "Hur fungerar appen?" öppnades, så att × och Klart leder tillbaka dit
   const accountLoginRef = useRef(false);
   const [, setCamLive] = useState(false);
-  useEffect(() => window.LjRec ? window.LjRec.sub((st) => { window.__ljCam = !!st.live; setCamLive(!!st.live); }) : undefined, []);
+  useEffect(() => window.LjRec ? window.LjRec.sub((st) => { const on = !!(st.live || st.pending); window.__ljCam = on; setCamLive(on); }) : undefined, []);
   const needsAccount = () => typeof firebase !== "undefined" && !registeredRef.current && completedRef.current.size >= 1;
 
   const paywallLevelRef = useRef(null);
@@ -6406,13 +6406,12 @@ function App() {
     function curtainOn() {
       if (curtain) return;
       curtain = document.createElement("div"); curtain.id = "lj-curtain";
-      curtain.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,#F7F9FB 0%,#EAF6F5 100%);opacity:0;transition:opacity .3s ease";
+      curtain.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,#F7F9FB 0%,#EAF6F5 100%);opacity:1;transition:opacity .45s ease";
       curtain.innerHTML = '<img alt="" style="width:96px;height:auto;animation:ljCurtain 1.4s ease-in-out infinite">' +
         '<div style="font:800 17px Nunito,system-ui,sans-serif;color:#636E72;letter-spacing:.2px">Kameran startar …</div>' +
         '<style>@keyframes ljCurtain{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.04)}}</style>';
       curtain.querySelector("img").src = logo.src || (window.MASCOT && MASCOT.happy) || "";
       document.body.appendChild(curtain);
-      var cc = curtain; requestAnimationFrame(function () { requestAnimationFrame(function () { cc.style.opacity = "1"; }); });
       var mine = curtain; setTimeout(function () { if (curtain === mine) curtainOff(true); }, 6000); // fastnar aldrig
     }
     function curtainOff(fade) {
@@ -6435,6 +6434,7 @@ function App() {
       if (!(md && md.getUserMedia)) return Promise.reject(new Error("unsupported"));
       cancel = false;
       curtainOn();
+      set({ pending: true }); // spelet lägger sig i kameralayouten direkt, bakom ridån
       var V = { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1280 } };
       camPending = md.getUserMedia({ video: V })
         .catch(function (e) { if (e && e.name === "NotAllowedError") throw e; return md.getUserMedia({ video: { facingMode: "user" } }); })
@@ -6447,17 +6447,18 @@ function App() {
           return firstFrame(preview).then(function () {
             if (cancel || cam !== stream) throw new Error("cancelled");
             document.documentElement.classList.add("lj-rec");
-            set({ live: true });
+            set({ live: true, pending: false });
             curtainOff(true);
             return stream;
           });
         });
-      camPending.then(function () { camPending = null; }, function () { camPending = null; curtainOff(true); });
+      camPending.then(function () { camPending = null; }, function () { camPending = null; set({ pending: false }); curtainOff(true); });
       return camPending;
     }
     function close() {
       if (state.rec || endAt) return;
       if (camPending) cancel = true;
+      if (state.pending) set({ pending: false });
       curtainOff(false);
       document.documentElement.classList.remove("lj-rec", "lj-recording");
       if (preview) { var pv = preview; preview = null; pv.style.opacity = "0"; setTimeout(function () { pv.remove(); }, 450); } if (hidden) { hidden.remove(); hidden = null; }
