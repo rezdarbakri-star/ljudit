@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Ljudit – så använder du korten</title>
-<meta name="claude:search" content="En swipebar guide för föräldrar till kortleken Ljudit, med appens turkosa snigelmaskot och bokstavskortet S. Visar steg för steg hur man frågar barnet vad kon säger, visar att kortet säger sss och leker två lekar. Liknar en lekfull app-onboarding.">
+<meta name="claude:search" content="En swipebar guide för föräldrar till kortleken Ljudit, med appens turkosa snigelmaskot och bokstavskortet S. Visar steg för steg hur man frågar barnet vad ett eget leksaksdjur säger, visar att kortet säger sss och leker två lekar. Liknar en lekfull app-onboarding.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -71,6 +71,9 @@
   .tile{width:clamp(62px,17.5vw,80px);aspect-ratio:3/4;border-radius:17px;background:#fff;
     box-shadow:0 10px 24px rgba(45,52,54,.13);display:flex;flex-direction:column;align-items:center;
     justify-content:center;gap:3px;animation:pop .5s cubic-bezier(.3,1.5,.5,1) backwards}
+  .toy{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:clamp(62px,17.5vw,80px)}
+  .toy span{font-size:38px;line-height:1}.toy i{font-style:normal;font-weight:800;font-size:13px;color:var(--tint,#4ECDC4)}
+  .toy small{font-size:10px;font-weight:700;line-height:1.15;text-align:center;opacity:.6}
   .tile:nth-child(2){animation-delay:.07s}.tile:nth-child(3){animation-delay:.14s}
   .tile:nth-child(4){animation-delay:.21s}.tile:nth-child(5){animation-delay:.28s}
   .tile b{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:clamp(29px,7.8vw,37px);line-height:1}
@@ -227,13 +230,13 @@
 </section>
 
 <section class="card" data-label="Fråga ditt barn" style="--tint:#4ECDC4">
-  <span class="eyebrow">Kon och kortet</span>
+  <span class="eyebrow">Leksaksdjuret och kortet</span>
   <h2><span class="f">Fråga ditt barn</span></h2>
   <div class="tiles">
-    <div class="tile" style="font-size:34px" aria-label="Ko">🐄<i>mu</i></div>
+    <div class="toy" aria-label="Ert eget leksaksdjur, till exempel en ko"><span>🐄</span><i>mu</i><small>eget leksaksdjur</small></div>
     <button class="tile" data-s="S" type="button" aria-label="Lyssna på ljudet S"><span class="spk" aria-hidden="true">♪</span><b>S</b><i>sss</i></button>
   </div>
-  <ol class="steps"><li><span class="st"><span class="f">Visa kon och fråga:</span> <span class="f"><strong>”Vad säger den här?”</strong></span></span></li><li><span class="st"><span class="f">Ditt barn svarar,</span> <span class="f">eller så säger du:</span> <span class="f"><strong>”Ja, den säger mu.”</strong></span></span></li><li><span class="st"><span class="f">Visa kortet och säg:</span> <span class="f">”Och vet du vad den här säger?</span> <span class="f">Den här säger <strong>sss</strong>.”</span></span></li><li><span class="st"><span class="f">Flytta runt kon och kortet</span> <span class="f">så att de <strong>byter plats</strong>.</span></span></li><li><span class="st"><span class="f">Fråga ditt barn:</span> <span class="f">”Peka på den som säger sss.”</span></span></li></ol>
+  <ol class="steps"><li><span class="st"><span class="f">Ta fram <strong>ett leksaksdjur</strong></span> <span class="f">ni har hemma,</span> <span class="f">till exempel en ko.</span></span></li><li><span class="st"><span class="f">Visa djuret och fråga:</span> <span class="f"><strong>”Vad säger den här?”</strong></span></span></li><li><span class="st"><span class="f">Ditt barn svarar,</span> <span class="f">eller så säger du:</span> <span class="f"><strong>”Ja, den säger mu.”</strong></span></span></li><li><span class="st"><span class="f">Visa kortet och säg:</span> <span class="f">”Och vet du vad den här säger?</span> <span class="f">Den här säger <strong>sss</strong>.”</span></span></li><li><span class="st"><span class="f">Flytta runt djuret och kortet</span> <span class="f">så att de <strong>byter plats</strong>.</span></span></li><li><span class="st"><span class="f">Fråga ditt barn:</span> <span class="f">”Peka på den som säger sss.”</span></span></li></ol>
 </section>
 
 <section class="card" data-label="Lekar att prova" style="--tint:#F39C12">
@@ -269,20 +272,20 @@
   <span class="eyebrow">Bygg vidare</span>
   <h2><span class="f">Lägg till O</span></h2>
   <div class="tiles">
-    <div class="tile" style="font-size:34px" aria-label="Ko">🐄<i>mu</i></div>
+    <div class="toy" aria-label="Ert eget leksaksdjur, till exempel en ko"><span>🐄</span><i>mu</i><small>eget leksaksdjur</small></div>
     <button class="tile" data-s="O" type="button" aria-label="Lyssna på ljudet O"><span class="spk" aria-hidden="true">♪</span><b>O</b><i>ooo</i></button>
   </div>
-  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen S,</span> <span class="f">byt till <strong>O-kortet</strong>.</span></span></li><li><span class="st"><span class="f">Visa kon och O-kortet</span> <span class="f">och fråga på samma sätt</span> <span class="f">som med S.</span></span></li><li><span class="st"><span class="f">Gör samma lekar</span> <span class="f">och följ samma tips.</span></span></li></ol>
+  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen S,</span> <span class="f">byt till <strong>O-kortet</strong>.</span></span></li><li><span class="st"><span class="f">Visa leksaksdjuret och O-kortet</span> <span class="f">och fråga på samma sätt</span> <span class="f">som med S.</span></span></li><li><span class="st"><span class="f">Gör samma lekar</span> <span class="f">och följ samma tips.</span></span></li></ol>
 </section>
 
 <section class="card" data-label="Lägg till L" style="--tint:#2ECC71">
   <span class="eyebrow">Bygg vidare</span>
   <h2><span class="f">Lägg till L</span></h2>
   <div class="tiles">
-    <div class="tile" style="font-size:34px" aria-label="Ko">🐄<i>mu</i></div>
+    <div class="toy" aria-label="Ert eget leksaksdjur, till exempel en ko"><span>🐄</span><i>mu</i><small>eget leksaksdjur</small></div>
     <button class="tile" data-s="L" type="button" aria-label="Lyssna på ljudet L"><span class="spk" aria-hidden="true">♪</span><b>L</b><i>lll</i></button>
   </div>
-  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen</span> <span class="f">S och O,</span> <span class="f">byt till <strong>L-kortet</strong>.</span></span></li><li><span class="st"><span class="f">Visa kon och L-kortet</span> <span class="f">och fråga på samma sätt</span> <span class="f">som med S.</span></span></li><li><span class="st"><span class="f">Gör samma lekar</span> <span class="f">och följ samma tips.</span></span></li></ol>
+  <ol class="steps"><li><span class="st"><span class="f">När ditt barn känner igen</span> <span class="f">S och O,</span> <span class="f">byt till <strong>L-kortet</strong>.</span></span></li><li><span class="st"><span class="f">Visa leksaksdjuret och L-kortet</span> <span class="f">och fråga på samma sätt</span> <span class="f">som med S.</span></span></li><li><span class="st"><span class="f">Gör samma lekar</span> <span class="f">och följ samma tips.</span></span></li></ol>
 </section>
 
 <section class="card" data-label="S, O och L tillsammans" style="--tint:#E67E22">
