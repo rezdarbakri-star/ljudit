@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215142140">
+<meta name="lj-build" content="20261215142837">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -307,83 +307,84 @@ const WORD_LEVELS = {
     { word:"HELIKOPTER", emoji:"🚁" },
     { word:"PARAPLY", emoji:"☂️" },
   ],
+  // Nivå 7–13 är skrivna av ChatGPT 2026-12-15 utifrån lärordningen (S M L F O A N R V …, trädet SOL RIS ROS MOS NOS FOT IS):
+  // bara ljudenliga ord, inga specialljud (ng, ck, sj, tj, mjukt k/g), svårigheten stiger jämnt. Ändra inte utan samma kontroll.
   // --- NIVÅ 7: 2-ords meningar (enkla) ---
   7: [
     { words:["EN","SOL"], emoji:"☀️" },
-    { words:["EN","KO"], emoji:"🐄" },
-    { words:["EN","BIL"], emoji:"🚗" },
-    { words:["EN","HATT"], emoji:"🎩" },
-    { words:["EN","MUS"], emoji:"🐭" },
-    { words:["EN","BÅT"], emoji:"⛵" },
-    { words:["EN","KATT"], emoji:"🐱" },
-    { words:["MIN","BOK"], emoji:"📖" },
+    { words:["EN","ROS"], emoji:"🌹" },
+    { words:["EN","NOS"], emoji:"👃" },
+    { words:["EN","VAS"], emoji:"🏺" },
+    { words:["EN","RAM"], emoji:"🖼️" },
+    { words:["MER","MOS"], emoji:"🥔" },
+    { words:["MER","RIS"], emoji:"🍚" },
+    { words:["MER","IS"], emoji:"🧊" },
     { words:["MIN","FOT"], emoji:"🦶" },
-    { words:["MIN","NOS"], emoji:"👃" },
+    { words:["EN","KO"], emoji:"🐄" },
   ],
   // --- NIVÅ 8: 2-ords meningar (mer) ---
   8: [
-    { words:["RÖD","BIL"], emoji:"🚗" },
-    { words:["GUL","SOL"], emoji:"☀️" },
     { words:["FIN","ROS"], emoji:"🌹" },
-    { words:["STOR","HUND"], emoji:"🐶" },
-    { words:["LITEN","KATT"], emoji:"🐱" },
-    { words:["VIT","SNÖ"], emoji:"❄️" },
-    { words:["HEJ","DÅ"], emoji:"👋", p:"!" },
-    { words:["GOD","MAT"], emoji:"🍽️" },
+    { words:["GUL","SOL"], emoji:"☀️" },
+    { words:["VARM","MAT"], emoji:"🍽️" },
+    { words:["VIT","MUS"], emoji:"🐁" },
+    { words:["SUR","MIN"], emoji:"😠" },
+    { words:["RÖD","BIL"], emoji:"🚗" },
+    { words:["STOR","KO"], emoji:"🐄" },
+    { words:["FIN","RAM"], emoji:"🖼️" },
     { words:["BLÅ","BOLL"], emoji:"🔵" },
-    { words:["GRÖN","GRODA"], emoji:"🐸" },
+    { words:["VIT","SNÖ"], emoji:"❄️" },
   ],
   // --- NIVÅ 9: 3-ords meningar ---
   9: [
-    { words:["JAG","ÄR","FIN"], emoji:"😊", p:"." },
+    { words:["EN","FIN","ROS"], emoji:"🌹" },
     { words:["EN","RÖD","BIL"], emoji:"🚗" },
-    { words:["JAG","SER","SOLEN"], emoji:"☀️", p:"." },
-    { words:["HAN","HAR","BOLLEN"], emoji:"⚽", p:"." },
-    { words:["HON","ÄR","GLAD"], emoji:"😄", p:"." },
-    { words:["EN","STOR","GRIS"], emoji:"🐷" },
-    { words:["VI","ÄR","HÄR"], emoji:"📍", p:"." },
-    { words:["JAG","ÄR","SUR"], emoji:"😠", p:"." },
-    { words:["DU","ÄR","BRA"], emoji:"⭐", p:"." },
-    { words:["EN","FIN","DAG"], emoji:"🌞" },
+    { words:["EN","STOR","KO"], emoji:"🐄" },
+    { words:["LIV","FÅR","RIS"], emoji:"🍚", p:"." },
+    { words:["SIV","FÅR","MOS"], emoji:"🥔", p:"." },
+    { words:["MOA","SER","IS"], emoji:"🧊", p:"." },
+    { words:["OLA","HAR","MAT"], emoji:"🍽️", p:"." },
+    { words:["LISA","SER","SOLEN"], emoji:"☀️", p:"." },
+    { words:["LINA","SER","SNÖ"], emoji:"❄️", p:"." },
+    { words:["ALVA","FÅR","SAFT"], emoji:"🧃", p:"." },
   ],
   // --- NIVÅ 10: 3-ords meningar (svårare) ---
   10: [
-    { words:["JAG","VILL","LEKA"], emoji:"🎮", p:"." },
-    { words:["KOM","HIT","NU"], emoji:"🤸", p:"!" },
-    { words:["JAG","KAN","LÄSA"], emoji:"📖", p:"." },
-    { words:["HAN","ÅT","MAT"], emoji:"🍽️", p:"." },
-    { words:["HON","TOG","BOLLEN"], emoji:"⚽", p:"." },
-    { words:["VI","GÅR","HEM"], emoji:"🏠", p:"." },
-    { words:["JAG","KAN","HOPPA"], emoji:"🦘", p:"." },
-    { words:["DET","ÄR","KALLT"], emoji:"🥶", p:"." },
-    { words:["DET","ÄR","VARMT"], emoji:"🌡️", p:"." },
-    { words:["JAG","ÄR","TRÖTT"], emoji:"😴", p:"." },
+    { words:["LIV","VILL","VILA"], emoji:"😴", p:"." },
+    { words:["LISA","KAN","LÄSA"], emoji:"📖", p:"." },
+    { words:["ALVA","KAN","RITA"], emoji:"🖍️", p:"." },
+    { words:["MOA","KAN","SIMMA"], emoji:"🏊", p:"." },
+    { words:["OLA","KAN","HOPPA"], emoji:"🦘", p:"." },
+    { words:["LINA","ÄTER","RIS"], emoji:"🍚", p:"." },
+    { words:["ALMA","SER","MÅNEN"], emoji:"🌙", p:"." },
+    { words:["SIV","FÅR","GLASS"], emoji:"🍦", p:"." },
+    { words:["LO","HAR","FEBER"], emoji:"🤒", p:"." },
+    { words:["ALVA","TAR","BOLLEN"], emoji:"⚽", p:"." },
   ],
-  // Sagorna står i färdig skrift (stor bokstav, namn, skiljetecken) och visas exakt så. Språkgranskade av ChatGPT 2026-12-15.
   // --- NIVÅ 11: Småsagor 1 (2 meningar) ---
   11: [
-    { sentences:["En katt satt stilla.", "Den såg en mus."], emoji:"🐱" },
-    { sentences:["Solen lyste.", "Jag var glad."], emoji:"☀️" },
-    { sentences:["En hund lekte.", "Den var glad."], emoji:"🐶" },
-    { sentences:["Jag har en boll.", "Den är röd."], emoji:"🔴" },
-    { sentences:["Det är kallt ute.", "Jag tar på mig min mössa."], emoji:"🧣" },
-    { sentences:["En fisk simmar.", "Den är stor."], emoji:"🐟" },
+    { sentences:["Liv får en ros.", "Liv ler."], emoji:"🌹" },
+    { sentences:["Ola ser en ko.", "Kon råmar."], emoji:"🐄" },
+    { sentences:["Moa tar en boll.", "Moa får den i mål."], emoji:"⚽" },
+    { sentences:["Lo fryser.", "Lo får en varm filt."], emoji:"🥶" },
+    { sentences:["En mus ser en bit ost.", "Musen tar osten."], emoji:"🐭" },
+    { sentences:["Lina sår ett frö.", "En planta tittar upp."], emoji:"🌱" },
   ],
   // --- NIVÅ 12: Småsagor 2 (3 meningar) ---
   12: [
-    { sentences:["En groda satt på en sten.", "Den såg en fluga.", "Den åt upp flugan."], emoji:"🐸" },
-    { sentences:["Jag går till skolan.", "Jag har min bok.", "Jag kan läsa!"], emoji:"📚" },
-    { sentences:["En katt sover.", "Den drömmer om fisk.", "När den vaknar vill den ha fisk."], emoji:"😺" },
-    { sentences:["Det är vinter.", "Det snöar ute.", "Vi gör en snögubbe!"], emoji:"⛄" },
-    { sentences:["En röd bil kör fort.", "Den är på väg hem.", "Nu är den hemma."], emoji:"🚗" },
-    { sentences:["Jag har en hund.", "Han heter Max.", "Han är min bästa vän."], emoji:"🐕" },
+    { sentences:["En groda ser en fluga.", "Grodan gapar.", "Flugan blir mat."], emoji:"🐸" },
+    { sentences:["Lisa får en bok.", "Lisa läser en rad.", "Lisa vill läsa mer."], emoji:"📚" },
+    { sentences:["En katt ser en mus.", "Musen far in i ett hål.", "Katten somnar."], emoji:"🐱" },
+    { sentences:["Moa ser snö.", "Moa formar en boll av snö.", "Moa kastar bollen."], emoji:"❄️" },
+    { sentences:["Ola har en banan.", "En apa ser bananen.", "Apan får en bit."], emoji:"🐒" },
+    { sentences:["Lina har en hund.", "Hunden får en boll.", "Bollen piper!"], emoji:"🐕" },
   ],
   // --- NIVÅ 13: Småsagor 3 (längre) ---
   13: [
-    { sentences:["Det var en liten hund.", "Han bodde i en stuga.", "En dag hittade han en boll.", "– Vad kul! sa hunden."], emoji:"🐕" },
-    { sentences:["Lisa har en katt.", "Katten heter Mio.", "Mio vill leka hela dagen.", "På kvällen sover Mio i Lisas rum."], emoji:"🐈" },
-    { sentences:["Det är sommar.", "Solen är varm.", "Vi går till havet.", "Vi badar.", "Vad kul!"], emoji:"🏊" },
-    { sentences:["En liten mus satt i ett hål.", "Den var rädd för katten.", "Men katten sov.", "Då kunde musen leka!"], emoji:"🐭" },
+    { sentences:["En liten hund har en boll.", "Bollen rullar in i ett rum.", "Hunden hittar bollen under en stol.", "Nu vill hunden leka mer!"], emoji:"🐕" },
+    { sentences:["Lisa har en katt.", "Katten vill ha mat.", "Lisa tar fram en bit fisk.", "Katten spinner!"], emoji:"🐈" },
+    { sentences:["Solen lyser.", "Lina vill bada.", "Lina går ut på en brygga.", "Lina doppar en fot.", "Hu, så kallt!"], emoji:"🥶" },
+    { sentences:["En liten mus bor i ett hål.", "En katt sover på en matta.", "Musen tassar ut.", "Musen får tag i en bit ost!"], emoji:"🐭" },
   ],
 };
 
@@ -504,10 +505,10 @@ const ALL_LEVELS = [
   { id:51, name:"Läsa ord", sub:"5 bokstäver", type:"word-read", wordLevel:5, icon:"📝", color:"#C0392B" },
   { id:52, name:"Läsa ord", sub:"Långa ord", type:"word-read", wordLevel:6, icon:"📝", color:"#A93226" },
   // --- Meningar ---
-  { id:53, name:"2-ords meningar", sub:"EN SOL, MIN BOK...", type:"sentence-read", wordLevel:7, icon:"💬", color:"#8E44AD" },
-  { id:54, name:"2-ords meningar", sub:"RÖD BIL, FIN ROS...", type:"sentence-read", wordLevel:8, icon:"💬", color:"#7D3C98" },
-  { id:55, name:"3-ords meningar", sub:"JAG ÄR FIN...", type:"sentence-read", wordLevel:9, icon:"💬", color:"#6C3483" },
-  { id:56, name:"3-ords meningar", sub:"JAG VILL LEKA...", type:"sentence-read", wordLevel:10, icon:"💬", color:"#5B2C6F" },
+  { id:53, name:"2-ords meningar", sub:"EN SOL, MER RIS...", type:"sentence-read", wordLevel:7, icon:"💬", color:"#8E44AD" },
+  { id:54, name:"2-ords meningar", sub:"FIN ROS, GUL SOL...", type:"sentence-read", wordLevel:8, icon:"💬", color:"#7D3C98" },
+  { id:55, name:"3-ords meningar", sub:"EN FIN ROS...", type:"sentence-read", wordLevel:9, icon:"💬", color:"#6C3483" },
+  { id:56, name:"3-ords meningar", sub:"LISA KAN LÄSA...", type:"sentence-read", wordLevel:10, icon:"💬", color:"#5B2C6F" },
   // --- Småsagor ---
   { id:57, name:"Småsagor", sub:"2 meningar", type:"story-read", wordLevel:11, icon:"📚", color:"#1ABC9C" },
   { id:58, name:"Småsagor", sub:"3 meningar", type:"story-read", wordLevel:12, icon:"📚", color:"#16A085" },
