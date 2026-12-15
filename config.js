@@ -42,7 +42,9 @@ window.LJUDIT = {
       }
     });
     document.querySelectorAll("[data-app]").forEach(function (el) {
-      if (c.appWebbLank) el.href = c.appWebbLank;
+      // hans ord 15 dec: "Från webben ska de skickas till AppStore såklart". Webbappen gäller bara tills App Store-länken finns.
+      if (c.appStoreLank) el.href = c.appStoreLank;
+      else if (c.appWebbLank) el.href = c.appWebbLank;
     });
     document.querySelectorAll("[data-buy]").forEach(function (el) {
       if (c.stripeLank) { el.href = c.stripeLank; }
