@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215230808">
+<meta name="lj-build" content="20261215231137">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -623,6 +623,9 @@ const SKRIV_LEVELS = [
   { id:307, name:"Fyra bokstäver", sub:"Med två extra bokstäver", type:"word-build", buildLevel:4, mapGroup:"s4", mapTitle:"Längre ord", mapBadge:"🐷", icon:"🧩", color:"#E65100" },
   { id:308, name:"Fem bokstäver", sub:"LEJON, GRODA, LAMPA", type:"word-build", buildLevel:5, mapGroup:"s5", mapTitle:"Långa ord", mapBadge:"🦁", icon:"🧩", color:"#D84315" },
   { id:309, name:"Långa ord", sub:"ELEFANT, KROKODIL", type:"word-build", buildLevel:6, mapGroup:"s5", mapTitle:"Långa ord", mapBadge:"🦁", icon:"🧩", color:"#D84315" },
+  // Två ord i följd (ägarens ord 15 dec 2026 på frågan om att skriva meningar: "Aa men inte långa"). Bara ord som har inspelat ljud.
+  { id:310, name:"Två ord", sub:"GUL SOL, KUL BOK", type:"word-build", buildLevel:201, mapGroup:"s6", mapTitle:"Två ord", mapBadge:"💬", icon:"🧩", color:"#BF360C" },
+  { id:311, name:"Två ord", sub:"STOR BÅT, SUR KATT", type:"word-build", buildLevel:202, mapGroup:"s6", mapTitle:"Två ord", mapBadge:"💬", icon:"🧩", color:"#BF360C" },
 ];
 const LAS_LEVELS = [
   { id:401, name:"Ljudbilen", sub:"Kör över ljuden", type:"blending", wordLevel:101, mapGroup:"l1", mapTitle:"Ljudbilen", mapBadge:"🚗", icon:"🚗", color:"#E84393" },
@@ -2375,7 +2378,27 @@ const WORD_BUILD_LEVELS = {
   101: { words: WORD_LEVELS[101], distractors: 0 },
   102: { words: WORD_LEVELS[102], distractors: 0 },
   103: { words: WORD_LEVELS[103], distractors: 1 },
+  // Två ord: egenskap + sak, högst sju bokstäver. Alla ord är en-ord, så egenskapen böjs inte.
+  201: { distractors: 0, words: [
+    { words:["GUL","SOL"], emoji:"☀️" }, { words:["GUL","ROS"], emoji:"🌹" }, { words:["KUL","BOK"], emoji:"📖" },
+    { words:["FUL","HAJ"], emoji:"🦈" }, { words:["SUR","RÄV"], emoji:"🦊" }, { words:["GUL","BÅT"], emoji:"⛵" },
+  ].map(x => ({ ...x, word: x.words.join("") })) },
+  202: { distractors: 0, words: [
+    { words:["STOR","BÅT"], emoji:"⛵" }, { words:["SUR","KATT"], emoji:"🐱" }, { words:["VARM","SOL"], emoji:"☀️" },
+    { words:["STOR","HAJ"], emoji:"🦈" }, { words:["FUL","FISK"], emoji:"🐟" }, { words:["KUL","HUND"], emoji:"🐶" },
+    { words:["GUL","BOLL"], emoji:"⚽" }, { words:["STOR","RÄV"], emoji:"🦊" },
+  ].map(x => ({ ...x, word: x.words.join("") })) },
 };
+
+// Spelar flera inspelade ord efter varandra, med en kort paus emellan.
+async function playWords(parts) {
+  for (let i = 0; i < parts.length; i++) {
+    await playSound(parts[i], "words");
+    if (i === parts.length - 1) break;
+    const b = _decodedBuffers["words:" + parts[i]];
+    await new Promise(r => setTimeout(r, Math.max(PLAY_COOLDOWN + 60, ((b && b.duration) || 0.8) * 1000 + 180)));
+  }
+}
 
 function WordBuildGame({ level, onComplete, skipRoundRef }) {
   const config = WORD_BUILD_LEVELS[level.buildLevel] || WORD_BUILD_LEVELS[1];
@@ -2408,7 +2431,7 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
   const [usedIds, setUsedIds] = useState(new Set());
   useEffect(() => { setAvailable(tiles); setPlaced([]); setUsedIds(new Set()); setRevealed(false); }, [tiles]);
   // Ordet hörs innan barnet ska bygga det (ägarens ord 15 dec 2026: "annars kommer folk börja gissa vad de ska skriva").
-  useEffect(() => { if (!current) return; const t = setTimeout(() => playSound(current.word, "words"), 700); return () => clearTimeout(t); }, [current]);
+  useEffect(() => { if (!current) return; const t = setTimeout(() => playWords(current.words || [current.word]), 700); return () => clearTimeout(t); }, [current]);
 
   useEffect(() => {
     if (skipRoundRef) skipRoundRef.current = () => {
@@ -2420,6 +2443,9 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
 
   if (!current) return null;
   const target = current.word;
+  const parts = current.words || [current.word];
+  const starts = new Set(); { let n = 0; parts.slice(0, -1).forEach(w => { n += w.length; starts.add(n); }); }
+  const shown = parts.map(fmtWord).join(" ");
 
   const handleTileTap = (tile) => {
     if (feedback || revealed || usedIds.has(tile.id)) return;
@@ -2445,7 +2471,7 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
       setTimeout(() => {
         setRevealed(true);
         setShowConfetti(true);
-        playSound(target, "words");
+        playWords(parts);
         setTimeout(() => setShowConfetti(false), 1500);
       }, 800);
     }
@@ -2486,15 +2512,15 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
         slotH={stageH}
         cards={revealed ? (
           <div data-lj-cards="1" style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:16, height:stageH }}>
-            <div style={{ fontSize: Math.min(96, stageH * 0.55), lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>
-            <div style={{ fontSize:38, fontWeight:900, color: camOn() ? "white" : "#2D3436", textShadow: camOn() ? "0 2px 14px rgba(0,0,0,.5)" : "none" }}>{fmtWord(target)}!</div>
+            <div style={{ fontSize: Math.min(parts.length > 1 ? 72 : 96, stageH * 0.55), lineHeight:1, animation:"bounceIn 0.5s ease" }}>{current.emoji}</div>
+            <div style={{ fontSize: parts.length > 1 ? 30 : 38, fontWeight:900, color: camOn() ? "white" : "#2D3436", textShadow: camOn() ? "0 2px 14px rgba(0,0,0,.5)" : "none" }}>{shown}!</div>
           </div>
         ) : (
           <div style={{ width:cardsBoxW(), height:stageH, display:"flex", flexDirection:"column", justifyContent:"flex-end", gap:14 }}>
             <div style={{ display:"flex", gap:8, justifyContent:"center" }}>
               {fmtWord(target).split("").map((ch, i) => (
                 <div key={i} style={{
-                  width: Math.min(slotBox, 300 / target.length), height: slotBox, borderRadius:14, boxSizing:"border-box",
+                  width: Math.min(slotBox, (300 - starts.size * 12) / target.length), height: slotBox, borderRadius:14, boxSizing:"border-box", marginLeft: starts.has(i) ? 12 : 0,
                   border: feedback === "wrong" && i === placed.length ? "3px solid #E17055" : placed[i] ? "3px solid #00B894" : "3px dashed #DFE6E9",
                   background: placed[i] ? "#E8F8F5" : "white",
                   display:"flex", alignItems:"center", justifyContent:"center",
@@ -2515,7 +2541,7 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
         action={revealed
           ? <NavBar><button onClick={handleNext} style={navPrimary}>Nästa ord →</button></NavBar>
           : <NavBar>
-              <button onClick={() => playSound(target, "words")} style={navPrimary}>Hör ordet</button>
+              <button onClick={() => playWords(parts)} style={navPrimary}>{parts.length > 1 ? "Hör orden" : "Hör ordet"}</button>
             </NavBar>}
       />
     </div>
