@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215125714">
+<meta name="lj-build" content="20261215130253">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1411,9 +1411,26 @@ function useAutoSound(key, roundKey, done, type = "letters", silent = false) {
     return () => clearTimeout(a);
   }, [key, roundKey, done]);
 }
+// Ljudits pratbubbla i ordspelen: syns före spelet och försvinner när första steget är klart
+// (ägarens beslut 15 dec 2026). Platsen ligger kvar, så inget under hoppar upp.
+function HelpOnce({ id, step, children }) {
+  const show = useHelpOnce(id, step);
+  return <div aria-hidden={!show} style={{ opacity: show ? 1 : 0, visibility: show ? "visible" : "hidden", transition:"opacity .3s ease, visibility .3s" }}>{children}</div>;
+}
+// Statusraden och webbläsarens list får samma färg som skärmen under (ingen ljus rand ovanför himlen).
+function SkyTint({ color }) {
+  useEffect(() => {
+    const b = document.body.style.background, h = document.documentElement.style.background;
+    let m = document.querySelector('meta[name="theme-color"]'), made = false, old = m && m.content;
+    if (!m) { m = document.createElement("meta"); m.name = "theme-color"; document.head.appendChild(m); made = true; }
+    m.content = color; document.body.style.background = color; document.documentElement.style.background = color;
+    return () => { document.body.style.background = b; document.documentElement.style.background = h; if (made) m.remove(); else m.content = old; };
+  }, [color]);
+  return null;
+}
 function GameFrame({ top, help, slotH, cards, action, actionH = 92 }) {
   return (
-    <div data-lj-frame="1" style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0", boxSizing:"border-box" }}>
+    <div data-lj-frame="1" style={{ "--lj-cards-h": (slotH || 0) + "px", display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0", boxSizing:"border-box" }}>
       {top}
       <div style={{ flex:1, minHeight:0 }} />
       <div data-lj-slot="help" style={{ height:64, flexShrink:0, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>{help}</div>
@@ -2078,7 +2095,7 @@ function WordReadGame({ level, onComplete }) {
       <div style={{ flexShrink:0, paddingTop:12 }}>
         <Confetti active={showConfetti} />
         <ProgressBar current={completed} total={total} color={level.color} />
-        <MascotBubble mood="happy" size={36}>Peka på ordet och fråga:<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>vad står det här?</span></MascotBubble>
+        <HelpOnce id="wordread" step={completed}><MascotBubble mood="happy" size={36}>Peka på ordet och fråga:<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>vad står det här?</span></MascotBubble></HelpOnce>
       </div>
 
       {/* Top half – card centered */}
@@ -2191,7 +2208,7 @@ function SentenceReadGame({ level, onComplete, skipRoundRef }) {
       <div style={{ flexShrink:0, paddingTop:12 }}>
         <Confetti active={showConfetti} />
         <ProgressBar current={completed} total={total} color={level.color} />
-        <MascotBubble mood="happy" size={36}>Låt ditt barn försöka<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>läsa meningen!</span></MascotBubble>
+        <HelpOnce id="sentence" step={completed}><MascotBubble mood="happy" size={36}>Låt ditt barn försöka<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>läsa meningen!</span></MascotBubble></HelpOnce>
       </div>
 
       {/* Top half – sentence card centered */}
@@ -2307,7 +2324,7 @@ function StoryReadGame({ level, onComplete, skipRoundRef }) {
       opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
       <Confetti active={showConfetti} />
       <ProgressBar current={completed} total={total} color={level.color} />
-      <MascotBubble mood="happy" size={36}>Läs berättelsen <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>tillsammans</span><br/>med ditt barn!</MascotBubble>
+      <HelpOnce id="story" step={completed}><MascotBubble mood="happy" size={36}>Läs berättelsen <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>tillsammans</span><br/>med ditt barn!</MascotBubble></HelpOnce>
 
       <div style={{ flex:1, display:"flex", alignItems:"center", width:"100%", maxWidth:380 }}>
         <div style={{
@@ -2496,7 +2513,7 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
 
       {/* ── 2. LJUDIT-FÄLT ── */}
       <div style={{ flexShrink:0, padding:"6px 0" }}>
-        <MascotBubble mood="happy" size={36}>Säg ordet för ditt barn<br/>och låt barnet <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>bygga det</span> med bokstäverna!</MascotBubble>
+        <HelpOnce id="wordbuild" step={completed}><MascotBubble mood="happy" size={36}>Säg ordet för ditt barn<br/>och låt barnet <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>bygga det</span> med bokstäverna!</MascotBubble></HelpOnce>
       </div>
 
       {/* ── 3. SKRIVFÄLT + KNAPPFÄLT – delar mittenytan ── */}
@@ -2535,10 +2552,11 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
           <div style={{ flexShrink:0, paddingBottom:6 }}>
             <div style={{
               display:"grid",
-              gridTemplateColumns: `repeat(${totalTiles <= 4 ? 2 : 3}, 1fr)`,
+              // På bredden i nedre tredjedelen, under hakan (ägarens beslut 15 dec 2026): en rad upp till fem bokstäver.
+              gridTemplateColumns: `repeat(${totalTiles <= 5 ? totalTiles : Math.ceil(totalTiles / 2)}, 1fr)`,
               gap:10,
               padding:"12px 10px",
-              background:"#F8F9FA", borderRadius:20, width:"100%", maxWidth:360,
+              background:"#F8F9FA", borderRadius:20, width:"100%", maxWidth:476, boxSizing:"border-box",
               margin:"0 auto",
             }}>
                   {tiles.map(tile => {
@@ -2651,7 +2669,7 @@ function BlendingGame({ level, onComplete, skipRoundRef }) {
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"20px 16px 0" }}>
       <Confetti active={showConfetti} />
       <ProgressBar current={completed} total={total} color={level.color} />
-      <MascotBubble mood="happy" size={36}>Dra bilen sakta<br/>medan ni <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>ljudar tillsammans!</span></MascotBubble>
+      <HelpOnce id="blend" step={completed}><MascotBubble mood="happy" size={36}>Dra bilen sakta<br/>medan ni <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>ljudar tillsammans!</span></MascotBubble></HelpOnce>
 
       {/* Letters + car area - centered */}
       <div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center" }}>
@@ -2858,7 +2876,7 @@ function DrawLetterGame({ level, onComplete, skipRoundRef }) {
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", height:"calc(100dvh - 80px)", padding:"12px 16px 0" }}>
       <Confetti active={showConfetti} />
       <ProgressBar current={completed} total={total} color={level.color} />
-      <MascotBubble mood="happy" size={36}>Låt ditt barn <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>rita bokstaven</span><br/>som gör ljudet!</MascotBubble>
+      <HelpOnce id="draw" step={completed}><MascotBubble mood="happy" size={36}>Låt ditt barn <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>rita bokstaven</span><br/>som gör ljudet!</MascotBubble></HelpOnce>
       <SoundButton soundKey={current} type="letters" label={`Lyssna`} large color={level.color} />
       <div style={{
         position:"relative", background:"white", borderRadius:20,
@@ -2991,7 +3009,7 @@ function SpellWordGame({ level, onComplete }) {
       opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
       <Confetti active={showConfetti} />
       <ProgressBar current={completed} total={total} color={level.color} />
-      <MascotBubble mood="happy" size={36}>Säg ordet och låt ditt barn<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>stava det!</span></MascotBubble>
+      <HelpOnce id="spell" step={completed}><MascotBubble mood="happy" size={36}>Säg ordet och låt ditt barn<br/><span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>stava det!</span></MascotBubble></HelpOnce>
       {/* Input display */}
       <div style={{ display:"flex", gap:8, minHeight:60 }}>
         {fmtWord(current.word).split("").map((ch, i) => (
@@ -3101,7 +3119,7 @@ function SpecialSoundGame({ level, onComplete }) {
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:24, padding:"20px 16px" }}>
       <Confetti active={showConfetti} />
       <ProgressBar current={completed} total={total} color={level.color} />
-      <MascotBubble mood="happy" size={36}>Bygg ord med <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>{soundKey}-ljudet</span><br/>tillsammans!</MascotBubble>
+      <HelpOnce id="special" step={completed}><MascotBubble mood="happy" size={36}>Bygg ord med <span style={{background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>{soundKey}-ljudet</span><br/>tillsammans!</MascotBubble></HelpOnce>
       <SoundButton soundKey={soundKey.toLowerCase()} type="special" label={`Hör ${soundKey}-ljudet`} large color={level.color} />
 
       {/* Word building area */}
@@ -4382,7 +4400,7 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
     onPointerDown: (e) => { tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now(), done: false, w }; },
     onClick: () => { const d = tapRef.current; if (d && d.done && Date.now() - d.t < 1500) return; pickRef.current && pickRef.current(w); },
   });
-  const pick = (w) => { if (zoom) return; setZoom(w.key); try { playSfx("loading", 0.15); } catch(e) {} setTimeout(() => onPick(w), 560); };
+  const pick = (w) => { if (zoom) return; setZoom(w.key); try { playSfx("loading", 0.15); } catch(e) {} setTimeout(() => onPick(w), 1100); }; // zoomen följer ljudet (1,4 s): dyket 1,1 s, kartan tonar in resten
   pickRef.current = pick;
   const stats = WORLDS.map(w => { const done = w.levels.filter(l => completedLevels.has(l.id)).length; return { done, total: w.levels.length, all: done === w.levels.length && w.levels.length > 0 }; });
   const curIdx = Math.max(0, stats.findIndex(s => !s.all));
@@ -4395,6 +4413,7 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
   return (
     <div className="ljow" style={{ position:"fixed", inset:0, overflowY:"auto", overflowX:"hidden",
       background:"linear-gradient(180deg, #8FD8F2 0%, #BDEBF7 28%, #E4F6F4 55%, #F1ECFF 100%)" }}>
+      <SkyTint color="#8FD8F2" />
       <style>{`
         .ljow, .ljow * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
         .ljow .cloud { position:absolute; background:white; border-radius:999px; opacity:.92; animation: drift linear infinite; }
@@ -4407,7 +4426,7 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
         .ljow .isl:active .blk { transform: scale(.93) translateY(4px); }
         .ljow .hop { animation: hop 1.6s ease-in-out infinite; }
         .ljow .spark { position:absolute; animation: twinkle 2.4s ease-in-out infinite; pointer-events:none; }
-        .ljow .zoomer { transition: transform .56s cubic-bezier(.6,0,.4,1), opacity .56s ease; }
+        .ljow .zoomer { transition: transform 1.1s cubic-bezier(.55,0,.3,1), opacity .45s ease .65s; }
         .ljow .pathdash { animation: march 1.4s linear infinite; }
         @keyframes drift { from { transform: translateX(-160px); } to { transform: translateX(560px); } }
         @keyframes islIn { from { opacity:0; transform: translate(-50%,-50%) scale(.4); } to { opacity:1; transform: translate(-50%,-50%) scale(1); } }
@@ -4428,8 +4447,8 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
 
       <div style={{ position:"sticky", top:0, zIndex:10, display:"flex", alignItems:"center", justifyContent:"space-between",
         padding:"calc(10px + env(safe-area-inset-top, 0px)) 16px 10px" }}>
-        <div style={{ display:"flex", alignItems:"center", gap:8, background:"rgba(255,255,255,.85)", borderRadius:999, padding:"4px 14px 4px 6px", boxShadow:"0 4px 14px rgba(22,50,60,.10)" }}>
-          <MascotImg mood="happy" size={34} />
+        <div style={{ display:"flex", alignItems:"center", gap:10, height:48, boxSizing:"border-box", background:"rgba(255,255,255,.85)", borderRadius:999, padding:"0 18px 0 10px", boxShadow:"0 4px 14px rgba(22,50,60,.10)" }}>
+          <span style={{ display:"grid", placeItems:"center", width:32, height:36 }}><MascotImg mood="happy" size={30} style={{ display:"block", maxHeight:34, width:"auto" }} /></span>
           <span style={{ fontSize:22, fontWeight:900, background:"linear-gradient(135deg, #4ECDC4, #45B7D1, #A29BFE)",
             WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>Ljudit</span>
         </div>
@@ -4465,7 +4484,7 @@ function WorldsScreen({ completedLevels, onPick, onProfile }) {
                 border:0, background:"none", padding:0, cursor:"pointer", fontFamily:"inherit", animationDelay:(i * 120) + "ms", zIndex:2 }}>
               {/* Ön: en platta i världens färg (ingen brun jord, ägarens önskan 15 dec 2026) */}
               <span aria-hidden="true" style={{ position:"absolute", left:10, right:10, bottom:44, height:70, borderRadius:"50%",
-                background:`linear-gradient(180deg, ${hexA(dark, .4)} 0 38%, ${dark} 38% 100%)`, boxShadow:`0 12px 0 ${hexA(dark, .3)}, 0 24px 28px rgba(22,50,60,.14)` }} />
+                background:`radial-gradient(ellipse at 50% 25%, ${hexA("#FFFFFF", .45)}, rgba(255,255,255,0) 65%), ${dark}`, boxShadow:`0 10px 0 ${hexA(dark, .35)}, 0 24px 28px rgba(22,50,60,.14)` }} />
               <span aria-hidden="true" style={{ position:"absolute", left:24, right:24, bottom:84, height:34, borderRadius:"50%",
                 background:`radial-gradient(ellipse at 50% 30%, ${hexA("#FFFFFF", .35)}, rgba(255,255,255,0) 70%)` }} />
               {/* Världsblocket svävar över ön */}
@@ -4556,7 +4575,7 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile, world, onWorlds
     <div ref={scrollRef} className="ljmap" style={{ position:"fixed", inset:0, overflowY:"auto", background:"#F7F9FB", boxSizing:"border-box", paddingBottom:120 }}>
       <style>{`
         .ljmap, .ljmap * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
-        .ljmap { animation: mapIn .55s ease-out backwards; transform-origin: 50% 40%; }
+        .ljmap { animation: mapIn .35s ease-out backwards; transform-origin: 50% 40%; }
         .ljmap .nd { animation: nodeIn .42s cubic-bezier(.2,.9,.3,1.25) both; }
         .ljmap .wz { animation: zoneIn .5s ease-out both; }
         .ljmap .nb:active .disc { transform: scale(.93); }
@@ -6465,10 +6484,15 @@ function App() {
       "html.lj-rec #root{position:relative;z-index:1}" +
       "html.lj-rec #root:not(:has([data-lj-screen=playing])) ~ #lj-preview, html.lj-rec body:not(:has([data-lj-screen=playing])) #lj-preview{visibility:hidden}" +
       "html.lj-rec [data-lj-screen=playing],html.lj-rec [data-lj-topbar]{background:transparent!important}" +
+      // Kameraläget (ägarens beslut 15 dec 2026): korten ligger lågt, i nedre tredjedelen under hakan, och är mindre.
+      // En tom knapprad tar ingen plats, så korten hamnar nära nederkanten.
+      "html.lj-rec [data-lj-slot=action]:empty{height:calc(env(safe-area-inset-bottom,0px) + 20px)!important}" +
+      "html.lj-rec [data-lj-slot=cards]{transform:scale(.74);transform-origin:50% 100%}" +
+      "html.lj-rec [data-lj-slot=help]{transform:translateY(calc(var(--lj-cards-h,200px) * .26))}" +
       "html.lj-rec [data-lj-hide]{visibility:hidden!important}" +
       // Ansiktet får den övre delen fri: spelet flyttas ner på en panel, och instruktionsrutorna göms.
       // Kameran fyller skärmen; spelet krymps och läggs längst ner så att ansiktet syns.
-      "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style):not(:has([data-lj-frame])){transform:scale(.7);transform-origin:50% 100%;transition:transform .35s ease}" +
+      "html.lj-rec [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style):not(:has([data-lj-frame])){transform:none;width:100%;transition:transform .35s ease}" +
       // Korten samlas längst ner, precis ovanför Lyssna, där tummen når och ansiktet inte är.
       // En fast ordning i varje fas och varje spel: ansiktet fritt överst, sedan instruktionen, korten och knappen
       // samlade längst ner i mitten, med samma mellanrum och ovanför hemknappsfältet (safe area).
