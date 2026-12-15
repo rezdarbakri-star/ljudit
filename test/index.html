@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215194022">
+<meta name="lj-build" content="20261215194312">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -2349,6 +2349,8 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
   const [available, setAvailable] = useState(tiles);
   const [usedIds, setUsedIds] = useState(new Set());
   useEffect(() => { setAvailable(tiles); setPlaced([]); setUsedIds(new Set()); setRevealed(false); }, [tiles]);
+  // Ordet hörs innan barnet ska bygga det (ägarens ord 15 dec 2026: "annars kommer folk börja gissa vad de ska skriva").
+  useEffect(() => { if (!current) return; const t = setTimeout(() => playSound(current.word, "words"), 700); return () => clearTimeout(t); }, [current]);
 
   useEffect(() => {
     if (skipRoundRef) skipRoundRef.current = () => {
@@ -2752,6 +2754,8 @@ function SpellWordGame({ level, onComplete }) {
     }
   };
 
+  // Ordet hörs innan barnet ska stava det.
+  useEffect(() => { if (!current) return; const t = setTimeout(() => playSound(current.word, "words"), 700); return () => clearTimeout(t); }, [current]);
   if (!current) return null;
 
   const stageH = cardsSlotH(), slotBox = camOn() ? 44 : 54, n = letterOptions.length;
