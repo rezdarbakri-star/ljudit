@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216002455">
+<meta name="lj-build" content="20261216002625">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -3201,11 +3201,15 @@ function RecDoneSheet({ onDone }) {
   const side = { fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:15, border:"none", borderRadius:999, background:"transparent", color:"white", padding:"10px 14px", cursor:"pointer", whiteSpace:"nowrap" };
   const label = { padding:"10px 6px 10px 14px", whiteSpace:"nowrap" };
   return (
-    <div data-lj-overlay="1" data-lj-norec="1" style={{ position:"fixed", left:0, right:0, top:"calc(env(safe-area-inset-top, 0px) + 70px)", zIndex:2000, display:"flex", justifyContent:"center", pointerEvents:"none" }}>
+    // Laddningen snurrar mitt på skärmen. Knappen kommer sedan upp precis ovanför inspelningsknappen, nere till höger
+    // (ägarens ord 16 dec 2026: "Spara eller dela bör väl komma upp bredvid inspelningsknappen?" och "loading var bra innan när den var i mitten av skärmen").
+    <div data-lj-overlay="1" data-lj-norec="1" style={st.ending && !blob
+      ? { position:"fixed", inset:0, zIndex:2000, display:"flex", alignItems:"center", justifyContent:"center", pointerEvents:"none" }
+      : { position:"fixed", right:16, bottom:`calc(env(safe-area-inset-bottom, 0px) + ${NAV_H + 6}px)`, zIndex:2000, display:"flex", justifyContent:"flex-end", pointerEvents:"none" }}>
       <style>{"@keyframes ljSpin{to{transform:rotate(360deg)}}"}</style>
       {st.ending && !blob ? (
-        <div style={{ ...pill, padding:12 }}>
-          <div style={{ width:20, height:20, borderRadius:999, border:"3px solid rgba(255,255,255,0.3)", borderTopColor:"white", animation:"ljSpin .8s linear infinite" }} />
+        <div style={{ ...pill, padding:17, animation:"ljFade .3s ease both" }}>
+          <div style={{ width:30, height:30, borderRadius:999, border:"4px solid rgba(255,255,255,0.3)", borderTopColor:"white", animation:"ljSpin .8s linear infinite" }} />
           {slow && <button onClick={close} style={side}>Stäng</button>}
         </div>
       ) : msg ? (
