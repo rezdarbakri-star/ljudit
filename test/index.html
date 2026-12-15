@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215123950">
+<meta name="lj-build" content="20261215125045">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -168,7 +168,8 @@ function recPlay(dataUrl, volume) {
     const ctx = getAudioContext(), dest = window.__ljRecDest;
     if (ctx.state !== "running") ctx.resume().catch(() => {});
     const go = (buf) => { if (!window.__ljRecDest) return; const src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = buf; g.gain.value = volume == null ? 1 : volume; src.connect(g); g.connect(ctx.destination); g.connect(dest); src.start(0); if (window.__ljDuck) window.__ljDuck(buf.duration); };
+      src.buffer = buf; g.gain.value = volume == null ? 1 : volume; src.connect(g); g.connect(ctx.destination); const gv = ctx.createGain(); gv.gain.value = 0.35; g.connect(gv); gv.connect(dest); // i videon ligger appen under rösterna (ägarens beslut 15 dec 2026)
+ src.start(0); if (window.__ljDuck) window.__ljDuck(buf.duration); };
     if (_recBufs[dataUrl]) { go(_recBufs[dataUrl]); return true; }
     const b64 = dataUrl.split(",")[1], bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -1382,9 +1383,19 @@ function useRoundKey(arr) {
 // platser räknat nerifrån: knappraden längst ner, korten ovanför och instruktionen överst. Platserna har fast höjd,
 // så en instruktion som försvinner eller en knapp som byts flyttar aldrig korten.
 const frameW = () => Math.min(typeof window !== "undefined" ? window.innerWidth : 400, 476);
-const cardW = (n) => n <= 2 ? Math.min(168, Math.floor((frameW() - 32 - 16) / 2)) : Math.min(124, Math.floor((frameW() - 32 - 28) / 3));
+// Korten ligger alltid i samma yta (ägarens beslut 15 dec 2026): fler kort gör korten mindre, aldrig ytan större.
+const CARD_GAP = 14;
+const cardsBoxW = () => frameW() - 32;
+const cardsBoxH = () => Math.min(250, Math.round(cardsBoxW() * 0.62));
+const cardGrid = (n) => { n = Math.max(1, n || 1); let best = { cols: 1, w: 0 };
+  for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols);
+    const w = Math.floor(Math.min(168, (cardsBoxW() - (cols - 1) * CARD_GAP) / cols, ((cardsBoxH() - (rows - 1) * CARD_GAP) / rows) / 1.15));
+    if (w > best.w) best = { cols, w }; }
+  return best; };
+const cardW = (n) => cardGrid(n).w;
 const cardH = (w) => Math.round(w * 1.15);
-const cardsSlotH = (n) => { const w = cardW(n), per = n <= 2 ? 2 : 3; return Math.ceil(n / per) * cardH(w) + (Math.ceil(n / per) - 1) * 14; };
+const cardsRowW = (n) => { const g = cardGrid(n); return g.cols * g.w + (g.cols - 1) * CARD_GAP; };
+const cardsSlotH = () => cardsBoxH();
 function helpSeen(id) { try { return localStorage.getItem("ljudit_help_" + id) === "1"; } catch (e) { return false; } }
 // Instruktionen visas bara tills man fattat grejen: första omgången första gången.
 function useHelpOnce(id, step) {
@@ -1396,8 +1407,8 @@ function useHelpOnce(id, step) {
 function useAutoSound(key, roundKey, done, type = "letters", silent = false) {
   useEffect(() => {
     if (!key || done || silent) return; // silent: ljudet hördes nyss (introt), spela det inte igen
-    const a = setTimeout(() => playSound(key, type), 750), b = setTimeout(() => playSound(key, type), 7750);
-    return () => { clearTimeout(a); clearTimeout(b); };
+    const a = setTimeout(() => playSound(key, type), 750); // en gång före, sedan bara vid tryck (ägarens beslut 15 dec 2026)
+    return () => clearTimeout(a);
   }, [key, roundKey, done]);
 }
 function GameFrame({ top, help, slotH, cards, action, actionH = 92 }) {
@@ -1660,7 +1671,7 @@ function IntroLetterGame({ level, onComplete, onBack, skipRoundRef }) {
         help={playHelp ? <div data-lj-c="bubble"><MascotBubble mood="happy" size={40}>Fråga ditt barn: var är {grad('"' + phonetic + '"')}?</MascotBubble></div> : null}
         slotH={slotH}
         cards={
-        <div key={introRound.key} data-lj-cards="1" style={{ ...introRound.style, display:"flex", gap: n <= 2 ? 16 : 14, flexWrap:"wrap", justifyContent:"center", maxWidth: n <= 2 ? w * 2 + 16 : w * 3 + 28 }}>
+        <div key={introRound.key} data-lj-cards="1" style={{ ...introRound.style, display:"flex", gap: CARD_GAP, flexWrap:"wrap", justifyContent:"center", maxWidth: cardsRowW(n) }}>
           {options.map((item, idx) => {
             const isTarget = item.type === "letter" && item.value === focus;
             const fbState = feedback?.idx === idx
@@ -1796,11 +1807,10 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
 
   const seekHelp = useHelpOnce("seek", round);
   useAutoSound(focus, seekRound.key, found);
-  const gw = (c) => c === 4 ? Math.min(84, Math.floor((frameW() - 32 - 30) / 4)) : Math.min(112, Math.floor((frameW() - 32 - 20) / 3));
-  const sCardW = gw(cols), sCardH = Math.round(sCardW * 1.1);
-  // Rutnätet står på samma bottenlinje som korten i de andra spelen, och bubblan ligger direkt ovanför det.
-  const seekRows = Math.ceil(grid.length / cols);
-  const seekSlotH = seekRows * sCardH + (seekRows - 1) * 10;
+  // Samma fasta yta som korten i de andra spelen: fler kort gör korten mindre, aldrig ytan större.
+  const seekGrid = cardGrid(grid.length);
+  const sCardW = seekGrid.w, sCardH = cardH(sCardW);
+  const seekSlotH = cardsSlotH();
 
   return (
     <div>
@@ -1810,7 +1820,7 @@ function SeekLetterGame({ level, onComplete, onBack, skipRoundRef }) {
         help={seekHelp ? <div data-lj-c="bubble"><MascotBubble mood="happy" size={40}>Fråga ditt barn: var gömmer sig {grad2('"' + phonetic + '"')}?</MascotBubble></div> : null}
         slotH={seekSlotH}
         cards={
-        <div key={seekRound.key} data-lj-cards="1" style={{ ...seekRound.style, display:"grid", gridTemplateColumns:`repeat(${cols}, ${sCardW}px)`, gap:10 }}>
+        <div key={seekRound.key} data-lj-cards="1" style={{ ...seekRound.style, display:"grid", gridTemplateColumns:`repeat(${seekGrid.cols}, ${sCardW}px)`, gap:CARD_GAP, alignContent:"center" }}>
           {grid.map((item, idx) => {
             const isTarget = item.type === "target";
             const fbThis = feedback?.idx === idx;
@@ -1932,11 +1942,6 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
     const a = setTimeout(() => playSound(target), 350);
     return () => clearTimeout(a);
   }, [target, introRound.key]);
-  useEffect(() => { // påminnelse om ingen har svarat
-    if (!shown || !target || (feedback && feedback.correct)) return;
-    const t = setTimeout(() => playSound(target), 7000);
-    return () => clearTimeout(t);
-  }, [shown, target, introRound.key, feedback]);
   const pw = cardW(count);
 
   return (
@@ -1947,12 +1952,12 @@ function LetterPairGame({ level, onComplete, onBack, skipRoundRef }) {
         help={target ? (
           <div key={"p" + introRound.key} onClick={() => playSound(target)} style={{ cursor:"pointer", fontSize:18, fontWeight:800, padding:"8px 22px", borderRadius:999,
             color: feedback && feedback.correct ? "white" : "#E17055", background: feedback && feedback.correct ? "#00B894" : "#FFF3E0", transition:"all .2s ease" }}>
-            {feedback && feedback.correct ? "✅ Rätt!" : <>Hitta: <strong>{target}{target.toLowerCase()}</strong> 🔊</>}
+            {feedback && feedback.correct ? "✅ Rätt!" : "🔊 Vilken låter så?"}
           </div>) : null}
         slotH={cardsSlotH(count)}
         cards={
         !shown ? <div data-lj-cards="1" style={{ height:cardsSlotH(count) }} /> :
-        <div key={introRound.key} data-lj-cards="1" style={{ ...introRound.style, display:"flex", gap: count <= 2 ? 16 : 14, flexWrap:"wrap", justifyContent:"center", maxWidth: count <= 2 ? pw * 2 + 16 : pw * 3 + 28 }}>
+        <div key={introRound.key} data-lj-cards="1" style={{ ...introRound.style, display:"flex", gap: CARD_GAP, flexWrap:"wrap", justifyContent:"center", maxWidth: cardsRowW(count) }}>
           {options.map(letter => (
             <LetterCard key={letter} letter={letter} onClick={handleTap} size={pw}
               state={feedback?.letter === letter ? (feedback.correct ? "correct" : "wrong") : feedback?.correct && letter === target ? "correct" : "default"}
@@ -3431,21 +3436,20 @@ function LevelCompleteScreen({ level, onNext, onMenu }) {
   useEffect(() => { playSfx("unlock", 0.25); }, []);
   // Samma upplägg som introt: innehållet i mitten, knapparna längst ner (← tillbaka + mörk Nästa-pill).
   return (
-    <div style={{ minHeight:"100dvh", display:"flex", flexDirection:"column", padding:"0 18px calc(18px + env(safe-area-inset-bottom, 0px))", boxSizing:"border-box" }}>
-      <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:14, textAlign:"center", padding:"20px 16px" }}>
-        <MascotImg mood="love" size={110} style={{ animation:"bounceIn 0.6s ease" }} />
+    <div style={{ minHeight:"100dvh", display:"flex", flexDirection:"column", width:"100%", overflowX:"hidden", padding:"0 18px calc(18px + env(safe-area-inset-bottom, 0px))", boxSizing:"border-box" }}>
+      <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:8, textAlign:"center", padding:"20px 16px" }}>
+        <div style={{ width:120, height:120, display:"grid", placeItems:"center", marginBottom:6 }}><MascotImg mood="love" size={120} style={{ display:"block", animation:"bounceIn 0.6s ease" }} /></div>
         <div style={{ fontSize:30, fontWeight:900, color:"#2D3436", animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .15s both" }}>Bra jobbat!</div>
         <div style={{ fontSize:16, fontWeight:700, color:"#636E72", lineHeight:1.45, animation:"obUp .5s cubic-bezier(.2,.8,.2,1) .3s both" }}>
           Ni klarade <strong style={{ color:"#2D3436" }}>{level.name} – {level.sub}</strong>!
         </div>
       </div>
-      <div data-lj-c="cta" style={{ display:"flex", gap:10, "--d":".55s" }}>
-        <button onClick={onMenu} aria-label="Till kartan" style={{
-          fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
-          background:"white", color:"#2D3436", padding:"15px 22px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.10)" }}>←</button>
+      <div data-lj-c="cta" style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:6, width:"100%", maxWidth:420, margin:"0 auto", boxSizing:"border-box", "--d":".55s" }}>
         <button onClick={onNext} style={{
-          flex:1, fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
-          background:"#2D3436", color:"white", padding:"15px 22px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>Nästa nivå</button>
+          width:"100%", boxSizing:"border-box", fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:17, borderRadius:999, border:"none",
+          background:"#2D3436", color:"white", padding:"16px 22px", cursor:"pointer", boxShadow:"0 8px 20px rgba(45,52,54,0.18)" }}>Nästa nivå</button>
+        <button onClick={onMenu} style={{ fontFamily:"'Nunito',sans-serif", fontWeight:800, fontSize:15, border:"none", background:"none",
+          color:"#636E72", padding:"10px 20px", cursor:"pointer" }}>Till kartan</button>
       </div>
     </div>
   );
@@ -4098,7 +4102,7 @@ function OnboardingScreen({ onDone, onClose }) {
 
     if (step === 1) return (
       <div style={sty.card}>
-        <div key={findSolved ? "f1" : "f0"} style={{ ...obIn(findSolved ? 0 : 0.45, findSolved ? "obPop" : "obUp", 0.5), fontSize:18, fontWeight:800, color:findSolved?"white":"#E17055", background:findSolved?"#00B894":"#FFF3E0", padding:"8px 22px", borderRadius:12, transition:"all 0.3s ease" }}>{findSolved ? "✅ Rätt!" : <>Hitta: <strong>Ss</strong></>}</div>
+        <div key={findSolved ? "f1" : "f0"} style={{ ...obIn(findSolved ? 0 : 0.45, findSolved ? "obPop" : "obUp", 0.5), fontSize:18, fontWeight:800, color:findSolved?"white":"#E17055", background:findSolved?"#00B894":"#FFF3E0", padding:"8px 22px", borderRadius:12, transition:"all 0.3s ease" }}>{findSolved ? "✅ Rätt!" : "🔊 Vilken låter så?"}</div>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12, maxWidth:280 }}>
           {findItems.map((item, i) => {
             const isLetter = item === "M" || item === "S";
@@ -4552,7 +4556,7 @@ function MapScreen({ completedLevels, onPlay, onHelp, onProfile, world, onWorlds
     <div ref={scrollRef} className="ljmap" style={{ position:"fixed", inset:0, overflowY:"auto", background:"#F7F9FB", boxSizing:"border-box", paddingBottom:120 }}>
       <style>{`
         .ljmap, .ljmap * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
-        .ljmap { animation: mapIn .55s ease-out both; transform-origin: 50% 40%; }
+        .ljmap { animation: mapIn .55s ease-out backwards; transform-origin: 50% 40%; }
         .ljmap .nd { animation: nodeIn .42s cubic-bezier(.2,.9,.3,1.25) both; }
         .ljmap .wz { animation: zoneIn .5s ease-out both; }
         .ljmap .nb:active .disc { transform: scale(.93); }
@@ -6457,7 +6461,7 @@ function App() {
     // iPhone: knappar ska svara på första trycket, utan väntan på dubbeltryck-zoom.
     var tcss = document.createElement("style"); tcss.textContent = "button,a,[role=button]{touch-action:manipulation}"; document.head.appendChild(tcss);
     var css = document.createElement("style");
-    css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#000}" +
+    css.textContent = "#lj-preview{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0;background:#F7F9FB;transition:opacity .4s ease}" +
       "html.lj-rec #root{position:relative;z-index:1}" +
       "html.lj-rec #root:not(:has([data-lj-screen=playing])) ~ #lj-preview, html.lj-rec body:not(:has([data-lj-screen=playing])) #lj-preview{visibility:hidden}" +
       "html.lj-rec [data-lj-screen=playing],html.lj-rec [data-lj-topbar]{background:transparent!important}" +
@@ -6508,12 +6512,13 @@ function App() {
     function curtainOn() {
       if (curtain) return;
       curtain = document.createElement("div"); curtain.id = "lj-curtain";
-      curtain.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(120% 80% at 50% 40%,#3a4446 0%,#1f2526 100%);opacity:1;transition:opacity .45s ease";
+      curtain.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(180deg,#F7F9FB 0%,#EAF6F5 100%);opacity:0;transition:opacity .3s ease";
       curtain.innerHTML = '<img alt="" style="width:96px;height:auto;animation:ljCurtain 1.4s ease-in-out infinite">' +
-        '<div style="font:800 17px Nunito,system-ui,sans-serif;color:rgba(255,255,255,.85);letter-spacing:.2px">Kameran startar …</div>' +
+        '<div style="font:800 17px Nunito,system-ui,sans-serif;color:#636E72;letter-spacing:.2px">Kameran startar …</div>' +
         '<style>@keyframes ljCurtain{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.04)}}</style>';
       curtain.querySelector("img").src = logo.src || (window.MASCOT && MASCOT.happy) || "";
       document.body.appendChild(curtain);
+      var cc = curtain; requestAnimationFrame(function () { requestAnimationFrame(function () { cc.style.opacity = "1"; }); });
       var mine = curtain; setTimeout(function () { if (curtain === mine) curtainOff(true); }, 6000); // fastnar aldrig
     }
     function curtainOff(fade) {
@@ -6561,7 +6566,7 @@ function App() {
       if (camPending) cancel = true;
       curtainOff(false);
       document.documentElement.classList.remove("lj-rec", "lj-recording");
-      if (preview) { preview.remove(); preview = null; } if (hidden) { hidden.remove(); hidden = null; }
+      if (preview) { var pv = preview; preview = null; pv.style.opacity = "0"; setTimeout(function () { pv.remove(); }, 450); } if (hidden) { hidden.remove(); hidden = null; }
       if (cam) cam.getTracks().forEach(function (t) { t.stop(); }); cam = null;
       if (state.live) set({ live: false });
     }
@@ -6599,13 +6604,13 @@ function App() {
             micSrc = ctx.createMediaStreamSource(new MediaStream(mic.getAudioTracks()));
             // Appens ljud läggs in direkt i videon. Mikrofonen hör samma ljud ur högtalaren en stund senare,
             // vilket gav dubbla ljud. Därför sänks mikrofonen medan appens ljud spelar, och lite efter (rummets eko).
-            var micGain = ctx.createGain(); micGain.gain.value = 1; micSrc.connect(micGain); micGain.connect(dest);
+            var micGain = ctx.createGain(); micGain.gain.value = 1.4; micSrc.connect(micGain); micGain.connect(dest);
             var duckUntil = 0;
             window.__ljDuck = function (dur) {
               var t = ctx.currentTime, end = t + (dur || 0.5) + 0.3, gg = micGain.gain;
               if (end <= duckUntil) return; duckUntil = end;
-              gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); gg.linearRampToValueAtTime(0.06, t + 0.03);
-              gg.setValueAtTime(0.06, end); gg.linearRampToValueAtTime(1, end + 0.15);
+              gg.cancelScheduledValues(t); gg.setValueAtTime(gg.value, t); gg.linearRampToValueAtTime(0.7, t + 0.03);
+              gg.setValueAtTime(0.7, end); gg.linearRampToValueAtTime(1, end + 0.15);
             };
           }
           window.__ljRecDest = dest;
@@ -6661,7 +6666,7 @@ function App() {
       endAt = performance.now(); endTitle = title == null ? "Bra jobbat!" : title; if (mr) mr.__auto = !!auto;
       clearInterval(clock);
       document.documentElement.classList.remove("lj-recording");
-      if (closeAfter) { document.documentElement.classList.remove("lj-rec"); if (preview) { preview.remove(); preview = null; } }
+      if (closeAfter) { document.documentElement.classList.remove("lj-rec"); if (preview) { var pv = preview; preview = null; pv.style.visibility = "visible"; pv.style.opacity = "0"; setTimeout(function () { pv.remove(); }, 450); } }
       set({ rec: false, sec: 0, ending: true, auto: !!auto });
       // Vakt: iPhone avslutar ibland inte inspelningen ordentligt. Då byggs videon av bitarna som redan sparats
       // (en per sekund), och finns inga visas ett felbesked. Menyn får aldrig fastna.
