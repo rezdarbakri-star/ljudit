@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215180003">
+<meta name="lj-build" content="20261215192130">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1400,6 +1400,13 @@ const cardGrid = (n) => { n = Math.max(1, n || 1); let best = { cols: 1, w: 0 };
     if (w > best.w) best = { cols, w }; }
   return best; };
 const cardW = (n) => cardGrid(n).w;
+// Bokstavsbrickor i spel som också har en rad med rutor ovanför (Skrivvärlden): samma LetterCard som i Ljudvärlden,
+// så stora som ryms på höjden som blir kvar (ägarens ord 15 dec 2026: knapparna i skrivläget ska följa resten).
+const tileGrid = (n, availH) => { n = Math.max(1, n || 1); let best = { cols: 1, w: 0 };
+  for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols);
+    const w = Math.floor(Math.min(camOn() ? 124 : 168, (cardsBoxW() - (cols - 1) * CARD_GAP) / cols, ((availH - (rows - 1) * CARD_GAP) / rows) / 1.15));
+    if (w > best.w) best = { cols, w }; }
+  return best; };
 const cardH = (w) => Math.round(w * 1.15);
 const cardsRowW = (n) => { const g = cardGrid(n); return g.cols * g.w + (g.cols - 1) * CARD_GAP; };
 const cardsSlotH = () => cardsBoxH();
@@ -2413,8 +2420,8 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
 
   const totalTiles = tiles.length;
 
-  const stageH = cardsSlotH(), slotBox = camOn() ? 46 : 56, tileH = Math.max(56, Math.min(84, stageH - slotBox - 14));
-  const cols = totalTiles <= 5 ? totalTiles : Math.ceil(totalTiles / 2);
+  const stageH = cardsSlotH(), slotBox = camOn() ? 46 : 56;
+  const tg = tileGrid(totalTiles, stageH - slotBox - 14);
   return (
     <div style={{ opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
       <Confetti active={showConfetti} />
@@ -2441,20 +2448,12 @@ function WordBuildGame({ level, onComplete, skipRoundRef }) {
                 }}>{placed[i] ? fmtWord(target).charAt(i) : ""}</div>
               ))}
             </div>
-            <div data-lj-cards="1" style={{ display:"grid", gridTemplateColumns:`repeat(${cols}, 1fr)`, gap:10, width:"100%" }}>
-              {tiles.map(tile => {
-                const used = usedIds.has(tile.id);
-                return (
-                  <button key={tile.id} onClick={() => handleTileTap(tile)} disabled={used} style={{
-                    width:"100%", height: cols === totalTiles ? tileH : Math.floor((tileH - 10) / 2) + 20, borderRadius:16, border:"none", cursor: used ? "default" : "pointer",
-                    background:"white", boxShadow:"0 4px 15px rgba(0,0,0,0.08)", fontWeight:900, color:"#2D3436", fontFamily:"'Nunito', sans-serif",
-                    transition:"all 0.15s ease", display:"flex", alignItems:"center", justifyContent:"center", gap:3, visibility: used ? "hidden" : "visible", padding:0,
-                  }}>
-                    <span style={{ fontSize:34 }}>{tile.letter}</span>
-                    <span style={{ fontSize:21, color:"#B2BEC3", fontWeight:600 }}>{tile.letter.toLowerCase()}</span>
-                  </button>
-                );
-              })}
+            <div data-lj-cards="1" style={{ display:"flex", flexWrap:"wrap", gap:CARD_GAP, justifyContent:"center", alignSelf:"center", maxWidth: tg.cols * tg.w + (tg.cols - 1) * CARD_GAP }}>
+              {tiles.map(tile => (
+                <div key={tile.id} style={{ visibility: usedIds.has(tile.id) ? "hidden" : "visible" }}>
+                  <LetterCard letter={tile.letter} size={tg.w} onClick={() => handleTileTap(tile)} disabled={usedIds.has(tile.id)} />
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -2761,8 +2760,8 @@ function SpellWordGame({ level, onComplete }) {
 
   if (!current) return null;
 
-  const stageH = cardsSlotH(), slotBox = camOn() ? 44 : 54, n = letterOptions.length, cols = n <= 5 ? n : Math.ceil(n / 2);
-  const keyH = Math.max(44, Math.min(64, Math.floor((stageH - slotBox - 12 - (n <= 5 ? 0 : 8)) / (n <= 5 ? 1 : 2))));
+  const stageH = cardsSlotH(), slotBox = camOn() ? 44 : 54, n = letterOptions.length;
+  const tg = tileGrid(n, stageH - slotBox - 12);
   return (
     <div style={{ opacity: transitioning ? 0 : 1, transition:"opacity 0.25s ease" }}>
       <Confetti active={showConfetti} />
@@ -2782,13 +2781,9 @@ function SpellWordGame({ level, onComplete }) {
                 </div>
               ))}
             </div>
-            <div data-lj-cards="1" style={{ display:"grid", gridTemplateColumns:`repeat(${cols}, 1fr)`, gap:8, width:"100%" }}>
+            <div data-lj-cards="1" style={{ display:"flex", flexWrap:"wrap", gap:CARD_GAP, justifyContent:"center", alignSelf:"center", maxWidth: tg.cols * tg.w + (tg.cols - 1) * CARD_GAP }}>
               {letterOptions.map((letter, i) => (
-                <button key={`${letter}-${i}`} onClick={() => handleLetterTap(letter)} style={{ height:keyH, borderRadius:14, border:"none", background:"white", boxShadow:"0 4px 15px rgba(0,0,0,0.08)",
-                  cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", gap:2, fontFamily:"'Nunito', sans-serif", padding:0 }}>
-                  <span style={{ fontSize:24, fontWeight:900, color:"#2D3436" }}>{letter}</span>
-                  <span style={{ fontSize:15, fontWeight:600, color:"#B2BEC3" }}>{letter.toLowerCase()}</span>
-                </button>
+                <LetterCard key={`${letter}-${i}`} letter={letter} size={tg.w} onClick={() => handleLetterTap(letter)} />
               ))}
             </div>
           </div>}
