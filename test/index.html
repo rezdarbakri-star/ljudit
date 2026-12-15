@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261215203446">
+<meta name="lj-build" content="20261215203737">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -6101,9 +6101,12 @@ function App() {
       g.restore();
     }
     // Videon är en kopia av skärmen: samma format, och spelets val på exakt samma plats som man ser dem.
+    var SAFE_X = 120, SAFE_B = 420, SAFE_T = 250;
     function layout() {
-      var sc = W / innerWidth, oy = (H - innerHeight * sc) / 2;
-      var f = function (x, y) { return [x * sc, oy + y * sc]; }; f.sc = sc; return f;
+      // Spelet hålls innanför säkra marginaler i videon (ägarens ord 15 dec 2026: "Håll de va innanför safe margin"):
+      // 120 px fritt på sidorna och 420 px nertill, där TikTok och Instagram lägger sina egna knappar och texter. Då tar spelet också mindre plats.
+      var sc = (W - 2 * SAFE_X) / innerWidth, by = H - SAFE_B;
+      var f = function (x, y) { return [SAFE_X + x * sc, by - (innerHeight - y) * sc]; }; f.sc = sc; return f;
     }
     // Firandet ritas över hela bilden, på samma plats som på skärmen.
     function drawCeleb(g, celeb, conf) {
@@ -6169,7 +6172,7 @@ function App() {
       g.save(); g.globalAlpha = 0.9; g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 10;
       g.textBaseline = "middle"; g.textAlign = "start"; g.fillStyle = "#fff"; g.font = "800 40px Nunito, system-ui, sans-serif";
       var mk = document.querySelector("[data-lj-mark]"), tr = mk && mk.getBoundingClientRect(), M = layout();
-      var lw = 60, tw = g.measureText("ljudit.nu").width, ly = tr && tr.height ? M(0, tr.top + tr.height / 2)[1] : 120, lx = (W - (lw + 12 + tw)) / 2;
+      var lw = 60, tw = g.measureText("ljudit.nu").width, ly = SAFE_T, lx = (W - (lw + 12 + tw)) / 2;
       if (logo.complete && logo.naturalWidth) { var lhh = lw * logo.naturalHeight / logo.naturalWidth; g.drawImage(logo, lx, ly - lhh / 2, lw, lhh); }
       g.fillText("ljudit.nu", lx + lw + 12, ly); g.restore();
     }
