@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216103634">
+<meta name="lj-build" content="20261216103842">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -6546,7 +6546,10 @@ function App() {
       // Firandet: kameran syns igenom, som överallt annars under inspelning.
       "html.lj-rec [data-lj-celeb]{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:scale(.5);transform-origin:50% 90%}" +
       "html.lj-rec [data-lj-celebmsg]{color:#fff!important;text-shadow:0 2px 14px rgba(0,0,0,.5)}" +
-      "html.lj-rec body:has([data-lj-celeb]) [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style){opacity:0;transition:opacity .2s}" +
+      // Under firandet tonas spelet bort, men raden som visar hur långt barnet har kommit står kvar (ägaren 16 dec 2026:
+      // "progressbaren försvinner under celebrationanimation. Den bör va kvar som vanligt"). Allt som inte är raden eller bär den tonas ut.
+      "html.lj-rec body:has([data-lj-celeb]) [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):not(style):not(:has([data-lj-progress])){opacity:0;transition:opacity .2s}" +
+      "html.lj-rec body:has([data-lj-celeb]) [data-lj-screen=playing]>*:not([data-lj-topbar]):not([data-lj-overlay]):has([data-lj-progress]) *:not(:has([data-lj-progress])):not([data-lj-progress]):not([data-lj-progress] *):not(style){opacity:0;transition:opacity .2s}" +
       "html.lj-rec [data-lj-topbar]{background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))!important}" +
       // Det som syns i spegeln är det som hamnar i videon: namnskylten byts mot märket ljudit.nu, precis som i videon.
       "[data-lj-mark]{display:none!important}html.lj-rec [data-lj-topbar] [data-lj-mark]{display:inline-flex!important}" +
