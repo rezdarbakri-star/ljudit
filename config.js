@@ -13,7 +13,7 @@ window.LJUDIT = {
   appStoreLank: "https://apps.apple.com/se/app/id6848059378", // hans ord 16 dec: "gö den downloadable redan nu. Inge LANSERAS 7, nej nu." Sidan hos Apple öppnas först när appen är godkänd.
   appWebbLank: null,     // webbappen är borttagen. Hans ord 16 dec: "den ska inte finnas på webben endast som app i mobilen"
   appLansering: "7 januari 2027",
-  policyDatum: "25 november 2026",
+  policyDatum: "16 december 2026",
   villkorDatum: "14 december 2026"
 };
 
