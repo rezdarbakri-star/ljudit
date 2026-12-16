@@ -234,7 +234,6 @@ h1,h2,h3{text-wrap:balance;hyphens:manual;overflow-wrap:normal;word-break:normal
 .store svg{flex:none;display:block}
 .store:hover{transform:translateY(-1px)}
 .cta .getapp{flex-basis:100%}
-.cta .more{flex-basis:100%;font-weight:800;font-size:1rem;color:var(--ink-2);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;margin-top:4px}
 .buybar .appname{color:#fff}
 .buybar .appsub{color:#fff;opacity:.92}
 .buybar .store{background:#fff;color:var(--ink)}
