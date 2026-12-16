@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216005643">
+<meta name="lj-build" content="20261216011253">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -5235,6 +5235,60 @@ function CamRow({ row }) {
   );
 }
 
+/* ─────────────────────────────────────────────
+   RADERA KONTO – Apple kräver att ett konto som skapats i appen också går att radera i appen (beställt av ägaren 16 dec 2026).
+   Föräldern skriver lösenordet en gång till. Det är både Firebase krav för att få radera och spärren mot att barnet råkar göra det.
+   Ordningen: 1) lösenordet kontrolleras, 2) allt som sparats under kontot tas bort, 3) själva kontot tas bort.
+   Ett köp av Ljudit Pro ligger hos Apple och sägs upp där, det följer inte med kontot.
+   ───────────────────────────────────────────── */
+async function deleteAccount(password) {
+  const user = firebase.auth().currentUser;
+  if (!user || user.isAnonymous || !user.email) throw { code: "lj/no-account" };
+  await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, password));
+  Track.forget();
+  await firebase.database().ref("users/" + user.uid).remove();
+  await user.delete();
+}
+
+function DeleteAccount({ card, btn, onDeleted }) {
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [pro, setPro] = useState(Pay.isPro());
+  useEffect(() => Pay.sub(setPro), []);
+  const errText = (e) => {
+    const c = (e && e.code) || "";
+    if (c === "auth/wrong-password" || c === "auth/invalid-credential" || c === "auth/invalid-login-credentials") return "Fel lösenord.";
+    if (c === "auth/too-many-requests") return "För många försök. Vänta en stund och försök igen.";
+    if (c === "auth/network-request-failed") return "Ingen anslutning. Försök igen när telefonen är på nätet.";
+    return "Något gick fel. Försök igen.";
+  };
+  const go = async () => {
+    if (!pw) { setError("Skriv lösenordet."); return; }
+    setBusy(true); setError("");
+    try { await deleteAccount(pw); onDeleted(); }
+    catch (e) { setBusy(false); setError(errText(e)); }
+  };
+  if (!open) return (
+    <button onClick={() => setOpen(true)} style={{ display:"block", margin:"14px auto 0", background:"none", border:"none", fontFamily:"'Nunito',sans-serif", fontSize:14, fontWeight:700, color:"#95A5A6", cursor:"pointer", padding:"8px 12px" }}>Radera konto</button>
+  );
+  return (
+    <div style={{ ...card, marginTop:16, textAlign:"center", animation:"pfIn .3s ease both" }}>
+      <div style={{ fontSize:15, fontWeight:800, marginBottom:4 }}>Radera kontot?</div>
+      <div style={{ fontSize:13, fontWeight:600, color:"#636E72", marginBottom:12 }}>Kontot, framstegen och diplomen tas bort och går inte att få tillbaka.</div>
+      {pro && <div style={{ fontSize:13, fontWeight:600, color:"#636E72", marginBottom:12 }}>Ljudit Pro sägs upp för sig, under Prenumerationer i telefonens inställningar.</div>}
+      <input type="password" value={pw} onChange={e => { setPw(e.target.value); setError(""); }} placeholder="Lösenord" autoComplete="current-password" aria-label="Lösenord"
+        style={{ width:"100%", boxSizing:"border-box", fontFamily:"'Nunito',sans-serif", fontSize:16, fontWeight:700, color:"#2D3436", background:"#F0F3F5", border:"none", borderRadius:14, padding:"12px 14px", marginBottom:10 }} />
+      {error && <div style={{ fontSize:13, fontWeight:700, color:"#E74C3C", marginBottom:10 }}>{error}</div>}
+      <div style={{ display:"flex", gap:10 }}>
+        <button onClick={() => { setOpen(false); setPw(""); setError(""); }} disabled={busy} style={{ ...btn("#F0F3F5", "#2D3436"), flex:1 }}>Avbryt</button>
+        <button onClick={go} disabled={busy} style={{ ...btn("#E74C3C", "white"), flex:1, opacity: busy ? 0.6 : 1 }}>{busy ? "Raderar …" : "Radera kontot"}</button>
+      </div>
+    </div>
+  );
+}
+
 /* Påminnelsen i Inställningar. Syns i iPhone-appen, och på testadressen så att den går att se. */
 function NotisRow({ row }) {
   const [p, setP] = useState(Notis.get());
@@ -5280,7 +5334,7 @@ function ProRow({ row }) {
   );
 }
 
-function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLogout, onChangeLevel, onHelp }) {
+function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLogout, onAccountDeleted, onChangeLevel, onHelp }) {
   const [diploma, setDiploma] = useState(null);
   const [days, setDays] = useState(() => new Set(localDays()));
   const [confirmOut, setConfirmOut] = useState(false);
@@ -5421,6 +5475,7 @@ function ProfileScreen({ completedLevels, authUser, onBack, onSaveAccount, onLog
             </div>
           </div>
         ))}
+        {registered && <DeleteAccount card={card} btn={btn} onDeleted={onAccountDeleted} />}
       </div>
     </div>
   );
@@ -5566,6 +5621,8 @@ const Track = (() => {
       cur = { screen, level: level ?? null, since: now };
       api.ev("screen", { screen, level: level ?? null });
     },
+    // När kontot raderas: sluta skriva under det gamla kontot, så att inget skapas på nytt där.
+    forget() { uid = null; queue = []; },
     get current() { return cur; },
     sessionSec() { return Math.round((Date.now() - t0) / 1000); },
   };
@@ -6090,6 +6147,15 @@ function App() {
             registeredRef.current = false;
             firebaseUidRef.current = null;
             firebase.auth().signOut().catch(() => {});
+            setScreen("home");
+          }}
+          onAccountDeleted={() => {
+            // Kontot och allt under det är redan borta hos Firebase. Här töms telefonens kopia, och appen börjar om som gäst.
+            try { ["ljudit_mvp_progress", "ljudit_mvp_child_level", "ljudit_days"].forEach(k => localStorage.removeItem(k)); } catch(e) {}
+            setCompletedLevels(new Set());
+            setChildLevel(null);
+            registeredRef.current = false;
+            firebaseUidRef.current = null;
             setScreen("home");
           }}
         />
