@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216011253">
+<meta name="lj-build" content="20261216011603">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -5289,7 +5289,7 @@ function DeleteAccount({ card, btn, onDeleted }) {
   );
 }
 
-/* Påminnelsen i Inställningar. Syns i iPhone-appen, och på testadressen så att den går att se. */
+/* Påminnelserna i Inställningar. Syns i iPhone-appen, och på testadressen så att raden går att se. */
 function NotisRow({ row }) {
   const [p, setP] = useState(Notis.get());
   const [note, setNote] = useState("");
@@ -5299,20 +5299,12 @@ function NotisRow({ row }) {
   const flip = () => {
     setNote("");
     if (p.on) { Notis.turnOff(); return; }
-    Notis.turnOn().then(r => setNote(r === "denied" ? "Notiser är avstängda för Ljudit i telefonens inställningar." : r === "test" ? "Testläge: påminnelsen skickas bara i appen från App Store." : ""), () => setNote("Försök igen."));
+    Notis.turnOn().then(r => setNote(r === "denied" ? "Notiser är avstängda för Ljudit i telefonens inställningar." : r === "test" ? "Testläge: påminnelser skickas bara i appen från App Store." : ""), () => setNote("Försök igen."));
   };
-  const pad = (n) => String(n).padStart(2, "0");
-  const onTime = (e) => { const m = /^(\d{1,2}):(\d{2})/.exec(e.target.value || ""); if (m) Notis.setTime(Math.min(23, +m[1]), Math.min(59, +m[2])); };
   return (
     <div style={{ borderTop: row.borderTop }}>
-      <button onClick={flip} style={{ ...row, borderTop:"none" }}>Påminnelse varje dag <span style={{ color: p.on ? "#00B894" : "#B2BEC3", fontWeight:800 }}>{p.on ? "På" : "Av"}</span></button>
-      {p.on && (
-        <label style={{ ...row, borderTop:"none", paddingTop:0, cursor:"default" }}>
-          <span style={{ color:"#636E72", fontWeight:700 }}>Klockan</span>
-          <input type="time" value={pad(p.h) + ":" + pad(p.m)} onChange={onTime} aria-label="Tid för påminnelsen"
-            style={{ fontFamily:"inherit", fontSize:16, fontWeight:800, color:"#2D3436", background:"#F0F3F5", border:"none", borderRadius:10, padding:"6px 10px" }} />
-        </label>
-      )}
+      <button onClick={flip} style={{ ...row, borderTop:"none" }}>Påminnelser <span style={{ color: p.on ? "#00B894" : "#B2BEC3", fontWeight:800 }}>{p.on ? "På" : "Av"}</span></button>
+      {p.on && <div style={{ fontSize:13, fontWeight:600, color:"#636E72", padding:"0 4px 12px" }}>Kommer bara när ni inte spelat på ett par dagar.</div>}
       {note && <div style={{ fontSize:13, fontWeight:600, color:"#636E72", padding:"0 4px 10px" }}>{note}</div>}
     </div>
   );
@@ -5526,32 +5518,53 @@ const Pay = (() => {
 if (typeof window !== "undefined") { window.LjPay = Pay; Pay.refresh(); }
 
 /* ─────────────────────────────────────────────
-   PÅMINNELSER – en notis om dagen till föräldern, vid den tid föräldern valt (ägarens order 16 dec 2026: "Saknar ba bra notissystem").
-   Notiserna läggs i telefonen av appen själv (pluginet Notis i iPhone-appen). Ingen server, inget konto, fungerar utan nät.
-   Varje gång appen öppnas planeras de sju närmaste dagarna om, med start i morgon. Det ger två saker:
-   – en dag då appen har öppnats kommer ingen påminnelse;
-   – efter sju dagar utan att appen öppnats tystnar påminnelserna av sig själva. Appen tjatar inte (principen "Vi ska inte straffa").
-   Avstängt från början. Telefonens fråga om notiser kommer först när föräldern själv slår på påminnelsen.
+   PÅMINNELSER – få och konkreta, aldrig dagliga.
+   Ägarens ord 16 dec 2026: "Saknar ba bra notissystem", och om första versionen som kom varje dag: "Varje dag? fy vad irriterande".
+   Reglerna:
+   – Ingen notis så länge familjen spelar. Den första kommer först efter två dagar utan att appen öppnats.
+   – Högst tre per uppehåll: efter 2, 5 och 10 dagar. Sedan är det tyst tills appen öppnas igen.
+   – Varje notis säger något konkret om barnets nästa diplom, till exempel "En bana kvar till diplomet Bokstaven L."
+   – De kommer vid den tid på dagen då familjen senast spelade, aldrig före 08 eller efter 19. Ingen tid att ställa in.
+   Notiserna läggs i telefonen av appen själv (pluginet Notis i iPhone-appen). Ingen server, fungerar utan nät.
+   Avstängt från början. Telefonens fråga om notiser kommer först när föräldern slår på påminnelserna.
    ───────────────────────────────────────────── */
 const Notis = (() => {
-  const KEY = "ljudit_notis", DAYS = 7;
-  const TEXT = { title: "Ljudit", body: "Dags för dagens lässtund." };
+  const KEY = "ljudit_notis", GAPS = [2, 5, 10];
   const native = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Notis) || null;
-  const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && typeof v.h === "number" && typeof v.m === "number") return { on: !!v.on, h: v.h, m: v.m }; } catch(e) {} return { on:false, h:18, m:0 }; };
+  const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v) return { on: !!v.on }; } catch(e) {} return { on:false }; };
   let pref = read(), subs = [];
   const save = (patch) => { pref = { ...pref, ...patch }; try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch(e) {} subs.forEach(f => { try { f(pref); } catch(e) {} }); };
-  // Listan som läggs i telefonen: en notis per dag, i morgon och sex dagar till.
+  // Barnets nästa diplom: det påbörjade som har minst kvar, annars det första som inte är påbörjat.
+  // Samma indelning i diplom som på sidan Mitt konto (ProfileScreen).
+  const text = () => {
+    let done = new Set();
+    try { done = new Set(JSON.parse(localStorage.getItem("ljudit_mvp_progress") || "[]")); } catch(e) {}
+    const groups = [];
+    (typeof WORLDS !== "undefined" ? WORLDS : []).forEach(W => W.levels.forEach(l => {
+      const key = l.mapGroup ? "g:" + l.mapGroup : l.focus ? "f:" + l.focus : "n:" + l.name;
+      let g = groups.find(x => x.key === key);
+      if (!g) { g = { key, title: l.mapTitle || (l.focus ? "Bokstaven " + l.focus : l.name), total: 0, got: 0 }; groups.push(g); }
+      g.total++; if (done.has(l.id)) g.got++;
+    }));
+    const open = groups.filter(g => g.got < g.total);
+    if (!open.length) return null; // allt är klart, då finns inget att påminna om
+    const started = open.filter(g => g.got > 0).sort((x, y) => (x.total - x.got) - (y.total - y.got))[0];
+    if (!started) return "Nästa diplom väntar: " + open[0].title + ".";
+    const left = started.total - started.got;
+    return (left === 1 ? "En bana" : left + " banor") + " kvar till diplomet " + started.title + ".";
+  };
+  // Listan som läggs i telefonen. Räknas från nu, alltså från senaste gången appen var öppen.
   const plan = (now = new Date()) => {
     if (!pref.on) return [];
-    const out = [];
-    for (let i = 1; i <= DAYS; i++) out.push({ id: "ljudit-dag-" + i, title: TEXT.title, body: TEXT.body, at: new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, pref.h, pref.m, 0).getTime() });
-    return out;
+    const body = text(); if (!body) return [];
+    const min = Math.max(8 * 60, Math.min(19 * 60, now.getHours() * 60 + now.getMinutes()));
+    return GAPS.map(d => ({ id: "ljudit-paus-" + d, title: "Ljudit", body, at: new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, Math.floor(min / 60), min % 60, 0).getTime() }));
   };
   const sync = async () => { const n = native(); if (!n) return; try { await n.plan({ items: plan() }); } catch(e) {} };
   const api = {
-    has: () => !!native(), get: () => pref, plan, sync,
+    has: () => !!native(), get: () => pref, plan, text, sync,
     sub(f) { subs.push(f); return () => { subs = subs.filter(x => x !== f); }; },
-    // "granted" | "denied" | "ask" enligt telefonen. Har föräldern stängt av notiserna i telefonens inställningar slås påminnelsen av här också.
+    // "granted" | "denied" | "ask" enligt telefonen. Har föräldern stängt av notiserna i telefonens inställningar slås påminnelserna av här också.
     async check() { const n = native(); if (!n) return "none"; try { const r = await n.status(); if (r.state === "denied" && pref.on) save({ on:false }); return r.state; } catch(e) { return "none"; } },
     async turnOn() {
       const n = native();
@@ -5562,14 +5575,14 @@ const Notis = (() => {
       save({ on:true }); await sync(); return "granted";
     },
     async turnOff() { save({ on:false }); await sync(); },
-    async setTime(h, m) { save({ h, m }); await sync(); },
   };
   return api;
 })();
 if (typeof window !== "undefined") {
   window.LjNotis = Notis;
   Notis.check().then(() => Notis.sync());
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) Notis.sync(); });
+  // Planeras om både när appen öppnas och när den läggs undan, så att texten följer barnets senaste framsteg.
+  document.addEventListener("visibilitychange", () => { Notis.sync(); });
 }
 
 /* ─────────────────────────────────────────────
