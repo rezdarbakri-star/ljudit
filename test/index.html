@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216103842">
+<meta name="lj-build" content="20261216125335">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -1291,77 +1291,57 @@ function CelebrationOverlayInner({ active, onDone }) {
    ───────────────────────────────────────────── */
 
 function ParentTips({ level, onClose }) {
-  // De allmänna tipsen hör till världen nivån ligger i (ägarens ord 15 dec 2026: "tipsen korresponderar inte mot världen som den existerar i").
-  const worldTips = {
-    ljud: [
-      "Ljudet spelas av sig självt när korten kommer fram. Låt barnet höra det först.",
-      "Säg ljudet själv efteråt: \"Den här säger mmm.\" Barnet lär sig ljudet först och bokstavens namn senare.",
-      "Håll i telefonen själv och spela tillsammans med barnet.",
-    ],
-    skriv: [
-      "Ordet hörs när omgången börjar. Tryck på Hör ordet om barnet vill höra det igen.",
-      "Be barnet säga ordet långsamt och lyssna efter det första ljudet.",
-      "Håll i telefonen själv och spela tillsammans med barnet.",
-    ],
-    las: [
-      "Låt barnet ljuda bokstav för bokstav och sedan säga hela ordet.",
-      "Vänta med att säga ordet. Ge barnet tid att komma på det själv.",
-      "Håll i telefonen själv och spela tillsammans med barnet.",
-    ],
-  };
-  const generalTips = worldTips[level ? worldOfLevel(level.id).key : "ljud"] || worldTips.ljud;
-
+  // Tre korta tips per typ av spel (ägarens ord 16 dec 2026: "alla tips till 3 per typ av spel och gör det mycket mer så här enkelt att förstå"). Texterna är skrivna via ChatGPT-tråden.
   const tips = {
     "intro-letter": [
-      "Bokstaven gömmer sig bland bilder och andra bokstäver.",
-      "Trycker barnet på en annan bokstav hörs den bokstavens ljud. Barnet lär sig något av varje tryck.",
+      "Lyssna på ljudet tillsammans.",
+      "Upprepa ljudet, till exempel mmm.",
+      "Låt barnet trycka på bokstaven.",
     ],
     "seek-letter": [
-      "Nu ligger bokstaven bland flera kort.",
-      "Fråga: \"Var är mmm?\" och låt barnet leta själv.",
+      "Upprepa ljudet högt.",
+      "Ge barnet tid att leta.",
+      "Lyssna även på de andra bokstavsljuden.",
     ],
     "letter-pair": [
-      "Säg: \"Tryck på den som säger …\" och gör ljudet.",
+      "Lyssna på ljudet tillsammans.",
+      "Låt barnet välja själv.",
+      "Säg ljudet igen vid behov.",
+    ],
+    "single-letter": [
+      "Be barnet säga bokstavens ljud.",
+      "Tryck själv på Rätt eller Fel.",
+      "Tryck på kortet för att höra ljudet.",
+    ],
+    "word-build": [
+      "Lyssna på ordet tillsammans.",
+      "Be barnet ljuda ordet långsamt.",
+      "Tryck på Hör ordet vid behov.",
+    ],
+    "blending": [
+      "Låt barnet dra bilen långsamt.",
+      "Be barnet ljuda utan paus.",
+      "Be barnet säga hela ordet.",
     ],
     "word-read": [
-      "Tryck på Visa svaret först när barnet har läst ordet.",
-      "Bilden visar om barnet läste rätt.",
+      "Låt barnet läsa ordet högt.",
+      "Hjälp barnet att ljuda vid behov.",
+      "Tryck på Visa svaret efteråt.",
     ],
     "sentence-read": [
       "Låt barnet läsa ett ord i taget.",
-      "Peka på ordet som barnet ljudar.",
+      "Läs hela meningen tillsammans efteråt.",
+      "Tryck på Visa svaret.",
     ],
     "story-read": [
-      "Sagan visas en mening i taget. Nästa mening kommer när barnet har läst klart.",
-      "Fråga efteråt vad som hände i sagan.",
-    ],
-    "blending": [
-      "Dra bilen långsamt över bokstäverna medan ni ljudar.",
-      "Först S-O-L, sedan sooool och till sist sol.",
-    ],
-    "draw-letter": [
-      "Barnet hör ett ljud och ritar bokstaven som hör till.",
-      "Det viktiga är att barnet kopplar ljudet till formen. En skakig bokstav räknas.",
-    ],
-    "spell-word": [
-      "Barnet hör ett ord och trycker på bokstäverna i rätt ordning.",
-    ],
-    "word-build": [
-      "Barnet hör ordet och trycker på bokstäverna i rätt ordning.",
-      "Ljuda ordet tillsammans innan barnet börjar.",
-      ...(((WORD_BUILD_LEVELS[level?.buildLevel] || {}).distractors || 0) > 0 ? ["Några bokstäver är extra. Hjälp barnet att välja bort dem."] : []),
-    ],
-    "special-sound": [
-      "Bokstäverna gör ett nytt ljud tillsammans.",
+      "Låt barnet läsa en mening i taget.",
+      "Ge barnet tid att ljuda.",
+      "Prata om sagan efteråt.",
     ],
   };
 
-  const levelTips = tips[level?.type] || [];
   // Ett tips per kort: föräldern bläddrar i stället för att få allt på en gång.
-  const pages = [
-    ...generalTips.map((t, i) => ({ t, tag: "Så hjälper du bäst", n: i + 1 })),
-    ...levelTips.map(t => ({ t, tag: "För den här nivån" })),
-  ];
+  const pages = (tips[level?.type] || tips["intro-letter"]).map(t => ({ t }));
   const [pg, setPg] = useState(0);
   const touchX = useRef(null);
   const last = pg === pages.length - 1;
@@ -1394,7 +1374,7 @@ function ParentTips({ level, onClose }) {
 
         <div key={pg} style={{ minHeight:150, display:"flex", flexDirection:"column", justifyContent:"center", animation:"obUp .4s cubic-bezier(.2,.8,.2,1) both" }}>
           <div style={{ fontSize:12, fontWeight:800, color:"#95A5A6", letterSpacing:"0.08em", textTransform:"uppercase", marginBottom:8 }}>
-            {cur.tag}{cur.n ? " · " + cur.n + " av " + generalTips.length : ""}</div>
+            {(pg + 1) + " av " + pages.length}</div>
           <div style={{ fontSize:19, fontWeight:800, color:"#2D3436", lineHeight:1.45 }}>{cur.t}</div>
         </div>
 
