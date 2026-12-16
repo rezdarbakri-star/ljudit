@@ -11,7 +11,7 @@ window.LJUDIT = {
   adress: null,          // hemadress publiceras inte utan hans uttryckliga ja
   leveranstid: null,     // t.ex. "1–3 vardagar" — beslut webby-ljudit-05
   appStoreLank: null,    // finns när appen är godkänd av Apple
-  appWebbLank: "https://ljudit.nu/app/", // appen flyttas hit när sajten tar över ljudit.nu (hans ord 14 dec)
+  appWebbLank: null,     // webbappen är borttagen. Hans ord 16 dec: "den ska inte finnas på webben endast som app i mobilen"
   appLansering: "7 januari 2027",
   policyDatum: "25 november 2026",
   villkorDatum: "14 december 2026"
@@ -66,6 +66,11 @@ window.LJUDIT = {
       if (c.appStoreLank) { el.href = c.appStoreLank; }
       else { el.removeAttribute("href"); el.classList.add("is-soon"); }
     });
+    // App Store-knappen: en text före lanseringen och en annan när länken finns (texter via ChatGPT-tråden 16 dec).
+    var ute = !!c.appStoreLank;
+    document.querySelectorAll("[data-store-label]").forEach(function (el) { el.textContent = ute ? "Hämta på App Store" : "Kommer till App Store"; });
+    document.querySelectorAll("[data-store-note]").forEach(function (el) { el.textContent = ute ? "Gratis att hämta och prova." : "Släpps den " + c.appLansering + "."; });
+    document.querySelectorAll("[data-store-sub]").forEach(function (el) { el.textContent = ute ? "Hämta Ljudit gratis och upptäck de första nivåerna tillsammans med ditt barn." : "Den " + c.appLansering + " kan du hämta Ljudit och börja öva med ditt barn."; });
   }
   /* Radbrytning enligt copy-regler, körs på all text efter att värdena fyllts i:
      1. Ett kort ord (1–3 bokstäver) står aldrig sist på en rad – det följer med nästa ord.
