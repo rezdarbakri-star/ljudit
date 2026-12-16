@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="lj-build" content="20261216011603">
+<meta name="lj-build" content="20261216101910">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Ljudit – Lär barn att läsa</title>
@@ -6032,9 +6032,8 @@ function App() {
           useEffect(() => {
             const t1 = setTimeout(() => setOut(true), 1700);
             const t2 = setTimeout(() => {
-              let next = "home";
-              try { if (!localStorage.getItem("ljudit_mvp_onboarded")) next = "onboarding"; } catch(e) {}
-              setScreen(next);
+              // Ingen genomgång vid första start: appen går rakt till kartan. Genomgången finns kvar under "Hur fungerar appen?" i menyn.
+              setScreen("home");
             }, 2150);
             return () => { clearTimeout(t1); clearTimeout(t2); };
           }, []);
