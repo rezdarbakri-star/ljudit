@@ -238,3 +238,11 @@ h1,h2,h3{text-wrap:balance;hyphens:manual;overflow-wrap:normal;word-break:normal
 .buybar .appsub{color:#fff;opacity:.92}
 .buybar .store{background:#fff;color:var(--ink)}
 @media(max-width:480px){.prod .getapp,.buybar .getapp{gap:12px}.prod .appicon,.buybar .appicon{width:64px}.prod .store,.buybar .store{font-size:15px;padding:8px 14px;gap:6px}.prod .appname,.buybar .appname{font-size:1.4rem}}
+
+/* Kampanj: kortleken till de första 100 årsköparna */
+.lead-1{color:var(--ink);font-weight:800;margin-bottom:.3em}
+.kampanj{display:flex;gap:14px;align-items:center;background:#FFF0F3;border:2px solid var(--pink);border-radius:18px;padding:12px 16px 12px 12px;margin-top:16px;max-width:34em}
+.kampanj img{width:64px;height:80px;object-fit:cover;border-radius:10px;flex:none}
+.kampanj div{min-width:0}
+.kampanj-tag{display:inline-block;background:var(--pink);color:#fff;font-weight:800;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+.kampanj p{margin:0;font-size:1rem;line-height:1.45;color:var(--ink);font-weight:700}
