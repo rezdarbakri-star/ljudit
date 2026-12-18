@@ -12,6 +12,7 @@ window.LJUDIT = {
   leveranstid: null,     // t.ex. "1–3 vardagar" — beslut webby-ljudit-05
   appStoreLank: "https://apps.apple.com/se/app/id6848059378", // hans ord 16 dec: "gö den downloadable redan nu. Inge LANSERAS 7, nej nu." Sidan hos Apple öppnas först när appen är godkänd.
   appWebbLank: null,     // webbappen är borttagen. Hans ord 16 dec: "den ska inte finnas på webben endast som app i mobilen"
+  kampanjKvar: 100,     // kortlekar kvar till årsköpare. Hans ord 18 dec: "en counter typ som går ner beroende på antalet köp". Sänks bara efter räknade köp i App Store Connect, aldrig gissat.
   appLansering: "7 januari 2027",
   policyDatum: "16 december 2026",
   villkorDatum: "14 december 2026"
@@ -62,6 +63,7 @@ window.LJUDIT = {
         el.title = "Betallänken läggs in när Rezdar skapat den i Stripe";
       }
     });
+    document.querySelectorAll("[data-kvar]").forEach(function (el) { if (typeof c.kampanjKvar === "number") el.textContent = c.kampanjKvar; });
     document.querySelectorAll("[data-appstore]").forEach(function (el) {
       if (c.appStoreLank) { el.href = c.appStoreLank; }
       else { el.removeAttribute("href"); el.classList.add("is-soon"); }

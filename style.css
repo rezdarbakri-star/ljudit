@@ -246,3 +246,5 @@ h1,h2,h3{text-wrap:balance;hyphens:manual;overflow-wrap:normal;word-break:normal
 .kampanj div{min-width:0}
 .kampanj-tag{display:inline-block;background:var(--pink);color:#fff;font-weight:800;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;margin-bottom:6px}
 .kampanj p{margin:0;font-size:1rem;line-height:1.45;color:var(--ink);font-weight:700}
+.kampanj-kvar{display:inline-block;border:2px solid var(--pink);color:var(--pink);font-weight:800;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:1px 9px;margin-left:4px;margin-bottom:6px;background:#fff}
+.kampanj-kvar b{font-size:.95rem}
