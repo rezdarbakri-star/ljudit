@@ -12,7 +12,9 @@ window.LJUDIT = {
   leveranstid: null,     // t.ex. "1–3 vardagar" — beslut webby-ljudit-05
   appStoreLank: "https://apps.apple.com/se/app/id6848059378", // hans ord 16 dec: "gö den downloadable redan nu. Inge LANSERAS 7, nej nu." Sidan hos Apple öppnas först när appen är godkänd.
   appWebbLank: null,     // webbappen är borttagen. Hans ord 16 dec: "den ska inte finnas på webben endast som app i mobilen"
-  kampanjKvar: 100,     // kortlekar kvar till årsköpare. Hans ord 18 dec: "en counter typ som går ner beroende på antalet köp". Sänks bara efter räknade köp i App Store Connect, aldrig gissat.
+  kampanjTotal: 100,    // första upplagan
+  kampanjKvar: 98,      // kvar till årsköpare den 20 dec. Hans besked 20 dec: "det är 98 och jag har gett bort 2". Sänks inte för hand: sidan drar av köpen appen räknar.
+  kampanjRaknare: "https://ljudit-695c6-default-rtdb.europe-west1.firebasedatabase.app/kampanj/arskop.json", // antal årsköp sedan 20 dec, räknas av appen. Hans val 20 dec: "1 asså gör det snyggt typ som jag har på RezdarsResor"
   appLansering: "7 januari 2027",
   policyDatum: "16 december 2026",
   villkorDatum: "14 december 2026"
@@ -29,6 +31,16 @@ window.LJUDIT = {
     leveranstid: "leveranstid – väntar på beslut"
   };
   var live = /(^|\.)ljudit\.nu$/.test(location.hostname);
+  function visaKvar(kvar) {
+    if (typeof kvar !== "number") return;
+    document.querySelectorAll("[data-kvar]").forEach(function (el) { el.textContent = kvar; });
+    document.querySelectorAll("[data-seats]").forEach(function (el) {
+      el.setAttribute("aria-label", kvar + " av " + c.kampanjTotal + " kortlekar kvar");
+      var s = el.querySelector("s"); if (s) s.textContent = c.kampanjTotal;
+    });
+    // Slut på kortlekar: kampanjrutan försvinner i stället för att visa noll.
+    if (kvar <= 0) document.querySelectorAll(".kampanj").forEach(function (el) { el.hidden = true; });
+  }
   function fill() {
     document.querySelectorAll("[data-cfg]").forEach(function (el) {
       var k = el.getAttribute("data-cfg");
@@ -63,7 +75,13 @@ window.LJUDIT = {
         el.title = "Betallänken läggs in när Rezdar skapat den i Stripe";
       }
     });
-    document.querySelectorAll("[data-kvar]").forEach(function (el) { if (typeof c.kampanjKvar === "number") el.textContent = c.kampanjKvar; });
+    visaKvar(c.kampanjKvar);
+    // Räknaren: hämta antalet årsköp som appen räknat och dra av dem. Går hämtningen inte, står siffran från den här filen kvar.
+    if (c.kampanjRaknare && window.fetch) {
+      fetch(c.kampanjRaknare, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (n) {
+        if (typeof n === "number" && n >= 0) visaKvar(Math.max(0, c.kampanjKvar - Math.floor(n)));
+      }).catch(function () {});
+    }
     document.querySelectorAll("[data-appstore]").forEach(function (el) {
       if (c.appStoreLank) { el.href = c.appStoreLank; }
       else { el.removeAttribute("href"); el.classList.add("is-soon"); }
